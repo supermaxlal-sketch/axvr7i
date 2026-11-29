@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v756</title>
+<title>Deck 3D v757</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1581,7 +1581,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v756';
+var GAME_VERSION='v757';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -1634,10 +1634,34 @@ function chargedArrival(seq, df){
 // passe par la bande, degagement, feinte, contournement du filet, pivot, cycle) part AVANT le defenseur de ce temps s'il doit
 // patiner 2 cases ou plus -- il finit son patin juste apres (au tir : quand la rondelle part) ; a 1 case, il arrive a temps
 // (comme avant). Les marqueurs suivent leur homme avant l'action (ils collent deja). Patineurs contre patineurs : comme avant.
-function defLate(seq){ if(!seq || !seq.def || seq.defDone===seq.rank) return false;
-  var m=seq.def[seq.rank], df=m ? byId(m.defId) : null; if(!m || !df || !df.onIce || m.role) return false;
-  return (m.path ? m.path.length : cheb(df, {c:m.toC, r:m.toR}))>=2; }
-function defStepOrLate(seq, car){ if(defLate(seq) || passLate(seq, car)){ markPursueAll(seq); seq._lateRank=seq.rank; return 'late'; } return resolveSeqDefStep(seq); }
+// v757 (le concepteur : « sa premiere action va etre de lancer, puis il va se faire rattraper par un joueur qui est a 4 cases. Ca fait
+// pas de sens. » ; cause : le chasseur et les marqueurs patinaient jusqu'au porteur AVANT l'action, meme « en retard ») : le temps des
+// actions. Action rapide (tir, passe, bande, soulevee, drop, degagement, flip) = « le temps d'1 case » : un adversaire qui doit patiner
+// 2 cases ou plus pour etre colle au porteur arrive trop tard -- le chasseur et les marqueurs compris : ils finissent leur patin
+// quand la rondelle est partie (seq._lateMark, lateDefStep). Feinte = « la course + la reaction » : il arrive a temps si
+// n <= raceSpeed(son elan) + rd - rm (rd = 0,5 x borne((defense-50)/50), rm = pareil avec le maniement du feinteur) ; sinon il
+// n'agit pas avant la feinte. wrap / cycle / pivot : comme v524. Protect : inchange.
+function feintReach(d, p){ var cl=function(v){ return Math.max(0, Math.min(1, v)); };
+  return raceSpeed(d ? d.mom : 0) + 0.5*cl((((d && d.defense)||50) - 50)/50) - 0.5*cl((((p && p.maniement)||50) - 50)/50); }
+function lateWord(mode){ return mode==='shot' ? 'the shot is away' : (mode==='feint' ? 'the deke is under way' : (mode==='pass' ? 'the pass is away' : 'the puck is away')); }
+function defLateWho(seq, mode, p){ if(!seq || !seq.def || seq.defDone===seq.rank) return null;
+  var m=seq.def[seq.rank], df=m ? byId(m.defId) : null; if(!m || !df || !df.onIce || m.role) return null;
+  var n=(m.path ? m.path.length : cheb(df, {c:m.toC, r:m.toR}));
+  return (mode==='feint' ? n>feintReach(df, p) : n>=2) ? df : null; }
+function defLate(seq, mode, p){ return !!defLateWho(seq, mode, p); }
+// les marqueurs (le chasseur compris) qui suivent le porteur et doivent patiner trop pour etre colles a lui : [{defId, markedId}]
+function lateMarkers(seq, mode){ var out=[], car=S.puckOwner ? byId(S.puckOwner) : null; if(!seq || !car || !S.defOrders) return out;
+  for(var i=0;i<S.defOrders.length;i++){ var o=S.defOrders[i]; if(o.order!=='mark' || o.used) continue;
+    var mk=byId(o.defId), marked=markTargetOf(o); if(!mk || !marked || marked.id!==car.id || !mk.onIce || isDown(mk) || mk.team===car.team) continue;
+    var n=cheb(mk, car)-1; if(n<=0) continue;
+    if(mode==='feint' ? n>feintReach(mk, car) : n>=2){ out.push({defId:mk.id, markedId:car.id}); pushLog('<b>'+mk.name+'</b> skates in — too late, '+lateWord(mode)+'.'); } }
+  return out; }
+function defStepOrLate(seq, car, mode){ var late=null, lm=mode ? lateMarkers(seq, mode) : [], dfl=mode ? defLateWho(seq, mode, S.puckOwner ? byId(S.puckOwner) : null) : (defLate(seq) ? true : null);
+  if(dfl && dfl!==true) pushLog('<b>'+dfl.name+'</b> skates in — too late, '+lateWord(mode)+'.');
+  if(lm.length){ seq._lateMark=lm; seq._skipMark=lm.map(function(x){ return x.defId; }); seq._lateRank=seq.rank; }
+  if(dfl || passLate(seq, car)){ markPursueAll(seq); seq._lateRank=seq.rank; late='late'; }
+  else late=resolveSeqDefStep(seq);
+  seq._skipMark=null; return late; }
 // v666 (son match v663 contre les Lynx, P1 0:36 ; son choix : « pour intercepter une passe il doit etre colle sur le joueur, car
 // faire une passe est la chose la plus rapide a faire ») : une passe prevue part a son moment -- seule : au debut de son temps ;
 // apres le patinage du passeur : a la fin de son patinage ; dans la course du receveur : quand il arrive a la case. Un adversaire
@@ -1651,6 +1675,7 @@ function passLate(seq, car){   // une passe seule : l'adversaire qui patine ce t
   var to=(m.path && m.path.length) ? m.path[m.path.length-1] : {c:m.toC, r:m.toR}; if(to.c==null || cheb(to, car)!==1 || (to.c===df.c && to.r===df.r)) return false;
   reachTooLate(df); return true; }
 function lateDefStep(seq){ if(!seq || seq._lateRank==null) return; var rk=seq.rank; seq.rank=seq._lateRank; seq._lateRank=null;
+  if(seq._lateMark){ var lm=seq._lateMark; seq._lateMark=null; markPursueAll(seq, lm); }   // v757 : le chasseur / les marqueurs en retard finissent leur patin
   resolveSeqDefStepCore(seq); seq.rank=rk; }
 function seqAdvance(seq){ if(seq!==S.currentSeq) return; if(S._bonusFor && !seq.isBonus && !seq.bonusUsed){ startBonus(seq); return; } seq.rank++; resolveSeq(seq); }
 function planLimit(){ return S.bonus ? 1 : PLAN_N; }
@@ -2010,8 +2035,8 @@ function resolveSeq(seq){
         placeLooseNear(_pc,_pr); render(); looseBall(p.team==='A'?'B':'A'); }, TEMPO.slide);
       return;
     }
-    var _dfs=defStepOrLate(seq);   // OUBLIE au premier portage : le defenseur doit glisser ici aussi ; v524 : sauf s'il est en retard
-    if(_dfs==='late') S._lateDef=seq;   // v524 : il repart quand la rondelle part
+    var _dfs=defStepOrLate(seq, null, 'shot');   // OUBLIE au premier portage : le defenseur doit glisser ici aussi ; v524 : sauf s'il est en retard ; v757 : le chasseur / les marqueurs aussi
+    if(_dfs==='late' || seq._lateMark) S._lateDef=seq;   // v524 : il repart quand la rondelle part
     else if(chargedArrival(seq, _dfs)) return;   // v523 : le coup charge part a son arrivee, avant le tir
     S.animating=true; render();
     setTimeout(function(){ S.animating=false; render();
@@ -2053,7 +2078,7 @@ function resolveSeq(seq){
       if(a.routeK && _rpK && _rpK.id===t.id) seq._rp=_rpK;
       S._stridePass=true; pushLog('<b>'+p.name+'</b> hits '+t.name+(seq._rp?' on the move':' in stride')+'.');
       if(seq._reachLate){ reachTooLate(byId(seq._reachLate)); seq._reachLate=null; }   // v666
-    } else { var _dfp=defStepOrLate(seq, p); if(_dfp!=='late' && chargedArrival(seq, _dfp)) return; }   // v666 : la passe seule part au debut de son temps   // v523 : le coup charge part avant la passe ; v524 : en retard -> apres
+    } else { var _dfp=defStepOrLate(seq, p, 'pass'); if(_dfp!=='late' && chargedArrival(seq, _dfp)) return; }   // v666 : la passe seule part au debut de son temps   // v523 : le coup charge part avant la passe ; v524 : en retard -> apres
     if(a.oneTimer && canShootFrom(t)) S.oneTimer=t.id;   // one-timer planifie (IA) : la passe se transforme en reprise directe (doPass -> autoOneTimer)
     if(a.redirect && t){ S.redirect=t.id; if(t.type==='sk') t.facing={dc:(Math.sign(p.c-t.c)||dir(t.team)), dr:0}; }   // redirect planifie (IA) : tip devant le filet, oriente face a la passe pour cadrer
     if(a.stride && _flowK && _flowK.id===t.id){ S._routeFlow=_flowK; S.planResume={v2seq:seq}; doPass(p, a.target); return; }   // v429 : tout de suite, meme rendu que son patinage
@@ -2071,7 +2096,7 @@ function resolveSeq(seq){
     var bt=byId(a.target);
     if(S.puckOwner!==p.id || !bt || !bt.onIce){ pushLog(p.name+' has lost the puck — no bank pass.'); resolveSeqDefStep(seq); S.animating=true; render();
       setTimeout(function(){ S.animating=false; render(); if(seq!==S.currentSeq) return; seq.rank++; resolveSeq(seq); }, TEMPO.slide); return; }
-    defStepOrLate(seq); S.planResume={v2seq:seq}; S.animating=true; render();
+    defStepOrLate(seq, null, 'pass'); S.planResume={v2seq:seq}; S.animating=true; render();
     setTimeout(function(){ S.animating=false; if(seq!==S.currentSeq) return; resolveBankPass(p, bt); lateDefStep(seq); }, TEMPO.settle); return;   // v524
   }
   if(a.kind==='bankgo'){   // v457 : bank and go
@@ -2103,7 +2128,7 @@ function resolveSeq(seq){
         if(seq!==S.currentSeq) return; seq.rank++; resolveSeq(seq); }, TEMPO.slide);
       return;
     }
-    defStepOrLate(seq);
+    defStepOrLate(seq, null, 'pass');
     S.planResume={v2seq:seq};
     var _sut=a.target ? byId(a.target) : null, _suc=(_sut && _sut.onIce) ? _sut.c : a.toC, _sur=(_sut && _sut.onIce) ? _sut.r : a.toR;
     S.animating=true; render();
@@ -2119,7 +2144,7 @@ function resolveSeq(seq){
         if(seq!==S.currentSeq) return; seq.rank++; resolveSeq(seq); }, TEMPO.slide);
       return;
     }
-    defStepOrLate(seq);
+    defStepOrLate(seq, null, 'pass');
     S.planResume={v2seq:seq};
     S.animating=true; render();
     setTimeout(function(){ S.animating=false; doDrop(p); lateDefStep(seq); }, TEMPO.settle);
@@ -2134,7 +2159,7 @@ function resolveSeq(seq){
         if(seq!==S.currentSeq) return; seq.rank++; resolveSeq(seq); }, TEMPO.slide);
       return;
     }
-    defStepOrLate(seq);   // v524
+    defStepOrLate(seq, null, 'puck');   // v524 ; v757
     S.planResume={v2seq:seq};
     S.animating=true; render();
     setTimeout(function(){ S.animating=false; doDump(p, a.toC, a.toR); lateDefStep(seq); }, TEMPO.settle);
@@ -2149,7 +2174,7 @@ function resolveSeq(seq){
         if(seq!==S.currentSeq) return; seq.rank++; resolveSeq(seq); }, TEMPO.slide);
       return;
     }
-    defStepOrLate(seq);
+    defStepOrLate(seq, null, 'puck');
     S.planResume={v2seq:seq};
     S.animating=true; render();
     setTimeout(function(){ S.animating=false; doFlip(p, a.toC, a.toR); lateDefStep(seq); }, TEMPO.settle);
@@ -2182,7 +2207,7 @@ function resolveSeq(seq){
       if(!_pk){ var _dfn=resolveSeqDefStep(seq); if(chargedArrival(seq, _dfn)) return;   /* v523 : le coup charge part a son arrivee */ pushLog(p.name+' is not close enough to '+_dt.name+' to deke — he keeps the puck.'); seq.rank++; resolveSeq(seq); return; }
       _land={c:_pk.c, r:_pk.r}; _side=_pk.side;
     } else if(cheb(p,_dt)!==1){ var _dfg=resolveSeqDefStep(seq); if(chargedArrival(seq, _dfg)) return; pushLog(p.name+' is not close enough to '+_dt.name+' to deke — he keeps the puck.'); seq.rank++; resolveSeq(seq); return; }   // v651
-    var _dfd=defStepOrLate(seq); if(_dfd!=='late' && chargedArrival(seq, _dfd)) return;   // v523 : le coup charge part avant la feinte ; v524 : en retard -> apres
+    var _dfd=defStepOrLate(seq, null, 'feint'); if(_dfd!=='late' && chargedArrival(seq, _dfd)) return;   // v523 : le coup charge part avant la feinte ; v524 : en retard -> apres
     S.planResume={v2seq:seq};
     S.animating=true; render();
     setTimeout(function(){ S.animating=false; resolveFeint(p, _dt, a.feint, _land, _side); lateDefStep(seq); }, TEMPO.settle);
@@ -6553,12 +6578,14 @@ function markPursue(marker, marked, from, hunt){   // le marqueur se deplace ver
   skateToSpot(marker, spot);   // v383 : suivre son homme = patiner (il prend de la vitesse) ; v408 : courbe possible
   return true;
 }
-function markPursueAll(seq){   // a chaque temps : chaque marqueur poursuit son homme (un marque plus rapide decroche)
-  if(seq){ if(seq.markDone===seq.rank) return; seq.markDone=seq.rank; }
+function markPursueAll(seq, only){   // a chaque temps : chaque marqueur poursuit son homme (un marque plus rapide decroche)
+  if(!only && seq){ if(seq.markDone===seq.rank) return; seq.markDone=seq.rank; }
   if(!S.defOrders) return;
   for(var i=0;i<S.defOrders.length;i++){ var o=S.defOrders[i];
     if(o.order!=='mark'||o.used) continue;
-    var marker=byId(o.defId), marked=markTargetOf(o);   // v383 : 'PUCK' -> le porteur courant
+    var _lm=null; if(only){ for(var _k=0;_k<only.length;_k++){ if(only[_k].defId===o.defId) _lm=only[_k]; } if(!_lm) continue; }   // v757 : rattrapage des marqueurs arrives trop tard
+    else if(seq && seq._skipMark && seq._skipMark.indexOf(o.defId)>=0) continue;   // v757 : ils patinent apres l'action rapide
+    var marker=byId(o.defId), marked=_lm ? byId(_lm.markedId) : markTargetOf(o);   // v383 : 'PUCK' -> le porteur courant
     var from=o.hunt ? huntLag(o, marked) : null;   // v560 : le chasseur vise ou il etait au debut de l'action d'avant
     if(S._shook && S._shook.id===(marked?marked.id:o.markId) && seq && S._shook.rank===seq.rank) continue;   // seme ce temps : le marqueur ne suit pas
     if(o.hunt && o.biteTo!=null && seq && seq.rank<=o.biteTo) continue;   // v560 : il a mordu a la feinte
