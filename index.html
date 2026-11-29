@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v757</title>
+<title>Deck 3D v758</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -358,6 +358,8 @@
 @keyframes tutpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,62,.85);}50%{box-shadow:0 0 0 7px rgba(255,210,62,0);}}
 .tbpull{font-family:var(--pxu);font-size:12px;font-weight:800;padding:6px 10px;border:2px solid var(--pxink);background:#c9542e;color:#fff;cursor:pointer;align-self:flex-start;}   /* v455 */
 .tbzone{background:#2f6fa8;}   /* v578 : sortie de zone */
+.tbstrat{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;max-width:100%;}   /* v758 : la rangee de strategies passe a la ligne (jamais hors ecran) */
+.tbstrat .tbpull{white-space:normal;line-height:1.15;}
 /* v456 : bulle de conseil (met le jeu en pause) */
 .ov.tip{z-index:270;background:rgba(5,11,19,.55);}
 .tipcard{background:#fff8d6;color:#14263a;border:3px solid var(--pxink);box-shadow:0 4px 0 rgba(0,0,0,.45);padding:12px 14px;width:min(380px,90vw);font-family:var(--pxu);}
@@ -1581,7 +1583,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v757';
+var GAME_VERSION='v758';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -1678,7 +1680,7 @@ function lateDefStep(seq){ if(!seq || seq._lateRank==null) return; var rk=seq.ra
   if(seq._lateMark){ var lm=seq._lateMark; seq._lateMark=null; markPursueAll(seq, lm); }   // v757 : le chasseur / les marqueurs en retard finissent leur patin
   resolveSeqDefStepCore(seq); seq.rank=rk; }
 function seqAdvance(seq){ if(seq!==S.currentSeq) return; if(S._bonusFor && !seq.isBonus && !seq.bonusUsed){ startBonus(seq); return; } seq.rank++; resolveSeq(seq); }
-function planLimit(){ return S.bonus ? 1 : PLAN_N; }
+function planLimit(){ return (S.bonus || stratPending()) ? 1 : PLAN_N; }   // v758 : une strategie prend tout le tour
 function startBonus(outer){
   var b=S._bonusFor; S._bonusFor=null; outer.bonusUsed=true; var p=b?byId(b.id):null;
   if(!p || !p.onIce){ outer.rank++; resolveSeq(outer); return; }
@@ -1883,7 +1885,7 @@ function resolveSeq(seq){
     return;
   }
 
-  if(a.kind==='zoneout'){ zoneOutRun(seq, p); return; }   // v578 : sortie de zone (les 5 en zone neutre)
+  if(a.kind==='zoneout' || a.kind==='strat'){ zoneOutRun(seq, p, a); return; }   // v578 : sortie de zone (les 5 en zone neutre) ; v758 : une strategie d'attaque (meme course, meme contact)
   if(a.kind==='move'){
     if(a.path && a.path.length && cheb(p, a.path[0])>1){   // v627 (match RIM, P1 2:00) : trace perime -- l'action bonus de l'echappee l'a deja deplace ; le vieux trace le ramenait en arriere (et devant son frappeur)
       if(p.c===a.toC && p.r===a.toR){ p._skatedInPlan=true; var dfS=resolveSeqDefStep(seq); if(dfS==='takeover') return;   // deja a destination : il reste la (son patinage est fait : pas de glisse en fin de plan)
@@ -5739,6 +5741,7 @@ function planLabel(a){
   if(a.kind==='pass')  return nm+' passes to '+(byId(a.target)?byId(a.target).name:'?');
   if(a.kind==='cycle') return nm+' cycles to '+(byId(a.target)?byId(a.target).name:'?');
   if(a.kind==='zoneout') return nm+' and his line get out of the zone';   // v578
+  if(a.kind==='strat') return nm+' and his line: '+(stratById(a.sid)?stratById(a.sid).name:'strategy');   // v758
   if(a.kind==='shoot')   return nm+(a.slap?' SLAP SHOT':' SHOOTS');
   if(a.kind==='wrap')    return nm+' WRAPAROUND';
   if(a.kind==='pivot')   return nm+' pivots';
@@ -6044,6 +6047,7 @@ function planUndo(){
   if(freshSel()){ S.dangle=false; S.armedFeint=null; clearSel(); setSel(null); return; }
   if(!S.atkPlan.length) return;
   var a=S.atkPlan.pop(); if(a.kind==='chg'){ chgRevertHuman(); clearSel(); render(); renderPlanBar(); return; }   // v751 : Undo enleve le changement (les nouveaux repartent au banc, les sortants reviennent)
+  if(a.kind==='strat' || a.kind==='zoneout'){ S.ghost={}; clearSel(); render(); renderPlanBar(); return; }   // v758 : Undo annule la strategie : plus de fantome, tour normal
   if(a.cont){ var _cp=byId(a.id); if(_cp) _cp.route=null; }   // v410 : Undo sur une suite annule le trace
   if(a.kind==='move'){ delete S.ghost[a.id];
     var _um=mirrorPartnerOf(byId(a.id)); if(_um && S.ghost[_um.id] && S.ghost[_um.id].mirror) delete S.ghost[_um.id]; }   // v392 : le miroir suit l'annulation (sinon le partenaire resterait « deja joue »)
@@ -6068,8 +6072,8 @@ function toggleMirror(){
 function tbEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); }
 var TB_VERB={bank:'Bank pass',bankgo:'Bank & go',move:'Skate',pass:'Pass',cycle:'Cycle',shoot:'Shoot',wrap:'Wrap',dump:'Dump',dangle:'Deke',deke:'Deke',protect:'Protect',pivot:'Pivot',hold:'Hold',zoneout:'Out of the zone'};   // v578 : sortie de zone
 var TB_ORDER={check:'Check',block:'Block pass',poke:'Poke',lift:'Stick lift',sblock:'Block shot',mark:'Mark', protnet:'Protect net'};
-function tbAtkVerb(a){ if(a.cont) return 'Route'; if(a.go) return 'Go'; if(a.stride) return 'In stride'; return TB_VERB[a.kind]||a.kind; }   // v419 : passe dans la course
-function tbDefVerb(k){ if(k.backup) return 'Back up'; if(k.forecheck) return 'Forecheck'; if(k.cont) return 'Route'; if(k.kind==='order') return TB_ORDER[k.order]||k.order; return 'Move'+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); }
+function tbAtkVerb(a){ if(a.kind==='strat' && stratById(a.sid)) return stratById(a.sid).btn; if(a.cont) return 'Route'; if(a.go) return 'Go'; if(a.stride) return 'In stride'; return TB_VERB[a.kind]||a.kind; }   // v419 : passe dans la course
+function tbDefVerb(k){ if(k.strat && stratById(k.strat)) return stratById(k.strat).btn; if(k.backup) return 'Back up'; if(k.forecheck) return 'Forecheck'; if(k.cont) return 'Route'; if(k.kind==='order') return TB_ORDER[k.order]||k.order; return 'Move'+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); }
 function tbSlot(i, id, what, st){
   var p=id?byId(id):null;
   return '<div class="tbslot '+st+'"><span class="tbn">'+(i+1)+'</span>'+(p?'<span class="tbchip '+p.team+'">'+tbEsc(p.label)+'</span>':'<span class="tbchip"></span>')+'<span class="tbw">'+tbEsc(what)+'</span></div>';
@@ -6124,7 +6128,7 @@ function renderThumbBar(){
   else { maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length); for(i=0;i<dc.picks.length;i++) done.push(dc.picks[i].kind==='chg' ? {chg:true, what:chgLabel()} : {id:dc.picks[i].defId, what:tbDefVerb(dc.picks[i])}); curId=dc.selDef||null;
     var _lp=dc.picks[dc.picks.length-1]; if(curId && _lp && _lp.defId===curId) curId=null; }   /* il complete encore SA glissade (« and then? ») : pas une 2e case */
   var h=(atk && penCanPull(HUMAN_TEAM) ? '<button class="tbpull" onclick="pullGoalie(HUMAN_TEAM)">Pull goalie — extra attacker</button>' : '')   /* v455 : le 6e attaquant aussi sur telephone */
-    +(atk && zoneOutOK() ? '<button class="tbpull tbzone" onclick="zoneOutGo()">Get out of the zone</button>' : '')   /* v578 */
+    +(atk ? stratRowHtml('tb') : '')   /* v578 ; v758 : la rangee de strategies (Get out of the zone, 1-3-1) */
     +(atk?'<div class="tbhint">'+tbEsc(hint)+'</div>':'')+'<div class="tbslots">';   /* en defense, la barre d'embuscade donne deja la consigne */
   for(i=0;i<Math.max(maxn,done.length);i++){
     if(i<done.length) h+=(done[i].chg ? tbChgSlot(i, done[i].what) : tbSlot(i, done[i].id, done[i].what, done[i].pending?'cur':'done'));
@@ -6138,7 +6142,7 @@ function renderThumbBar(){
   if(atk){ g+='<button class="tbmirror'+(S.mirror?' on':'')+'" onclick="toggleMirror()">Mirror<br>'+(S.mirror?'ON':'OFF')+'</button>';
     g+='<button class="tbgobtn" onclick="resolvePlan()"'+(n?'':' disabled')+'><span class="tbring"></span><span>GO</span><span class="tbsec"></span></button>'; }
   else if(S.tut) g+='<button class="tbgobtn" onclick="confirmDefCommit(true)"><span>OK '+n+'/'+maxn+'</span></button>';   // v451 : lecon -- pas de minuteur, on confirme
-  else if(dc.backup || dc.forecheck) g+='<button class="tbgobtn" onclick="confirmDefCommit(true)"><span class="tbring"></span><span>Confirm</span><span class="tbsec"></span></button>';   // v622 : Back up -- tu vois, puis Confirm (la minuterie tourne dans le bouton)
+  else if(dc.strat || dc.backup || dc.forecheck) g+='<button class="tbgobtn" onclick="confirmDefCommit(true)"><span class="tbring"></span><span>Confirm</span><span class="tbsec"></span></button>';   // v622 : Back up -- tu vois, puis Confirm (la minuterie tourne dans le bouton)
   else g+='<div class="tbtimer"><span class="tbring"></span><span>'+n+'/'+maxn+' picks</span><span class="tbsec"></span></div>';
   go.innerHTML=g; go.style.display='flex'; if(S.tut) tutDecorateButtons();   // v451
   updateThumbTimer();
@@ -6173,11 +6177,7 @@ function zoneOutTargets(team, car){
   }
   return out;
 }
-function zoneOutGo(){
-  if(!zoneOutOK()) return;
-  S.atkPlan=[{id:S.puckOwner, kind:'zoneout'}];
-  resolvePlan();
-}
+// v758 : le bouton Get out of the zone est dans le paquet de strategies (stratAtkGo : fantomes, Undo, puis GO / Confirm plan)
 // les cases du porteur jusqu'a sa case : tout droit ; quelqu'un sur sa ligne -> il le contourne ; impossible -> il s'arrete devant
 function zoneOutCells(p, t){
   function line(tc, tr){ var dx=Math.sign(tc-p.c), dy=Math.sign(tr-p.r), n=Math.max(Math.abs(tc-p.c), Math.abs(tr-p.r)), out=[];
@@ -6194,16 +6194,18 @@ function zoneOutCells(p, t){
 // la sortie : au 1er passage, la defense joue son temps, puis les 4 autres partent tout droit (comme le miroir). Le porteur
 // patine jusqu'a la 1re case ou un adversaire est a cote de lui : ce contact se joue la (poke / mise en echec, a ses %) ; il
 // garde la rondelle -> on revient ici (meme rang) et il repart ; il la perd -> la rondelle libre pilote. Un essai par adversaire.
-function zoneOutRun(seq, p){
+// v758 : la meme course sert aux strategies d'attaque (a.kind==='strat', ex. le 1-3-1 umbrella) ; leurs cases = la portee de chacun
+function zoneOutRun(seq, p, a){
   var zo=seq._zo;
   if(!zo){
     var df=resolveSeqDefStep(seq); if(df==='takeover') return;   // la defense joue son temps d'abord, comme contre un plan
     S._race=null;
-    var zt=zoneOutTargets(p.team, p), sk=onIceSkaters(p.team);
+    var _ss=stratById(a && a.sid) || stratById('zoneout');
+    var zt=(_ss.gen==='zoneout') ? zoneOutTargets(p.team, p) : stratAtkLanding(p.team, _ss, p), sk=onIceSkaters(p.team);
     for(var i=0;i<sk.length;i++){ var q=sk[i], t=zt[q.id]; if(q.id===p.id || !t || (t.c===q.c && t.r===q.r)) continue;
       var qc=q.c, qr=q.r; q.c=t.c; q.r=t.r; addSlide(q.id, qc-t.c, qr-t.r); applyMoveKinematics(q, qc, qr, t.c, t.r); }
     zo=seq._zo={to:zt[p.id], tried:{}, dfId:(df && df.id) || null};
-    pushLog('<b>'+TEAM_NAME[p.team]+'</b> get out of the zone.');
+    pushLog('<b>'+TEAM_NAME[p.team]+'</b> call a strategy: '+_ss.name+'.');   // v758
   }
   if(S.puckOwner!==p.id){ seq._zo=null; seqAdvance(seq); return; }
   var cells=zoneOutCells(p, zo.to), hit=null, stop=-1;
@@ -6228,7 +6230,7 @@ function renderPlanBar(){
   if(!S.planning || S.autoSim){ pb.style.display='none'; pb.innerHTML=''; return; }   // v705 : periode simulee -- la barre de plan ne s'affiche pas
   var h='<span class="perklbl">'+(S.bonus?'BREAKAWAY ':'PLAN ')+planCount()+'/'+planLimit()+'</span>';   // v438 : echappee = 1 action
   if(penCanPull(HUMAN_TEAM)) h+='<button class="perkbtn ordC" onclick="pullGoalie(HUMAN_TEAM)">Pull goalie — extra attacker</button>';
-  if(zoneOutOK()) h+='<button class="perkbtn ordC" onclick="zoneOutGo()" title="All 5 players skate to the neutral zone. It uses the 3 actions.">Get out of the zone</button>';   // v578   // v445 : 6e attaquant pendant la differee
+  h+=stratRowHtml('plan');   // v578 ; v758 : la rangee de strategies (Get out of the zone : les 5 en zone neutre, il prend les 3 actions)   // v445 : 6e attaquant pendant la differee
   h+='<button class="perkbtn'+(S.mirror?' ordS':'')+'" onclick="toggleMirror()" title="Wingers and defensemen move as mirror images: all 5 players move in 3 actions">&#9695; Mirror : '+(S.mirror?'ON':'OFF')+'</button>';
   for(var i=0;i<S.atkPlan.length;i++) h+='<span class="planchip">'+(i+1)+'. '+planLabel(S.atkPlan[i])+'</span>';
   if(S.atkPlan.length || freshSel()) h+='<button class="perkbtn" onclick="planUndo()">Undo</button>';   // v407 : annule aussi une selection fraiche
@@ -6310,13 +6312,7 @@ function groupPicks(tg, flag, val){   // v700 : partage Back up / Forecheck -- c
     out.push(k); }
   return out;
 }
-function backupOK(){ var dc=S.defCommit; return !!(dc && !dc.markMode && backupSituation(HUMAN_TEAM)); }
-function backupGo(){   // le bouton : les 3 coups remplacent ceux deja choisis ; tu vois les fantomes, puis Confirm
-  if(!backupOK()) return; chgDropPending(); var dc=S.defCommit;   // v751 : un changement deja pose s'en va (les coups sont remplaces)
-  for(var i=0;i<dc.picks.length;i++){ if(dc.picks[i].cont){ var q=byId(dc.picks[i].defId); if(q) q.route=null; } }   // un trace deja pose s'efface
-  dc.picks=backupPicks(HUMAN_TEAM); dc.backup=true; dc.selDef=null; dc.pendingMove=null; dc.extend=false; dc.lastIdx=null; dc.markMode=false;
-  S.moves=[]; S.ghost={}; render(); renderDefBar();
-}
+// v758 : le bouton Back up est dans le paquet de strategies (STRAT_PACK, plus bas) -- stratDefGo('backup')
 // l'IA se replie quand ton porteur est en zone neutre et qu'au moins 2 de ses patineurs sont pris en avant (plus loin de son filet que lui)
 function aiWantsBackup(team){
   if(!backupSituation(team)) return false;
@@ -6383,14 +6379,113 @@ function forecheckTargets(team, shape){
   return out;
 }
 function forecheckPicks(team, shape){ return groupPicks(forecheckTargets(team, shape), 'forecheck', shape); }
-function forecheckOK(){ var dc=S.defCommit; return !!(dc && !dc.markMode && !dc.selDef && forecheckSituation(HUMAN_TEAM)); }
-function forecheckMenu(){ if(!forecheckOK()) return; S.defCommit.fcMenu=true; renderDefBar(); }
-function forecheckCancel(){ if(S.defCommit){ S.defCommit.fcMenu=false; renderDefBar(); } }
-function forecheckGo(shape){   // comme backupGo : les coups remplacent ceux deja choisis ; tu vois les fantomes, puis Confirm
-  if(!forecheckOK()) return; chgDropPending(); var dc=S.defCommit;   // v751
-  for(var i=0;i<dc.picks.length;i++){ if(dc.picks[i].cont){ var q=byId(dc.picks[i].defId); if(q) q.route=null; } }
-  dc.picks=forecheckPicks(HUMAN_TEAM, shape); dc.forecheck=shape; dc.fcMenu=false; dc.backup=false; dc.selDef=null; dc.pendingMove=null; dc.extend=false; dc.lastIdx=null; dc.markMode=false;
+// v758 : les boutons Forecheck (1-2-2 / 2-1-2) sont dans le paquet de strategies (STRAT_PACK, plus bas)
+// ============================================================================================================================
+// v758 (le concepteur : « les strategies » 1re partie) -- UN seul systeme : une rangee de boutons en bas, un par strategie, seulement
+// celles qui vont au moment. Ca REMPLACE Forecheck, Back up et Get out of the zone. Ce tour-la seulement : tu vois les fantomes, Undo,
+// Confirm ; les 5 y vont (4 en desavantage) ; la strategie prend tous les coups du tour. Trop loin : il va le plus loin possible
+// (sa portee d'aujourd'hui) ; sauf Get out of the zone (v578 : tous arrivent). Bonus : seuls les 2 forechecks gardent la pression x1,5.
+// Le paquet est de la DONNEE (l'editeur de v760 le relira) : id, btn (le bouton), name (le journal), side ('def' sans la rondelle / 'atk'
+// avec), ref ('carrier' autour du porteur par un generateur gen / 'fixed' cases fixes / 'special'), spots (cases de l'equipe A, attaque
+// vers la droite, son filet en c=1 ; l'equipe B = miroir des colonnes ; par ROLE de ligne : C, AG, AD, DG, DD, W = l'ailier present),
+// fc (la pression x1,5), when (la situation, lue par stratWhen). Les cases sont ecrites pour l'equipe A.
+var STRAT_PACK=[
+  {id:'fc122',   btn:'1-2-2',               name:'1-2-2 forecheck',     side:'def', ref:'carrier', gen:'forecheck', shape:'122', spots:null, fc:true,  when:'fc'},
+  {id:'fc212',   btn:'2-1-2',               name:'2-1-2 forecheck',     side:'def', ref:'carrier', gen:'forecheck', shape:'212', spots:null, fc:true,  when:'fc'},
+  {id:'trap131', btn:'1-3-1',               name:'1-3-1 trap',          side:'def', ref:'fixed',   spots:{C:[15,5], AG:[12,1], DG:[12,5], AD:[12,9], DD:[8,5]}, fc:false, when:'trap'},
+  {id:'backup',  btn:'Back up',             name:'Back up',             side:'def', ref:'carrier', gen:'backup', spots:null, fc:false, when:'backup'},
+  {id:'box',     btn:'Box',                 name:'Box',                 side:'def', ref:'fixed',   spots:{C:[6,3], W:[6,7], DG:[3,3], DD:[3,7]}, fc:false, when:'box'},
+  {id:'zoneout', btn:'Get out of the zone', name:'Get out of the zone', side:'atk', ref:'special', gen:'zoneout', spots:null, fc:false, when:'zoneout'},
+  {id:'pp131',   btn:'1-3-1',               name:'1-3-1 umbrella',      side:'atk', ref:'fixed',   spots:{DG:[17,5], AG:[20,1], C:[20,5], DD:[20,9], AD:[23,5]}, fc:false, when:'pp'}
+];
+function stratById(id){ for(var i=0;i<STRAT_PACK.length;i++){ if(STRAT_PACK[i].id===id) return STRAT_PACK[i]; } return null; }
+function stratOther(team){ return team==='A' ? 'B' : 'A'; }
+// pas de strategie : mise au jeu, entre les jeux (v753), lecon, tirs de barrage, periode simulee, echappee
+function stratGate(){ return !!S && !S.tut && !S.so && !S.faceoff && !S.autoSim && !S.bonus && !S.gameEnded && !S._lnOpen; }
+// la situation : est-ce que team peut appeler s maintenant (rondelle, zone, nombre de patineurs) ; l'ordre des boutons = l'ordre du paquet
+function stratWhen(s, team){
+  if(!stratGate()) return false;
+  var car=S.puckOwner ? byId(S.puckOwner) : null; if(!car || car.type!=='sk' || !car.onIce) return false;
+  var me=onIceSkaters(team).length, op=onIceSkaters(stratOther(team)).length;
+  if(s.side==='def'){ if(car.team===team) return false;
+    if(s.when==='fc') return forecheckSituation(team) && me>=op;   // le porteur dans SA zone ; 5c5 ou avantage
+    if(s.when==='trap') return !inOwnZone(team, car.c) && me>=op;   // dans sa zone OU en zone neutre
+    if(s.when==='backup') return backupSituation(team) && me>=op;   // zone neutre
+    if(s.when==='box') return me<op && inOwnZone(team, car.c);   // toi en desavantage, le porteur dans TA zone
+    return false; }
+  if(car.team!==team) return false;
+  if(s.when==='zoneout') return zoneOutOK();   // ta zone ou la leur, plan vide, toute situation
+  if(s.when==='pp') return me>op && inOffZone(team, car.c);   // toi en avantage, ton porteur dans LEUR zone
+  return false;
+}
+// affichee dans la rangee ? (defense : l'embuscade s'ouvre, rien de choisi ; attaque : plan vide)
+function stratShown(s){ var dc=S&&S.defCommit;
+  if(s.side==='def') return !!dc && !dc.markMode && !dc.selDef && !dc.strat && stratWhen(s, HUMAN_TEAM);
+  return !!S && !!S.planning && !dc && !(S.atkPlan && S.atkPlan.length) && stratWhen(s, HUMAN_TEAM); }
+// la rangee de boutons : mode 'def' (#defbar), 'tb' (barre du pouce), 'plan' (#planbar)
+function stratRowHtml(mode){ var h='';
+  for(var i=0;i<STRAT_PACK.length;i++){ var s=STRAT_PACK[i]; if((mode==='def')!==(s.side==='def') || !stratShown(s)) continue;
+    var cls=(mode==='tb') ? 'tbpull tbzone' : 'perkbtn ordC';
+    h+='<button class="'+cls+'" data-strat="'+s.id+'" onclick="stratGo(this.getAttribute(\'data-strat\'))">'+tbEsc(s.btn)+'</button>'; }
+  return (mode==='tb' && h) ? '<div class="tbstrat">'+h+'</div>' : h; }
+function stratRole(q){ var r=q.role; return (r==='C'||r==='AG'||r==='AD'||r==='DG'||r==='DD') ? r : null; }
+// les cases fixes par ROLE : [{id,c,r}] ; l'equipe B = miroir des colonnes ; sans role -> une place libre (un D pour une place D) ;
+// case prise (adversaire, gardien, coequipier deja vise) -> la case libre la plus proche (fcFree)
+function stratFixed(team, spots){
+  var sk=onIceSkaters(team), who={}, free=[], out=[], used={}, KEYS=['AG','AD','W','DG','DD','C'], i, k, q;
+  for(i=0;i<sk.length;i++){ q=sk[i]; var rl=stratRole(q);
+    if(rl && spots[rl] && !who[rl]) who[rl]=q;
+    else if((rl==='AG' || rl==='AD') && spots.W && !who.W) who.W=q;
+    else free.push(q); }
+  for(i=0;i<KEYS.length;i++){ k=KEYS[i]; if(!spots[k] || who[k] || !free.length) continue;
+    var wantD=(k==='DG' || k==='DD'), j=0; for(;j<free.length;j++){ if((free[j].pos==='D')===wantD) break; }
+    who[k]=free.splice(j<free.length ? j : 0, 1)[0]; }
+  for(i=0;i<KEYS.length;i++){ k=KEYS[i]; if(!spots[k] || !who[k]) continue;
+    var sp=spots[k], c=(team==='A') ? sp[0] : COLS-1-sp[0], f=fcFree(c, sp[1], who[k].id, used); used[f.c+','+f.r]=1; out.push({id:who[k].id, c:f.c, r:f.r}); }
+  return out;
+}
+// les cases visees de la strategie s pour team : [{id,c,r}] dans l'ordre ou ils bougent
+function stratPackTargets(team, s){
+  if(s.gen==='forecheck') return forecheckTargets(team, s.shape);
+  if(s.gen==='backup') return backupTargets(team);
+  if(s.ref==='fixed') return stratFixed(team, s.spots);
+  return [];
+}
+// les coups d'embuscade (2, 2, 1) ; chacun au plus loin vers sa case (portee d'aujourd'hui) ; chaque coup porte strat:id
+function stratPicks(team, s){
+  var pk=groupPicks(stratPackTargets(team, s), 'strat', s.id);
+  pk.forEach(function(k){ if(s.gen==='backup') k.backup=true; if(s.gen==='forecheck') k.forecheck=s.shape; });   // les drapeaux de v622 / v700 (l'IA, les barres)
+  return pk;
+}
+function stratGo(id){ var s=stratById(id); if(!s || !stratShown(s)) return; if(s.side==='def') stratDefGo(s); else stratAtkGo(s); }
+function stratDefGo(s){   // les coups remplacent ceux deja choisis ; tu vois les fantomes, puis Confirm
+  chgDropPending(); var dc=S.defCommit;   // v751 : un changement deja pose s'en va (les coups sont remplaces)
+  for(var i=0;i<dc.picks.length;i++){ if(dc.picks[i].cont){ var q=byId(dc.picks[i].defId); if(q) q.route=null; } }   // un trace deja pose s'efface
+  dc.picks=stratPicks(HUMAN_TEAM, s); dc.strat=s.id; dc.backup=(s.gen==='backup'); dc.forecheck=(s.gen==='forecheck') ? s.shape : false; dc.fcMenu=false;
+  dc.selDef=null; dc.pendingMove=null; dc.extend=false; dc.lastIdx=null; dc.markMode=false;
   S.moves=[]; S.ghost={}; render(); renderDefBar();
+}
+// attaque : une seule action du porteur (zoneout / strat) ; les 4 autres partent en meme temps ; fantomes = leurs cases d'arrivee
+function stratPending(){ var p=S&&S.atkPlan; if(p) for(var i=0;i<p.length;i++){ if(p[i].kind==='strat' || p[i].kind==='zoneout') return true; } return false; }
+// une case d'arrivee permise : sa portee d'aujourd'hui (clampToBudget), jamais un adversaire, une case deja visee -> une voisine
+function stratLand(q, t, taken){
+  var c=clampToBudget(q, t.c, t.r);
+  var ok=function(x, y){ if(!onIce(x, y) || taken[x+','+y]) return false; var o=pieceAt(x, y); if(o && o.id!==q.id && !(o.team===q.team && o.type==='sk')) return false; return (x===q.c && y===q.r) || reachOK(q, q.c, q.r, x, y); };
+  if(ok(c.c, c.r)) return c;
+  var best=null, bd=1e9; for(var k=0;k<DIRS8.length;k++){ var x=c.c+DIRS8[k][0], y=c.r+DIRS8[k][1]; if(!ok(x, y)) continue; var d=cheb({c:x, r:y}, c); if(d<bd){ bd=d; best={c:x, r:y}; } }
+  return best || {c:q.c, r:q.r};
+}
+function stratAtkLanding(team, s, car){   // {id:{c,r}} : Get out = sans limite (v578) ; les autres = la portee de chacun
+  if(s.gen==='zoneout') return zoneOutTargets(team, car);
+  var tg=stratFixed(team, s.spots).sort(function(x, y){ return (y.id===car.id)-(x.id===car.id); }), out={}, taken={};
+  for(var i=0;i<tg.length;i++){ var l=stratLand(byId(tg[i].id), tg[i], taken); taken[l.c+','+l.r]=1; out[tg[i].id]=l; }
+  return out;
+}
+function stratAtkGo(s){
+  var car=byId(S.puckOwner), lt=stratAtkLanding(car.team, s, car);
+  S.atkPlan=[{id:car.id, kind:(s.gen==='zoneout') ? 'zoneout' : 'strat', sid:s.id}];
+  S.ghost={}; for(var id in lt){ S.ghost[id]={c:lt[id].c, r:lt[id].r}; }
+  clearSel(); render(); renderPlanBar();
 }
 // l'IA presse quand le porteur est dans sa zone et qu'au moins 2 de ses avants y sont deja
 function aiWantsForecheck(team){
@@ -6518,7 +6613,7 @@ function finalizeDefPick(order){
   dc.selDef=null; dc.pendingMove=null; dc.extend=false; dc.lastIdx=null; render(); renderDefBar();
   defAutoConfirm();   // v386
 }
-function undoDefPick(){ var dc=S.defCommit; if(!dc) return; if(dc.forecheck || dc.fcMenu){ dc.forecheck=false; dc.fcMenu=false; dc.picks=[]; dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }   /* v700 : Undo apres Forecheck -> defense vide */ if(dc.backup){ dc.backup=false; dc.picks=[]; dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }   /* v622 : Undo apres Back up -> defense vide */ if(dc.extend){ dc.extend=false; S.moves=[]; render(); renderDefBar(); return; } if(dc.pendingMove){ dc.pendingMove=null; dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }
+function undoDefPick(){ var dc=S.defCommit; if(!dc) return; if(dc.strat || dc.forecheck || dc.fcMenu || dc.backup){ dc.strat=null; dc.forecheck=false; dc.fcMenu=false; dc.backup=false; dc.picks=[]; dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }   /* v622 / v700 / v758 : Undo apres une strategie (Back up, Forecheck, 1-3-1, Box) -> defense vide, tour normal */ if(dc.extend){ dc.extend=false; S.moves=[]; render(); renderDefBar(); return; } if(dc.pendingMove){ dc.pendingMove=null; dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }
   var _lp=dc.picks[dc.picks.length-1]; if(dc.selDef && !(_lp && _lp.defId===dc.selDef)){ dc.selDef=null; dc.markMode=false; S.moves=[]; render(); renderDefBar(); return; }   // v407 : defenseur choisi sans rien faire -> Undo le deselectionne (le choix precedent reste)
   var _pp=dc.picks.pop(); if(_pp && _pp.kind==='chg') chgRevertHuman();   /* v751 : Undo enleve le changement */ if(_pp && _pp.cont){ var _pq=byId(_pp.defId); if(_pq) _pq.route=null; }   // v410 : Undo sur une suite annule le trace
   dc.selDef=null; S.moves=[]; render(); renderDefBar(); }
@@ -6653,9 +6748,9 @@ function blockOrderCheck(p,t){
   return null;
 }
 function confirmDefCommit(force){ var dc=S.defCommit; if(!dc) return;
-  var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length); if(!force && dc.picks.length<maxn) return; if(S.tut) S.tut.ambushes=(S.tut.ambushes||0)+1;   /* v451 */ chgRelease(true); var _chgN=0;   /* v751 : le changement se fait au GO de la defense */ S.hiddenDef=[]; S.defOrders=[]; for(var _pi=0;_pi<dc.picks.length;_pi++){ var _pk=dc.picks[_pi]; if(_pk.kind==='chg'){ _chgN++; continue; } if(_pk.kind==='order'){ S.defOrders.push({defId:_pk.defId, order:_pk.order, markId:_pk.markId||null, used:false}); } else { var _hd={defId:_pk.defId, toC:_pk.toC, toR:_pk.toR, order:_pk.order||null, path:_pk.path||null}; if(_pk.mate) _hd.mate={defId:_pk.mate.defId, toC:_pk.mate.toC, toR:_pk.mate.toR}; if(_pk.backup) _hd.backup=true; if(_pk.forecheck) _hd.forecheck=_pk.forecheck; S.hiddenDef.push(_hd); } }   /* v622 : Back up -- le partenaire de ce temps */
-  if(dc.backup) pushLog('<b>Back up!</b> Your players head back on defense.');   // v622
-  if(dc.forecheck){ pushLog('<b>Forecheck!</b> Your forwards press high ('+(dc.forecheck==='212'?'2-1-2':'1-2-2')+').'); S._stratDef={team:HUMAN_TEAM, kind:'pressure', fc:true}; }   // v700 : pression x1,5 ce tour seulement (endExchange l'efface)
+  var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length); if(!force && dc.picks.length<maxn) return; if(S.tut) S.tut.ambushes=(S.tut.ambushes||0)+1;   /* v451 */ chgRelease(true); var _chgN=0;   /* v751 : le changement se fait au GO de la defense */ S.hiddenDef=[]; S.defOrders=[]; for(var _pi=0;_pi<dc.picks.length;_pi++){ var _pk=dc.picks[_pi]; if(_pk.kind==='chg'){ _chgN++; continue; } if(_pk.kind==='order'){ S.defOrders.push({defId:_pk.defId, order:_pk.order, markId:_pk.markId||null, used:false}); } else { var _hd={defId:_pk.defId, toC:_pk.toC, toR:_pk.toR, order:_pk.order||null, path:_pk.path||null}; if(_pk.mate) _hd.mate={defId:_pk.mate.defId, toC:_pk.mate.toC, toR:_pk.mate.toR}; if(_pk.backup) _hd.backup=true; if(_pk.forecheck) _hd.forecheck=_pk.forecheck; if(_pk.strat) _hd.strat=_pk.strat; S.hiddenDef.push(_hd); } }   /* v622 : Back up -- le partenaire de ce temps */
+  if(dc.strat && stratById(dc.strat)){ var _st=stratById(dc.strat); pushLog('<b>'+TEAM_NAME[HUMAN_TEAM]+'</b> call a strategy: '+_st.name+'.');   // v758 : une ligne de journal pour toutes
+    if(_st.fc) S._stratDef={team:HUMAN_TEAM, kind:'pressure', fc:true}; }   // v700 : pression x1,5 ce tour seulement (endExchange l'efface) ; v758 : seulement les forechecks
   if(S.hiddenDef.length+_chgN<PLAN_N && !S.tut) pushLog('<span style="color:#9fb6cd">'+(force==='time' ? 'Time up — only ' : 'Only ')+S.hiddenDef.length+' defensive move'+(S.hiddenDef.length===1?' was':'s were')+' set.</span>');
   S.defRevealIdx=0; S.defCommit=null; S.planClock=null; S.moves=[]; S.ghost={}; clearSel();
   if(S.activeStrat && S.activeStrat.team===AI_TEAM){   // l'IA joue sa strategie : TA defense (hiddenDef) bouge en meme temps via stratDefMove
@@ -6729,7 +6824,7 @@ function renderDefBar(){ var db=document.getElementById('defbar'); if(!db) retur
   else if(dc.selDef && dc.pendingMove && defBubblesOn() && !dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — pick on the ice</span>'; }
   else if(dc.selDef && dc.pendingMove && dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — stay here</button>'; }
   else if(dc.selDef && dc.pendingMove){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — and then?</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — just move</button>'+(dc.pendingMove.path?'':'<button class="perkbtn" onclick="finalizeDefPick(null)">+1 more square</button>')+'<button class="perkbtn ordC" onclick="finalizeDefPick(String.fromCharCode(99,104,101,99,107))">+ Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="finalizeDefPick(String.fromCharCode(98,108,111,99,107))">+ Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(112,111,107,101))">+ Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(108,105,102,116))">+ Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="finalizeDefPick(String.fromCharCode(115,98,108,111,99,107))">+ Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':''); }
-  else { html+= dc.selDef ? ('<span style="color:#9fb6cd">'+byId(dc.selDef).name+' : tap a square (slide) or post him in place (tap him again to pivot) :</span><button class="perkbtn ordC" onclick="defOrderPick(String.fromCharCode(99,104,101,99,107))">Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="defOrderPick(String.fromCharCode(98,108,111,99,107))">Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(112,111,107,101))">Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(108,105,102,116))">Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(115,98,108,111,99,107))">Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':'')+(protOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(112,114,111,116,110,101,116))">Protect net</button>':'')+(brakeOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="toggleBrake(S.defCommit.selDef)">⏹ Brake</button>':'')) : (dc.backup ? '<span style="color:#9fb6cd">Back up: all five skate back between the puck and your net.</span>' : dc.forecheck ? '<span style="color:#9fb6cd">Forecheck '+(dc.forecheck==='212'?'2-1-2':'1-2-2')+': your forwards press high.</span>' : (dc.fcMenu && forecheckOK()) ? '<span class="perklbl">Forecheck</span><button class="perkbtn" onclick="forecheckGo(String.fromCharCode(49,50,50))">1-2-2 · safe</button><button class="perkbtn ordC" onclick="forecheckGo(String.fromCharCode(50,49,50))">2-1-2 · aggressive</button><button class="perkbtn cancel" onclick="forecheckCancel()">Cancel</button>' : '<span style="color:#9fb6cd">tap a player to set the ambush</span>'+(backupOK() ? '<button class="perkbtn ordC" onclick="backupGo()">⏪ Back up</button>' : '')+(forecheckOK() ? '<button class="perkbtn" style="background:#c27a12" onclick="forecheckMenu()">⏩ Forecheck</button>' : '')); }   /* v622 ; v700 : Forecheck */   /* v622 */ if(dc.picks.length>0 || (dc.selDef && !dc.pendingMove)) html+='<button class="perkbtn cancel" onclick="undoDefPick()">Undo</button>';   /* v407 : annule aussi un defenseur choisi */ if(dc.picks.length>=maxn || S.tut) html+='<button class="perkbtn" onclick="confirmDefCommit(true)">Confirm</button>';   /* v451 : en lecon, toujours */ db.innerHTML=brkDefHtml(html, dc.selDef); db.style.display='flex'; orbitDefFlag(); if(S.tut) tutDecorateButtons();   /* v736 : sans baton : ni Poke ni Stick lift */ if(isVRink() && dc.selDef) setTimeout(showDefOrders, 0); }   /* v474 */
+  else { html+= dc.selDef ? ('<span style="color:#9fb6cd">'+byId(dc.selDef).name+' : tap a square (slide) or post him in place (tap him again to pivot) :</span><button class="perkbtn ordC" onclick="defOrderPick(String.fromCharCode(99,104,101,99,107))">Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="defOrderPick(String.fromCharCode(98,108,111,99,107))">Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(112,111,107,101))">Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(108,105,102,116))">Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(115,98,108,111,99,107))">Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':'')+(protOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(112,114,111,116,110,101,116))">Protect net</button>':'')+(brakeOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="toggleBrake(S.defCommit.selDef)">⏹ Brake</button>':'')) : (dc.strat && stratById(dc.strat) ? '<span style="color:#9fb6cd">'+tbEsc(stratById(dc.strat).name)+': your players head to their spots.</span>' : '<span style="color:#9fb6cd">tap a player to set the ambush</span>'+stratRowHtml('def')); }   /* v622 ; v700 : Forecheck */   /* v622 */ if(dc.picks.length>0 || (dc.selDef && !dc.pendingMove)) html+='<button class="perkbtn cancel" onclick="undoDefPick()">Undo</button>';   /* v407 : annule aussi un defenseur choisi */ if(dc.picks.length>=maxn || S.tut) html+='<button class="perkbtn" onclick="confirmDefCommit(true)">Confirm</button>';   /* v451 : en lecon, toujours */ db.innerHTML=brkDefHtml(html, dc.selDef); db.style.display='flex'; orbitDefFlag(); if(S.tut) tutDecorateButtons();   /* v736 : sans baton : ni Poke ni Stick lift */ if(isVRink() && dc.selDef) setTimeout(showDefOrders, 0); }   /* v474 */
 // v474 : telephone -- si un ordre de l'embuscade reste sous la barre GO, le panneau defile pour le montrer
 function showDefOrders(){
   if(!isVRink() || !S.defCommit) return;
@@ -9945,7 +10040,7 @@ function chgHuman(){ return (typeof S!=='undefined' && S && S.chgRec && S.chgRec
 function chgAvail(){ var dc=S.defCommit;
   if(typeof S==='undefined' || !S || S.autoSim || S.gameEnded || S.bonus || S.paused || !lnWanted() || S._lnOpen || S.faceoff || S.so) return false;
   if(!(S.planning || dc)) return false;
-  if(dc && (dc.backup || dc.forecheck || dc.fcMenu)) return false;
+  if(dc && (dc.strat || dc.backup || dc.forecheck || dc.fcMenu)) return false;
   if(goalieHolding()) return false;
   return (S.lineup[HUMAN_TEAM]||[]).some(Boolean); }
 function chgFree(){ var dc=S.defCommit; return dc ? dc.picks.length<PLAN_N : planCount()<planLimit(); }
