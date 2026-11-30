@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v759</title>
+<title>Deck 3D v760</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1583,7 +1583,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v759';
+var GAME_VERSION='v760';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -1680,7 +1680,7 @@ function lateDefStep(seq){ if(!seq || seq._lateRank==null) return; var rk=seq.ra
   if(seq._lateMark){ var lm=seq._lateMark; seq._lateMark=null; markPursueAll(seq, lm); }   // v757 : le chasseur / les marqueurs en retard finissent leur patin
   resolveSeqDefStepCore(seq); seq.rank=rk; }
 function seqAdvance(seq){ if(seq!==S.currentSeq) return; if(S._bonusFor && !seq.isBonus && !seq.bonusUsed){ startBonus(seq); return; } seq.rank++; resolveSeq(seq); }
-function planLimit(){ return (S.bonus || stratPending()) ? 1 : PLAN_N; }   // v758 : une strategie prend tout le tour
+function planLimit(){ if(S.bonus) return 1; if(stratPending()) return (chgPlanN()>=2) ? PLAN_N : 1; return PLAN_N; }   // v758 : une strategie prend tout le tour ; v760 : apres un changement des 5 (2 actions) elle n'en prend qu'une
 function startBonus(outer){
   var b=S._bonusFor; S._bonusFor=null; outer.bonusUsed=true; var p=b?byId(b.id):null;
   if(!p || !p.onIce){ outer.rank++; resolveSeq(outer); return; }
@@ -6046,7 +6046,7 @@ function planUndo(){
   if(!S.planning) return;
   if(freshSel()){ S.dangle=false; S.armedFeint=null; clearSel(); setSel(null); return; }
   if(!S.atkPlan.length) return;
-  var a=S.atkPlan.pop(); if(a.kind==='chg'){ chgRevertHuman(); clearSel(); render(); renderPlanBar(); return; }   // v751 : Undo enleve le changement (les nouveaux repartent au banc, les sortants reviennent)
+  var a=S.atkPlan.pop(); if(a.kind==='chg'){ chgRevertHuman(); S.atkPlan=S.atkPlan.filter(function(x){ return x.kind!=='chg'; }); clearSel();   /* v760 : toutes les actions du changement d'un coup */ render(); renderPlanBar(); return; }   // v751 : Undo enleve le changement (les nouveaux repartent au banc, les sortants reviennent)
   if(a.kind==='strat' || a.kind==='zoneout'){ S.ghost={}; clearSel(); render(); renderPlanBar(); return; }   // v758 : Undo annule la strategie : plus de fantome, tour normal
   if(a.cont){ var _cp=byId(a.id); if(_cp) _cp.route=null; }   // v410 : Undo sur une suite annule le trace
   if(a.kind==='move'){ delete S.ghost[a.id];
@@ -6125,7 +6125,12 @@ function renderThumbBar(){
     if(S.sel && !planActed(S.sel)){ var sp=byId(S.sel); if(sp && sp.team===HUMAN_TEAM){
       if(planHasId(S.sel)){ for(var _k=done.length-1;_k>=0;_k--){ if(done[_k].id===S.sel){ done[_k].what+=' + ?'; done[_k].pending=true; break; } } }   // il peut encore attacher son jeu
       else curId=S.sel; } } }
-  else { maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length); for(i=0;i<dc.picks.length;i++) done.push(dc.picks[i].kind==='chg' ? {chg:true, what:chgLabel()} : {id:dc.picks[i].defId, what:tbDefVerb(dc.picks[i])}); curId=dc.selDef||null;
+  else { maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length); var _stSeen=false, _hasChg=chgPlanN()>0;
+    for(i=0;i<dc.picks.length;i++){ var _dk=dc.picks[i];
+      if(_dk.kind==='chg') done.push({chg:true, what:chgLabel()});
+      else if(_dk.strat && _hasChg){ if(_stSeen) continue; _stSeen=true; done.push({id:_dk.defId, what:stratById(_dk.strat) ? stratById(_dk.strat).btn : 'Strategy'}); }   // v760 : apres un changement, la strategie et ses coups = UNE case
+      else done.push({id:_dk.defId, what:tbDefVerb(_dk)}); }
+    curId=dc.selDef||null;
     var _lp=dc.picks[dc.picks.length-1]; if(curId && _lp && _lp.defId===curId) curId=null; }   /* il complete encore SA glissade (« and then? ») : pas une 2e case */
   var h=(atk && penCanPull(HUMAN_TEAM) ? '<button class="tbpull" onclick="pullGoalie(HUMAN_TEAM)">Pull goalie — extra attacker</button>' : '')   /* v455 : le 6e attaquant aussi sur telephone */
     +(atk ? stratRowHtml('tb') : '')   /* v578 ; v758 : la rangee de strategies (Get out of the zone, 1-3-1) */
@@ -6136,7 +6141,7 @@ function renderThumbBar(){
     else h+=tbSlot(i, null, '', 'empty');
   }
   top.innerHTML=h+'</div>'; top.style.display='flex';   // v756 : la rangee CHANGE a disparu (la languette BENCH la remplace)
-  var n=atk?planCount():dc.picks.length;   /* v396 : les jeux attaches ne comptent pas */
+  var n=atk?planCount():defCount(dc);   /* v396 : les jeux attaches ne comptent pas */
   var _canUndo=n || (atk ? freshSel() : !!(dc.selDef && !dc.pendingMove));   // v407 : Undo annule aussi une selection fraiche
   var g='<button class="tbundo" aria-label="Undo" onclick="'+(atk?'planUndo()':'undoDefPick()')+'"'+(_canUndo?'':' disabled')+'>&#8630;</button>';
   if(atk){ g+='<button class="tbmirror'+(S.mirror?' on':'')+'" onclick="toggleMirror()">Mirror<br>'+(S.mirror?'ON':'OFF')+'</button>';
@@ -6155,7 +6160,7 @@ function renderThumbBar(){
 function inOwnZone(team, c){ return team==='A' ? c<=BLUE_B : c>=BLUE_A; }
 function zoneOutCol(team, kind){ return Math.round(CTR_C + dir(team)*(kind==='D' ? -1.5 : 1.5)); }   // 26x11 : A -> avants 14, D 11
 function zoneOutOK(){
-  if(!S || !S.planning || S.bonus || S.tut || S.so || S.defCommit || (S.atkPlan && S.atkPlan.length)) return false;
+  if(!S || !S.planning || S.bonus || S.tut || S.so || S.defCommit || !stratPlanChgOnly()) return false;   // v760 : un changement des 5 deja pose ne gene pas
   var car=S.puckOwner ? byId(S.puckOwner) : null;
   if(!car || car.team!==HUMAN_TEAM || car.type!=='sk' || !car.onIce) return false;
   return inOffZone(car.team, car.c) || inOwnZone(car.team, car.c);
@@ -6234,7 +6239,7 @@ function renderPlanBar(){
   h+='<button class="perkbtn'+(S.mirror?' ordS':'')+'" onclick="toggleMirror()" title="Wingers and defensemen move as mirror images: all 5 players move in 3 actions">&#9695; Mirror : '+(S.mirror?'ON':'OFF')+'</button>';
   for(var i=0;i<S.atkPlan.length;i++) h+='<span class="planchip">'+(i+1)+'. '+planLabel(S.atkPlan[i])+'</span>';
   if(S.atkPlan.length || freshSel()) h+='<button class="perkbtn" onclick="planUndo()">Undo</button>';   // v407 : annule aussi une selection fraiche
-  if(S.atkPlan.length>=1 && (planCount()<PLAN_N || planWaitsForPlay())) h+='<button class="perkbtn ordS" onclick="resolvePlan()">Confirm plan</button>';   // a PLAN_N actions le plan se resout tout seul : plus de bouton confirm
+  if(S.atkPlan.length>=1 && (planCount()<PLAN_N || planWaitsForPlay() || stratPending())) h+='<button class="perkbtn ordS" onclick="resolvePlan()">Confirm plan</button>';   // a PLAN_N actions le plan se resout tout seul : plus de bouton confirm
   pb.innerHTML=h; pb.style.display='flex'; if(S.tut) tutDecorateButtons();   // v451
 }
 function startExchange(){
@@ -6421,12 +6426,15 @@ function stratWhen(s, team){
 // affichee dans la rangee ? (defense : l'embuscade s'ouvre, rien de choisi ; attaque : plan vide)
 function stratShown(s){ var dc=S&&S.defCommit;
   if(s.side==='def') return !!dc && !dc.markMode && !dc.selDef && !dc.strat && stratWhen(s, HUMAN_TEAM);
-  return !!S && !!S.planning && !dc && !(S.atkPlan && S.atkPlan.length) && stratWhen(s, HUMAN_TEAM); }
+  return !!S && !!S.planning && !dc && stratPlanChgOnly() && stratWhen(s, HUMAN_TEAM); }   // v760 : le plan est vide, ou ne contient que le changement
+function stratPlanChgOnly(){ var p=S&&S.atkPlan; if(p) for(var i=0;i<p.length;i++){ if(p[i].kind!=='chg') return false; } return true; }
+// v760 : un changement PARTIEL (seulement le trio ou la paire = 1 action) : les boutons de strategie sont la mais grises
+function stratLocked(){ return chgPlanN()===1; }
 // la rangee de boutons : mode 'def' (#defbar), 'tb' (barre du pouce), 'plan' (#planbar)
 function stratRowHtml(mode){ var h='';
   for(var i=0;i<STRAT_PACK.length;i++){ var s=STRAT_PACK[i]; if((mode==='def')!==(s.side==='def') || !stratShown(s)) continue;
     var cls=(mode==='tb') ? 'tbpull tbzone' : 'perkbtn ordC';
-    h+='<button class="'+cls+'" data-strat="'+s.id+'" onclick="stratGo(this.getAttribute(\'data-strat\'))">'+tbEsc(s.btn)+'</button>'; }
+    h+='<button class="'+cls+'" data-strat="'+s.id+'"'+(stratLocked() ? ' disabled' : '')+' onclick="stratGo(this.getAttribute(\'data-strat\'))">'+tbEsc(s.btn)+'</button>'; }
   return (mode==='tb' && h) ? '<div class="tbstrat">'+h+'</div>' : h; }
 function stratRole(q){ var r=q.role; return (r==='C'||r==='AG'||r==='AD'||r==='DG'||r==='DD') ? r : null; }
 // les cases fixes par ROLE : [{id,c,r}] ; l'equipe B = miroir des colonnes ; sans role -> une place libre (un D pour une place D) ;
@@ -6457,15 +6465,19 @@ function stratPicks(team, s){
   pk.forEach(function(k){ if(s.gen==='backup') k.backup=true; if(s.gen==='forecheck') k.forecheck=s.shape; });   // les drapeaux de v622 / v700 (l'IA, les barres)
   return pk;
 }
-function stratGo(id){ var s=stratById(id); if(!s || !stratShown(s)) return; if(s.side==='def') stratDefGo(s); else stratAtkGo(s); }
+function stratGo(id){ var s=stratById(id); if(!s || !stratShown(s) || stratLocked()) return; if(s.side==='def') stratDefGo(s); else stratAtkGo(s); }
 function stratDefGo(s){   // les coups remplacent ceux deja choisis ; tu vois les fantomes, puis Confirm
-  chgDropPending(); var dc=S.defCommit;   // v751 : un changement deja pose s'en va (les coups sont remplaces)
+  var dc=S.defCommit;   // v760 : un changement des 5 deja pose RESTE (ses 2 actions) ; les autres coups sont remplaces
   for(var i=0;i<dc.picks.length;i++){ if(dc.picks[i].cont){ var q=byId(dc.picks[i].defId); if(q) q.route=null; } }   // un trace deja pose s'efface
-  dc.picks=stratPicks(HUMAN_TEAM, s); dc.strat=s.id; dc.backup=(s.gen==='backup'); dc.forecheck=(s.gen==='forecheck') ? s.shape : false; dc.fcMenu=false;
+  dc.picks=dc.picks.filter(function(k){ return k.kind==='chg'; }).concat(stratPicks(HUMAN_TEAM, s)); dc.strat=s.id; dc.backup=(s.gen==='backup'); dc.forecheck=(s.gen==='forecheck') ? s.shape : false; dc.fcMenu=false;
   dc.selDef=null; dc.pendingMove=null; dc.extend=false; dc.lastIdx=null; dc.markMode=false;
   S.moves=[]; S.ghost={}; render(); renderDefBar();
 }
 // attaque : une seule action du porteur (zoneout / strat) ; les 4 autres partent en meme temps ; fantomes = leurs cases d'arrivee
+// v760 : les actions du changement posees (une entree 'chg' par action : attaque dans atkPlan, defense dans dc.picks)
+function chgPlanN(){ var p=(S && S.defCommit) ? S.defCommit.picks : (S && S.atkPlan), n=0; if(p) for(var i=0;i<p.length;i++){ if(p[i].kind==='chg') n++; } return n; }
+// v760 : le compte des actions de l'embuscade : la strategie et ses coups (2, 2, 1) = UNE action apres un changement des 5 (2 actions), tout le tour seule (v758)
+function defCount(dc){ var n=0, st=!!dc.strat; for(var i=0;i<dc.picks.length;i++){ if(dc.picks[i].strat) st=true; else n++; } return n+(st ? (n>=2 ? 1 : PLAN_N) : 0); }
 function stratPending(){ var p=S&&S.atkPlan; if(p) for(var i=0;i<p.length;i++){ if(p[i].kind==='strat' || p[i].kind==='zoneout') return true; } return false; }
 // une case d'arrivee permise : sa portee d'aujourd'hui (clampToBudget), jamais un adversaire, une case deja visee -> une voisine
 function stratLand(q, t, taken){
@@ -6483,7 +6495,7 @@ function stratAtkLanding(team, s, car){   // {id:{c,r}} : Get out = sans limite 
 }
 function stratAtkGo(s){
   var car=byId(S.puckOwner), lt=stratAtkLanding(car.team, s, car);
-  S.atkPlan=[{id:car.id, kind:(s.gen==='zoneout') ? 'zoneout' : 'strat', sid:s.id}];
+  S.atkPlan=S.atkPlan.filter(function(a){ return a.kind==='chg'; }).concat([{id:car.id, kind:(s.gen==='zoneout') ? 'zoneout' : 'strat', sid:s.id}]);   // v760 : le changement des 5 reste devant
   S.ghost={}; for(var id in lt){ S.ghost[id]={c:lt[id].c, r:lt[id].r}; }
   clearSel(); render(); renderPlanBar();
 }
@@ -6532,14 +6544,14 @@ function defCommitPiece(p){ if(!S.defCommit) return; if(!p||p.team!==HUMAN_TEAM|
   for(var _ci=0;_ci<_dc.picks.length;_ci++){ if(_dc.picks[_ci].defId===p.id && _dc.picks[_ci].cont){ _dc.picks.splice(_ci,1); p.route=null; setHint('Route cancelled — draw a new one or pick a square.'); break; } }   // v410 : toucher le joueur remplace sa suite
   if(brakeOn(p.id)){ delete S.brakes[p.id]; setHint('Brake cancelled.'); }   // v672 : retoucher un joueur qui freine annule son frein
   if(_dc.selDef===p.id){ doPivot(p); renderDefBar(); return; }   // 2e clic sur le joueur DEJA selectionne = pivot (uniforme avec l'attaque). Pour lui donner une 2e action : Done d'abord, puis re-taper.
-  if(_dc.picks.length>=PLAN_N) return;
+  if(defCount(_dc)>=PLAN_N) return;
   // v386 NOUVELLE PROCEDURE : un defenseur n'a qu'UNE action par tour (3 actions = 3 defenseurs differents)
   for(var i=0;i<_dc.picks.length;i++){ if(_dc.picks[i].defId===p.id){ setHint('Each player acts once per turn — pick another defender.'); render(); return; } }
   var oc=p.c, orr=p.r;
   _dc.selDef=p.id; _dc.fcMenu=false; _dc.pendingMove=null; _dc.extend=false; _dc.lastIdx=null; S.moves=defMovesFor(p, oc, orr); render(); renderDefBar(); }
 function defPickedAlready(id){ var dc=S.defCommit; if(!dc) return false; for(var i=0;i<dc.picks.length;i++){ if(dc.picks[i].defId===id) return true; } return false; }
 function defPickRoute(id, path){   // v410 : un trace dessine en embuscade devient un choix de deplacement
-  var dc=S.defCommit, p=byId(id); if(!dc || !p || dc.picks.length>=PLAN_N) return;
+  var dc=S.defCommit, p=byId(id); if(!dc || !p || defCount(dc)>=PLAN_N) return;
   var rs=routeStep(p, p.c, p.r, path); if(!rs.n) return;
   dc.picks.push({defId:id, kind:'move', toC:path[rs.n-1].c, toR:path[rs.n-1].r, order:null, path:path.slice(0, rs.n), n:rs.n});   // v446 : la part de ce tour seulement
   // v411 : comme un tap sur une case, le choix est en banque et on demande « and then? » (mise en echec, poke...)
@@ -6568,16 +6580,16 @@ function defMirrorGhost(dc){   // apercu : montre ou le partenaire miroir suivra
 function defAutoConfirm(){
   var dc=S.defCommit; if(!dc || dc.selDef) return;
   var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length);
-  if(dc.picks.length<maxn) return;
+  if(defCount(dc)<maxn) return;
   setHint('Ambush complete — resolving...');
-  setTimeout(function(){ if(S.defCommit===dc && !dc.selDef && dc.picks.length>=maxn) confirmDefCommit(); }, 350);
+  setTimeout(function(){ if(S.defCommit===dc && !dc.selDef && defCount(dc)>=maxn) confirmDefCommit(); }, 350);
 }
 function defSlideDone(){
   var dc=S.defCommit; if(!dc||!dc.selDef||!dc.pendingMove) return;
   defMirrorGhost(dc);
   if(dc.lastIdx!==null && dc.picks[dc.lastIdx] && dc.picks[dc.lastIdx].defId===dc.selDef){
     dc.picks[dc.lastIdx].toC=dc.pendingMove.toC; dc.picks[dc.lastIdx].toR=dc.pendingMove.toR;
-  } else if(dc.picks.length<PLAN_N){
+  } else if(defCount(dc)<PLAN_N){
     dc.picks.push({defId:dc.selDef, kind:'move', toC:dc.pendingMove.toC, toR:dc.pendingMove.toR, order:null});
   }
   dc.selDef=null; dc.pendingMove=null; dc.extend=false; dc.lastIdx=null; S.moves=[]; render(); renderDefBar();
@@ -6589,7 +6601,7 @@ function defCommitCell(c,r){ var dc=S.defCommit; if(!dc||!dc.selDef) return; var
   // le choix entre en banque TOUT DE SUITE : rien ne se perd si le temps sort
   if(dc.lastIdx!==null && dc.picks[dc.lastIdx] && dc.picks[dc.lastIdx].defId===dc.selDef){
     dc.picks[dc.lastIdx].toC=c; dc.picks[dc.lastIdx].toR=r;
-  } else if(dc.picks.length<PLAN_N){
+  } else if(defCount(dc)<PLAN_N){
     dc.picks.push({defId:dc.selDef, kind:'move', toC:c, toR:r, order:null});
     dc.lastIdx=dc.picks.length-1;
   }
@@ -6606,18 +6618,18 @@ function finalizeDefPick(order){
   if(dc.lastIdx!==null && dc.picks[dc.lastIdx] && dc.picks[dc.lastIdx].defId===dc.selDef){
     dc.picks[dc.lastIdx].toC=dc.pendingMove.toC; dc.picks[dc.lastIdx].toR=dc.pendingMove.toR;
     dc.picks[dc.lastIdx].order=order||null;
-  } else if(dc.picks.length<PLAN_N){
+  } else if(defCount(dc)<PLAN_N){
     dc.picks.push({defId:dc.selDef, kind:'move', toC:dc.pendingMove.toC, toR:dc.pendingMove.toR, order:order||null});
   }
   defMirrorGhost(dc);
   dc.selDef=null; dc.pendingMove=null; dc.extend=false; dc.lastIdx=null; render(); renderDefBar();
   defAutoConfirm();   // v386
 }
-function undoDefPick(){ var dc=S.defCommit; if(!dc) return; if(dc.strat || dc.forecheck || dc.fcMenu || dc.backup){ dc.strat=null; dc.forecheck=false; dc.fcMenu=false; dc.backup=false; dc.picks=[]; dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }   /* v622 / v700 / v758 : Undo apres une strategie (Back up, Forecheck, 1-3-1, Box) -> defense vide, tour normal */ if(dc.extend){ dc.extend=false; S.moves=[]; render(); renderDefBar(); return; } if(dc.pendingMove){ dc.pendingMove=null; dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }
+function undoDefPick(){ var dc=S.defCommit; if(!dc) return; if(dc.strat || dc.forecheck || dc.fcMenu || dc.backup){ dc.strat=null; dc.forecheck=false; dc.fcMenu=false; dc.backup=false; dc.picks=dc.picks.filter(function(k){ return k.kind==='chg'; }); dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }   /* v622 / v700 / v758 : Undo apres une strategie (Back up, Forecheck, 1-3-1, Box) -> defense vide, tour normal */ if(dc.extend){ dc.extend=false; S.moves=[]; render(); renderDefBar(); return; } if(dc.pendingMove){ dc.pendingMove=null; dc.selDef=null; S.moves=[]; render(); renderDefBar(); return; }
   var _lp=dc.picks[dc.picks.length-1]; if(dc.selDef && !(_lp && _lp.defId===dc.selDef)){ dc.selDef=null; dc.markMode=false; S.moves=[]; render(); renderDefBar(); return; }   // v407 : defenseur choisi sans rien faire -> Undo le deselectionne (le choix precedent reste)
-  var _pp=dc.picks.pop(); if(_pp && _pp.kind==='chg') chgRevertHuman();   /* v751 : Undo enleve le changement */ if(_pp && _pp.cont){ var _pq=byId(_pp.defId); if(_pq) _pq.route=null; }   // v410 : Undo sur une suite annule le trace
+  var _pp=dc.picks.pop(); if(_pp && _pp.kind==='chg'){ chgRevertHuman(); dc.picks=dc.picks.filter(function(k){ return k.kind!=='chg'; }); }   /* v751 : Undo enleve le changement ; v760 : toutes ses actions d'un coup */ if(_pp && _pp.cont){ var _pq=byId(_pp.defId); if(_pq) _pq.route=null; }   // v410 : Undo sur une suite annule le trace
   dc.selDef=null; S.moves=[]; render(); renderDefBar(); }
-function defOrderPick(order){ var dc=S.defCommit; if(!dc||!dc.selDef) return; if(dc.picks.length>=3) return; if((order==='poke' || order==='lift') && brkNo(byId(dc.selDef))) return;   /* v736 */ dc.picks.push({defId:dc.selDef, kind:'order', order:order}); dc.selDef=null; S.moves=[]; render(); renderDefBar(); defAutoConfirm(); }
+function defOrderPick(order){ var dc=S.defCommit; if(!dc||!dc.selDef) return; if(defCount(dc)>=3) return; if((order==='poke' || order==='lift') && brkNo(byId(dc.selDef))) return;   /* v736 */ dc.picks.push({defId:dc.selDef, kind:'order', order:order}); dc.selDef=null; S.moves=[]; render(); renderDefBar(); defAutoConfirm(); }
 /* ===== MARQUAGE HOMME-A-HOMME ===== */
 function defendCol(team){ return team==='A' ? NET_B : NET_A; }   // le filet que l'equipe DEFEND (la ou est son gardien)
 function startMark(){ var dc=S.defCommit; if(!dc||!dc.selDef) return; dc.markMode=true; setHint('Tap an opponent to shadow (man-to-man).'); render(); renderDefBar(); }
@@ -6631,7 +6643,7 @@ function canMarkReach(def, opp){
   return false;
 }
 function markTargets(def){ var out=[]; if(!def) return out; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.onIce && q.type==='sk' && q.team!==def.team && canMarkReach(def, q)) out.push(q); } return out; }
-function assignMark(opp){ var dc=S.defCommit; if(!dc||!dc.selDef||!opp) return; if(dc.picks.length>=PLAN_N){ dc.markMode=false; return; }
+function assignMark(opp){ var dc=S.defCommit; if(!dc||!dc.selDef||!opp) return; if(defCount(dc)>=PLAN_N){ dc.markMode=false; return; }
   var def=byId(dc.selDef);
   if(!canMarkReach(def, opp)){ setHint('Too far to mark — pick an opponent you can reach this turn.'); return; }   // v480 : on reste en mode Mark
   dc.picks.push({defId:dc.selDef, kind:'order', order:'mark', markId:opp.id});
@@ -6748,7 +6760,7 @@ function blockOrderCheck(p,t){
   return null;
 }
 function confirmDefCommit(force){ var dc=S.defCommit; if(!dc) return;
-  var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length); if(!force && dc.picks.length<maxn) return; if(S.tut) S.tut.ambushes=(S.tut.ambushes||0)+1;   /* v451 */ chgRelease(true); var _chgN=0;   /* v751 : le changement se fait au GO de la defense */ S.hiddenDef=[]; S.defOrders=[]; for(var _pi=0;_pi<dc.picks.length;_pi++){ var _pk=dc.picks[_pi]; if(_pk.kind==='chg'){ _chgN++; continue; } if(_pk.kind==='order'){ S.defOrders.push({defId:_pk.defId, order:_pk.order, markId:_pk.markId||null, used:false}); } else { var _hd={defId:_pk.defId, toC:_pk.toC, toR:_pk.toR, order:_pk.order||null, path:_pk.path||null}; if(_pk.mate) _hd.mate={defId:_pk.mate.defId, toC:_pk.mate.toC, toR:_pk.mate.toR}; if(_pk.backup) _hd.backup=true; if(_pk.forecheck) _hd.forecheck=_pk.forecheck; if(_pk.strat) _hd.strat=_pk.strat; S.hiddenDef.push(_hd); } }   /* v622 : Back up -- le partenaire de ce temps */
+  var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length); if(!force && defCount(dc)<maxn) return; if(S.tut) S.tut.ambushes=(S.tut.ambushes||0)+1;   /* v451 */ chgRelease(true); var _chgN=0;   /* v751 : le changement se fait au GO de la defense */ S.hiddenDef=[]; S.defOrders=[]; for(var _pi=0;_pi<dc.picks.length;_pi++){ var _pk=dc.picks[_pi]; if(_pk.kind==='chg'){ _chgN++; continue; } if(_pk.kind==='order'){ S.defOrders.push({defId:_pk.defId, order:_pk.order, markId:_pk.markId||null, used:false}); } else { var _hd={defId:_pk.defId, toC:_pk.toC, toR:_pk.toR, order:_pk.order||null, path:_pk.path||null}; if(_pk.mate) _hd.mate={defId:_pk.mate.defId, toC:_pk.mate.toC, toR:_pk.mate.toR}; if(_pk.backup) _hd.backup=true; if(_pk.forecheck) _hd.forecheck=_pk.forecheck; if(_pk.strat) _hd.strat=_pk.strat; S.hiddenDef.push(_hd); } }   /* v622 : Back up -- le partenaire de ce temps */
   if(dc.strat && stratById(dc.strat)){ var _st=stratById(dc.strat); pushLog('<b>'+TEAM_NAME[HUMAN_TEAM]+'</b> call a strategy: '+_st.name+'.');   // v758 : une ligne de journal pour toutes
     if(_st.fc) S._stratDef={team:HUMAN_TEAM, kind:'pressure', fc:true}; }   // v700 : pression x1,5 ce tour seulement (endExchange l'efface) ; v758 : seulement les forechecks
   if(S.hiddenDef.length+_chgN<PLAN_N && !S.tut) pushLog('<span style="color:#9fb6cd">'+(force==='time' ? 'Time up — only ' : 'Only ')+S.hiddenDef.length+' defensive move'+(S.hiddenDef.length===1?' was':'s were')+' set.</span>');
@@ -6820,11 +6832,11 @@ function placeDefChoice(el){   // au-dessus de la case (en dessous s'il n'y a pa
 }
 function renderDefBar(){ var db=document.getElementById('defbar'); if(!db) return; renderThumbBar(); renderDefChoice(); var dc=S.defCommit; if(!dc || S.autoSim){ db.style.display='none'; db.innerHTML=''; return; }   /* v705 : periode simulee -- pas de barre d'embuscade */ var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length);
   var _op=defOrderPcts(); var _ckS=((_op&&_op.check!=null)?' '+_op.check+'%':'')+((_op&&_op.pen)?' \u00B7 pen '+_op.pen+'%':''), _bkS=(_op&&_op.block!=null)?' '+_op.block+'%':'', _pkS=(_op&&_op.poke!=null)?' '+_op.poke+'%':'', _lfS=(_op&&_op.lift!=null)?' '+_op.lift+'%'+((_op.lift>0&&_op.liftPen)?' · pen '+_op.liftPen+'%':''):'', _sbS=_op?' '+_op.sblock+'%':'';
-  var html='<span class="perklbl">Ambush</span><b style="color:#fff">'+dc.picks.length+'/'+maxn+'</b>'; if(dc.selDef && dc.pendingMove && dc.extend && defBubblesOn()){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or pick on the ice</span>'; }
+  var html='<span class="perklbl">Ambush</span><b style="color:#fff">'+defCount(dc)+'/'+maxn+'</b>'; if(dc.selDef && dc.pendingMove && dc.extend && defBubblesOn()){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or pick on the ice</span>'; }
   else if(dc.selDef && dc.pendingMove && defBubblesOn() && !dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — pick on the ice</span>'; }
   else if(dc.selDef && dc.pendingMove && dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — stay here</button>'; }
   else if(dc.selDef && dc.pendingMove){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — and then?</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — just move</button>'+(dc.pendingMove.path?'':'<button class="perkbtn" onclick="finalizeDefPick(null)">+1 more square</button>')+'<button class="perkbtn ordC" onclick="finalizeDefPick(String.fromCharCode(99,104,101,99,107))">+ Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="finalizeDefPick(String.fromCharCode(98,108,111,99,107))">+ Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(112,111,107,101))">+ Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(108,105,102,116))">+ Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="finalizeDefPick(String.fromCharCode(115,98,108,111,99,107))">+ Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':''); }
-  else { html+= dc.selDef ? ('<span style="color:#9fb6cd">'+byId(dc.selDef).name+' : tap a square (slide) or post him in place (tap him again to pivot) :</span><button class="perkbtn ordC" onclick="defOrderPick(String.fromCharCode(99,104,101,99,107))">Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="defOrderPick(String.fromCharCode(98,108,111,99,107))">Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(112,111,107,101))">Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(108,105,102,116))">Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(115,98,108,111,99,107))">Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':'')+(protOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(112,114,111,116,110,101,116))">Protect net</button>':'')+(brakeOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="toggleBrake(S.defCommit.selDef)">⏹ Brake</button>':'')) : (dc.strat && stratById(dc.strat) ? '<span style="color:#9fb6cd">'+tbEsc(stratById(dc.strat).name)+': your players head to their spots.</span>' : '<span style="color:#9fb6cd">tap a player to set the ambush</span>'+stratRowHtml('def')); }   /* v622 ; v700 : Forecheck */   /* v622 */ if(dc.picks.length>0 || (dc.selDef && !dc.pendingMove)) html+='<button class="perkbtn cancel" onclick="undoDefPick()">Undo</button>';   /* v407 : annule aussi un defenseur choisi */ if(dc.picks.length>=maxn || S.tut) html+='<button class="perkbtn" onclick="confirmDefCommit(true)">Confirm</button>';   /* v451 : en lecon, toujours */ db.innerHTML=brkDefHtml(html, dc.selDef); db.style.display='flex'; orbitDefFlag(); if(S.tut) tutDecorateButtons();   /* v736 : sans baton : ni Poke ni Stick lift */ if(isVRink() && dc.selDef) setTimeout(showDefOrders, 0); }   /* v474 */
+  else { html+= dc.selDef ? ('<span style="color:#9fb6cd">'+byId(dc.selDef).name+' : tap a square (slide) or post him in place (tap him again to pivot) :</span><button class="perkbtn ordC" onclick="defOrderPick(String.fromCharCode(99,104,101,99,107))">Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="defOrderPick(String.fromCharCode(98,108,111,99,107))">Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(112,111,107,101))">Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(108,105,102,116))">Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(115,98,108,111,99,107))">Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':'')+(protOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(112,114,111,116,110,101,116))">Protect net</button>':'')+(brakeOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="toggleBrake(S.defCommit.selDef)">⏹ Brake</button>':'')) : (dc.strat && stratById(dc.strat) ? '<span style="color:#9fb6cd">'+tbEsc(stratById(dc.strat).name)+': your players head to their spots.</span>' : '<span style="color:#9fb6cd">tap a player to set the ambush</span>'+stratRowHtml('def')); }   /* v622 ; v700 : Forecheck */   /* v622 */ if(dc.picks.length>0 || (dc.selDef && !dc.pendingMove)) html+='<button class="perkbtn cancel" onclick="undoDefPick()">Undo</button>';   /* v407 : annule aussi un defenseur choisi */ if(defCount(dc)>=maxn || S.tut) html+='<button class="perkbtn" onclick="confirmDefCommit(true)">Confirm</button>';   /* v451 : en lecon, toujours */ db.innerHTML=brkDefHtml(html, dc.selDef); db.style.display='flex'; orbitDefFlag(); if(S.tut) tutDecorateButtons();   /* v736 : sans baton : ni Poke ni Stick lift */ if(isVRink() && dc.selDef) setTimeout(showDefOrders, 0); }   /* v474 */
 // v474 : telephone -- si un ordre de l'embuscade reste sous la barre GO, le panneau defile pour le montrer
 function showDefOrders(){
   if(!isVRink() || !S.defCommit) return;
@@ -10045,7 +10057,17 @@ function chgAvail(){ if(typeof S==='undefined' || !S) return false; var dc=S.def
   if(dc && (dc.strat || dc.backup || dc.forecheck || dc.fcMenu)) return false;
   if(goalieHolding()) return false;
   return (S.lineup[HUMAN_TEAM]||[]).some(Boolean); }
-function chgFree(){ if(chgBetween()) return true; var dc=S.defCommit; /* v759 : entre les jeux c'est gratuit (pas de case de plan) */ return dc ? dc.picks.length<PLAN_N : planCount()<planLimit(); }
+// v760 : les actions libres du plan (les actions du changement deja pose comptent comme prises) ; la strategie posee : plus de changement (Undo d'abord)
+function chgLeft(){ var dc=S.defCommit; return dc ? PLAN_N-defCount(dc) : planLimit()-planCount(); }
+function chgStratOn(){ var dc=S.defCommit; return dc ? !!dc.strat : stratPending(); }
+function chgFree(){ if(chgBetween()) return true; /* v759 : entre les jeux c'est gratuit (pas de case de plan) */ return chgLeft()>0 && !chgStratOn(); }
+function chgCost(fi, di, sp){ return sp ? 2 : (fi!=null ? 1 : 0)+(di!=null ? 1 : 0); }   // v760 : trio = 1, paire = 1, ligne speciale = 2
+// v760 : pose exactement n entrees 'chg' dans le plan, au rang des entrees deja la (sinon a la fin)
+function chgSetEntries(n){ var dc=S.defCommit, list=dc ? dc.picks : S.atkPlan, at=-1, k=0, i;
+  for(i=0;i<list.length;i++){ if(list[i].kind==='chg'){ at=k; break; } k++; }
+  var rest=list.filter(function(a){ return a.kind!=='chg'; }); if(at<0) at=rest.length;
+  var add=[]; for(i=0;i<n;i++) add.push(dc ? {defId:'CHG', kind:'chg'} : {id:'CHG', kind:'chg'});
+  var out=rest.slice(0, at).concat(add, rest.slice(at)); list.length=0; out.forEach(function(a){ list.push(a); }); }
 function chgIds(g){ return g.map(function(p){ return p.id; }); }
 function chgSetEq(a, b){ return a.length===b.length && a.every(function(x){ return b.indexOf(x)>=0; }); }
 function chgLabelOf(rec){ if(!rec) return ''; if(rec.sp) return CHG_SP_NAME[rec.sp]||rec.sp; var a=[]; if(rec.fi!=null) a.push('F'+(rec.fi+1)); if(rec.di!=null) a.push('D'+(rec.di+1)); return a.join(' + '); }
@@ -10120,6 +10142,7 @@ function chgTap(kind, v){   // un seul choix (garde l'autre moitie du changement
 function chgSet(fi, di, sp, abs){
   if(!chgAvail()) return;
   var H=HUMAN_TEAM, old=chgHuman(), dc=S.defCommit;
+  if(chgStratOn()){ setHint('Undo the strategy first — then change players.'); return; }   // v760
   if(!old && !chgFree()){ setHint('No action left in this plan — undo one to change players.'); renderThumbBar(); return; }
   var hit=old ? chgUsedBy(old.ins) : [];
   if(hit.length){ setHint('Undo '+byId(hit[0]).name+'\x27s action first — then change.'); return; }
@@ -10130,14 +10153,16 @@ function chgSet(fi, di, sp, abs){
     var on0=chgOnIce(H), u0=!S.lnMode || !S.lnMode[H] || S.lnMode[H]==='U';
     if(u0){ if(fi!=null && fi===chgUnitIdx(lnGroups(H, 'F'), on0.f)) fi=null; if(di!=null && di===chgUnitIdx(lnGroups(H, 'D'), on0.d)) di=null; }
     if(fi==null && di==null){
-      if(old){ if(S.atkPlan) S.atkPlan=S.atkPlan.filter(function(a){ return a.kind!=='chg'; }); if(dc) dc.picks=dc.picks.filter(function(k){ return k.kind!=='chg'; }); S.chgMenu=false; }
+      if(old){ chgSetEntries(0); S.chgMenu=false; }
       setHint('Lines stay as they are.'); render(); if(dc) renderDefBar(); else renderPlanBar(); return; } }
   var ids=chgTarget(H, fi, di, sp), sw=ids ? chgSwap(H, ids) : null, bad=null;
   if(!sw || (!sw.ins.length && !sw.outs.length)) bad='No change possible there.';
   else { var u=chgUsedBy(sw.outs.map(function(q){ return q.id; })); if(u.length) bad='Undo '+byId(u[0]).name+'\x27s action first — then change.'; }
-  if(bad){ if(old){ var r0=chgApply(H, oldMeta, oldSw); S.chgRec.human=r0; } setHint(bad); render(); return; }
-  var rec=chgApply(H, {fi:fi, di:di, sp:sp}, sw); S.chgRec.human=rec; S.chgMenu=false;
-  if(!old){ if(dc) dc.picks.push({defId:'CHG', kind:'chg'}); else S.atkPlan.push({id:'CHG', kind:'chg'}); }
+  var cost=chgCost(fi, di, sp);   // v760 : trio seul 1, paire seule 1, les deux 2, ligne speciale 2
+  if(!bad && cost>chgLeft()+(old ? chgPlanN() : 0)) bad='No action left in this plan — undo one to change players.';
+  if(bad){ if(old){ var r0=chgApply(H, oldMeta, oldSw); S.chgRec.human=r0; r0.n=old.n; } setHint(bad); render(); return; }
+  var rec=chgApply(H, {fi:fi, di:di, sp:sp}, sw); S.chgRec.human=rec; S.chgMenu=false; rec.n=cost; chgSetEntries(cost);   // v760 : 1 ou 2 entrees du plan
+  if(S._bb && (sp || chgLeft()<=0)) S._bb=null;   // v760 : la bulle reste ouverte (trio, paire) ; une ligne speciale ou un plan plein la ferme
   setHint('Change set: '+chgLabelOf(rec)+'. The new players wait at the bench door — give them a move, or press GO.');
   render();
   if(dc){ renderDefBar(); defAutoConfirm(); }
@@ -10160,7 +10185,7 @@ function chgRelease(anim){ var R=S.chgRec; if(!R) return; S.chgRec=null; S.chgMe
 // a cote d'elle : un trio ET une paire (retoucher celle sur la glace = la garder ; « DEFENSE ? » en orange tant qu'il en manque un) -> elle se ferme, UNE case du plan (chgSet) ; une ligne
 // speciale (Game state / PP / PK) = tout de suite ; ✕ ou toucher la glace = fermer sans rien changer. Les regles des changements (v751) ne bougent pas.
 function chgBenchOpen(){
-  if(!chgAvail() || (!chgHuman() && !chgFree())) return;
+  if(!chgAvail() || !chgFree()) return;
   var dc=chgBetween() ? null : S.defCommit; if(dc){ dc.selDef=null; dc.pendingMove=null; dc.extend=false; dc.lastIdx=null; dc.markMode=false; S.moves=[]; } else clearSel();   // le banc ne choisit personne : la bulle d'actions s'en va
   S._hold=null; S._bb={f:null, d:null}; render(); if(dc) renderDefBar(); }
 // v759 : entre les jeux, la bulle applique comme l'ancien menu (lnApplyUnits / lnApplySpecial) puis ca part (lnReady) ; rien n'est pose avant le trio ET la paire
@@ -10173,10 +10198,9 @@ function chgBenchToggle(){ if(typeof S==='undefined' || !S) return; if(S._bb) ch
 function chgBenchTap(kind, v){
   var b=S._bb; if(!b || !chgAvail()) return;
   if(chgBetween()){ chgBenchGo(kind, v); return; }
-  if(kind==='S'){ S._bb=null; chgSet(null, null, v, true); return; }   // une ligne speciale : tout de suite
+  if(kind==='S'){ chgSet(null, null, v, true); return; }   // une ligne speciale : ses 2 actions tout de suite (chgSet ferme la bulle)
   if(kind==='F') b.f=+v; else b.d=+v;
-  if(b.f!=null && b.d!=null){ S._bb=null; chgSet(b.f, b.d, null, true); }   // un trio ET une paire : ca prend UNE case
-  else renderBench(); }
+  chgSet(b.f, b.d, null, true); }   // v760 : un trio = 1 action, une paire = 1 action, tout de suite ; la bulle reste ouverte tant qu'il reste des actions
 function chgBenchHide(){ var t=document.getElementById('benchTab'); if(t) t.style.display='none'; var e=document.getElementById('bbub'); if(e && e.parentNode) e.parentNode.removeChild(e); }
 function renderBench(){
   if(typeof S==='undefined' || !S) return;
@@ -10188,7 +10212,8 @@ function renderBench(){
   if(!P) P={x:side==='R' ? W : 0, y:HH/2};
   if(chgBetween()){ var bar=document.getElementById('lnBar'), br=bar && bar.style.display!=='none' && bar.getBoundingClientRect(); if(br && br.height>0 && br.top>B.top) HH=Math.min(HH, br.top-B.top); }   // v759 : la barre du sifflet couvre le bas : la languette et la bulle restent au-dessus
   var TW=26, TL=92, sidew=(side==='L' || side==='R'), clamp=function(v, lo, hi){ return Math.max(lo, Math.min(Math.max(lo, hi), v)); };
-  var need=chgNeed(), rec=chgHuman(), free=!!rec || chgFree();
+  var need=chgNeed(), free=chgFree();   // v760 : plus d'action libre (ou une strategie posee) : grisee
+  if(S._bb && !chgBetween() && !free) S._bb=null;   // v760 : le plan est plein : la bulle se ferme
   var tab=document.getElementById('benchTab');
   if(!tab){ tab=document.createElement('button'); tab.type='button'; tab.id='benchTab'; tab.textContent='BENCH'; tab.setAttribute('aria-label', 'Bench: change lines'); tab.onclick=function(ev){ if(ev && ev.stopPropagation) ev.stopPropagation(); chgBenchToggle(); }; bw.appendChild(tab); }
   tab.className='benchtab s'+side+(need.label ? ' low' : '')+(!free ? ' dim' : '')+(S._bb ? ' open' : ''); tab.setAttribute('data-side', side); tab.disabled=!free; tab.style.display='';
@@ -10204,11 +10229,12 @@ function renderBench(){
   var unit=function(kind, g, i, onIds, selI, bestI){ var eq=cur==='U' && !!g && chgSetEq(onIds, chgIds(g));
     return '<button type="button" id="bb'+kind+(i+1)+'" class="bbb'+(eq ? ' on' : '')+(selI===i ? ' sel' : '')+(bestI===i ? ' rec' : '')+'" data-bb="'+kind+'" data-v="'+i+'"'+((!g || !free) ? ' disabled' : '')+'><b>'+(i+1)+'</b>'+(g ? pct(g) : '')+'</button>'; };
   var rowF=Fg.map(function(g, i){ return unit('F', g, i, lu.slice(0, 3), pk.f, need.F ? need.F.best : null); }).join(''), rowD=Dg.map(function(g, i){ return unit('D', g, i, lu.slice(3, 5), pk.d, need.D ? need.D.best : null); }).join('');
-  var needF=pk.d!=null && pk.f==null, needD=pk.f!=null && pk.d==null;   // un seul des deux : la rangee qui manque a un contour orange
+  var needF=chgBetween() && pk.d!=null && pk.f==null, needD=chgBetween() && pk.f!=null && pk.d==null;   // entre les jeux seulement : un seul des deux = la rangee qui manque a un contour orange (v760 : en plein jeu un trio seul suffit)
   var sps, lbl;
   if(mode==='pp'){ sps=['pp1', 'pp2']; lbl='POWER PLAY'; } else if(mode==='pk'){ sps=['pk1', 'pk2']; lbl='PENALTY KILL'; } else { sps=['late', 'lead', 'chase']; lbl='GAME STATE'; }
   var rowS=sps.map(function(id){ return '<button type="button" id="bbS-'+id+'" class="bbb'+(cur===id ? ' on' : '')+(mode==='pp' ? ' pp' : (mode==='pk' ? ' pk' : ''))+'" data-bb="S" data-v="'+id+'"'+(!free ? ' disabled' : '')+'>'+CHG_SP_NAME[id]+'</button>'; }).join('');
-  var html='<div class="bbt"><span>CHANGE LINES'+(chgBetween() ? '' : ' &middot; 1 action')+'</span><button type="button" id="bbClose" class="bbx" aria-label="Close">&#10005;</button></div>'
+  var left=chgBetween() ? 0 : chgLeft();
+  var html='<div class="bbt"><span>CHANGE LINES'+(chgBetween() ? '' : ' &middot; '+left+' action'+(left===1 ? '' : 's')+' left')+'</span><button type="button" id="bbClose" class="bbx" aria-label="Close">&#10005;</button></div>'
     +'<div class="bbr'+(needF ? ' need' : '')+'"><span class="bbl">'+(needF ? 'FORWARDS ?' : 'FORWARDS')+'</span>'+rowF+'</div>'
     +'<div class="bbr'+(needD ? ' need' : '')+'"><span class="bbl">'+(needD ? 'DEFENSE ?' : 'DEFENSE')+'</span>'+rowD+'</div>'
     +'<div class="bbr"><span class="bbl">'+lbl+'</span>'+rowS+'</div>';
@@ -10250,11 +10276,11 @@ function chgAiMaybe(team){
     if(on.rd!=null && on.rd<SOU.aiLow){ b=chgBest(lnGroups(team, 'D'), on.d); if(b && b.rest>=on.rd+CHG_AI_GAIN) di=b.i; }
     if(fi==null && di==null) return false; }
   var ids=chgTarget(team, fi, di, sp), sw=ids ? chgSwap(team, ids) : null; if(!sw || (!sw.ins.length && !sw.outs.length)) return false;
-  var rec=chgApply(team, {fi:fi, di:di, sp:sp}, sw); S.chgRec.ai.push(rec); S._chgAi[team]=1; return true; }
-function chgTrimPlan(plan, team){ if(!plan || !S._chgAi || !S._chgAi[team]) return plan;   // une action de moins : son plan garde PLAN_N-1 cases
-  var n=0, out=[]; for(var i=0;i<plan.length;i++){ var a=plan[i]; if(!a) continue; if(!a.att){ if(n>=PLAN_N-1) break; n++; } out.push(a); }
+  var rec=chgApply(team, {fi:fi, di:di, sp:sp}, sw); S.chgRec.ai.push(rec); S._chgAi[team]=Math.max(1, chgCost(fi, di, sp)); rec.n=S._chgAi[team]; return true; }   // v760 : le nombre d'actions que ca lui coute (trio seul / paire seule 1, les deux / ligne speciale 2)
+function chgTrimPlan(plan, team){ if(!plan || !S._chgAi || !S._chgAi[team]) return plan;   // son plan garde PLAN_N moins les actions du changement
+  var n=0, out=[], keep=Math.max(0, PLAN_N-S._chgAi[team]); for(var i=0;i<plan.length;i++){ var a=plan[i]; if(!a) continue; if(!a.att){ if(n>=keep) break; n++; } out.push(a); }
   plan.length=0; out.forEach(function(a){ plan.push(a); }); return plan; }
-function chgTrimDef(team){ if(!S._chgAi || !S._chgAi[team]) return; var h=S.hiddenDef||[], hun=(S.defOrders||[]).filter(function(o){ return o.hunt; }).length; while(h.length && h.length+hun>PLAN_N-1) h.pop(); }
+function chgTrimDef(team){ if(!S._chgAi || !S._chgAi[team]) return; var h=S.hiddenDef||[], hun=(S.defOrders||[]).filter(function(o){ return o.hunt; }).length; var keep=Math.max(0, PLAN_N-S._chgAi[team]); while(h.length && h.length+hun>keep) h.pop(); }
 function nearestSkater(team,c,r){ var best=null,bd=1e9; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.onIce&&q.type==='sk'&&q.team===team){ var dd=Math.abs(q.c-c)+Math.abs(q.r-r); if(dd<bd){bd=dd;best=q;} } } return best; }
 function pieceAtExcept(c,r,id){ var p=pieceAt(c,r); return (p&&p.id!==id)?p:null; }
 function clearDot(c,r,exceptId){ if(!pieceAtExcept(c,r,exceptId)) return {c:c,r:r}; for(var rad=1;rad<=5;rad++){ for(var dr=-rad;dr<=rad;dr++)for(var dc=-rad;dc<=rad;dc++){ var x=c+dc,y=r+dr; if(x>=0&&x<COLS&&y>=0&&y<ROWS&&!pieceAtExcept(x,y,exceptId)) return {c:x,r:y}; } } return {c:c,r:r}; }
