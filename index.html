@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v762</title>
+<title>Deck 3D v763</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -394,6 +394,7 @@ html.vdesk body.office #g3d, html.vdesk body.pregame #g3d{left:calc((100% - 100v
 .pgtag{font-weight:800;font-size:10px;letter-spacing:.12em;padding:2px 6px;border-radius:4px;background:#ffffff26;color:#e8eef5;} .pgrec{color:#e8eef5;font-weight:800;}
 .pgstats{position:absolute;left:14px;top:92px;width:46%;} .pgside.home .pgstats{left:auto;right:14px;top:104px;text-align:right;}
 .pgovr{font:900 12px 'Segoe UI',sans-serif;color:#9fb6cd;text-shadow:0 1px 4px #000a;} .pgovr span{font:900 36px 'Segoe UI',sans-serif;color:#fff;margin-left:5px;}
+.pgstyle{margin-top:10px;font:12px 'Segoe UI',sans-serif;max-width:62vw;background:rgba(0,0,0,.45);border-left:4px solid var(--pgc);padding:4px 8px;border-radius:4px;color:#fff;text-align:left;}
 .pgrow{display:flex;align-items:center;gap:6px;margin:5px 0;font:800 12px 'Segoe UI',sans-serif;} .pgrow b{width:30px;color:#9fb6cd;text-align:left;} .pgrow i{flex:1;height:8px;border-radius:4px;background:#22344a;overflow:hidden;position:relative;} .pgrow s{position:absolute;left:0;top:0;bottom:0;border-radius:4px;} .pgrow em{font-style:normal;width:26px;text-align:right;font:900 15px 'Segoe UI',sans-serif;text-shadow:0 1px 4px #000a;}
 .pgstar{position:absolute;right:12px;bottom:10px;width:50%;text-align:right;} .pgside.home .pgstar{right:auto;left:12px;text-align:left;}
 .pgstarname{font:900 16px 'Segoe UI',sans-serif;text-shadow:0 2px 6px #000a;} .pgstar small{display:block;font:700 12px 'Segoe UI',sans-serif;color:#9fb6cd;text-shadow:0 1px 4px #000a;}
@@ -1583,7 +1584,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v762';
+var GAME_VERSION='v763';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -6209,7 +6210,7 @@ function zoneOutRun(seq, p, a){
     for(var i=0;i<sk.length;i++){ var q=sk[i], t=zt[q.id]; if(q.id===p.id || !t || (t.c===q.c && t.r===q.r)) continue;
       var qc=q.c, qr=q.r; q.c=t.c; q.r=t.r; addSlide(q.id, qc-t.c, qr-t.r); applyMoveKinematics(q, qc, qr, t.c, t.r); }
     zo=seq._zo={to:zt[p.id], tried:{}, dfId:(df && df.id) || null};
-    pushLog('<b>'+TEAM_NAME[p.team]+'</b> call a strategy: '+_ss.name+'.');   // v758
+    pushLog(p.team===AI_TEAM ? aiStratLog(_ss.id, p.team) : '<b>'+TEAM_NAME[p.team]+'</b> call a strategy: '+_ss.name+'.');   // v758 ; v763 : la phrase de l'ordi
   }
   if(S.puckOwner!==p.id){ seq._zo=null; seqAdvance(seq); return; }
   var cells=zoneOutCells(p, zo.to), hit=null, stop=-1;
@@ -6505,6 +6506,63 @@ function aiWantsForecheck(team){
   for(var i=0;i<sk.length;i++){ if(sk[i].pos!=='D' && fcInZone(team, sk[i].c)) n++; }
   return n>=2;
 }
+// ============================================================================================================================
+// v763 (le concepteur : « chaque club son style ») -- les strategies de l'ordi. 4 styles ; en carriere le style suit le profil du coach,
+// hors carriere (pas de coach) un style FIXE par club (hachage de son nom / abreviation : meme club = meme style a chaque match).
+// Sa defense : environ 2 fois sur 3, quand le moment va (stratWhen), il joue la strategie de son style ; sinon la defense d'avant.
+// Tous : Box en desavantage, porteur dans sa zone. 3e periode / prolongation et il perd : tout club joue Pression.
+// Son attaque : avantage + porteur en zone adverse = umbrella 1-3-1 ; Get out = porteur dans sa zone, 2 adversaires a 3 cases ou moins.
+var AI_STYLES={press:{n:'PRESS', txt:'2-1-2, presses you high'}, trap:{n:'TRAP', txt:'1-3-1, waits in the neutral zone'},
+  balanced:{n:'BALANCED', txt:'1-2-2, backs up when caught'}, safe:{n:'SAFE', txt:'backs up early, protects the net'}};
+var AI_STYLE_KEYS=['press', 'trap', 'balanced', 'safe'], AI_STYLE_OF_COACH={motivator:'press', tactician:'trap', mentor:'balanced', sergeant:'safe'};
+function aiStyle(team){
+  var co=coachOf(team); if(co && AI_STYLE_OF_COACH[co.prof]) return AI_STYLE_OF_COACH[co.prof];
+  var s=String(TEAM_ABBR[team]||'')+'|'+String(TEAM_NAME[team]||''), h=7; for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0;
+  return AI_STYLE_KEYS[h%AI_STYLE_KEYS.length];
+}
+function aiStyleNow(team){   // en 3e periode ou en prolongation, s'il perd : Pression pour tout le monde
+  if(S && (S.period>=3 || S.overtime) && S.score[team]<S.score[stratOther(team)]) return 'press';
+  return aiStyle(team);
+}
+function aiStratLog(id, team){
+  var n='The <b>'+TEAM_NAME[team]+'</b>';
+  if(id==='fc212') return n+' press high (2-1-2).'; if(id==='fc122') return n+' press high (1-2-2).';
+  if(id==='trap131') return n+' set a 1-3-1 trap.'; if(id==='backup') return n+' back up.'; if(id==='box') return n+' set a box.';
+  if(id==='pp131') return n+' set a 1-3-1 umbrella.'; if(id==='zoneout') return n+' get out of the zone.';
+  return n+' call a strategy.';
+}
+function aiDefStratId(team){   // la strategie de son style qui va au moment (ou null)
+  var ok=function(id){ return stratWhen(stratById(id), team); };
+  if(ok('box')) return 'box';
+  var st=aiStyleNow(team);
+  if(st==='press') return ok('fc212') ? 'fc212' : null;
+  if(st==='trap') return ok('trap131') ? 'trap131' : null;
+  if(st==='balanced'){ if(ok('fc122')) return 'fc122'; return (ok('backup') && aiWantsBackup(team)) ? 'backup' : null; }
+  return ok('backup') ? 'backup' : null;
+}
+function aiStyleDefense(team){   // vrai = la defense est posee (S.hiddenDef) ; faux = la defense d'avant
+  if(!S || S.autoSim || S.tut || S.so) return false;
+  if(S._chgAi && S._chgAi[team]===1) return false;   // changement partiel (1 action) : pas de strategie, comme l'humain (boutons grises)
+  var id=aiDefStratId(team); if(!id || Math.random()>=2/3) return false;
+  var s=stratById(id), pk=stratPicks(team, s); if(!pk.length) return false;
+  S.hiddenDef=pk.map(function(k){ var h={defId:k.defId, toC:k.toC, toR:k.toR, order:null, role:null, strat:id}; if(k.backup) h.backup=true; if(k.forecheck) h.forecheck=k.forecheck;
+    if(k.path){ h.path=k.path; h.aimC=k.aimC; h.aimR=k.aimR; }
+    if(k.mate){ h.mate={defId:k.mate.defId, toC:k.mate.toC, toR:k.mate.toR}; if(k.mate.path){ h.mate.path=k.mate.path; h.mate.aimC=k.mate.aimC; h.mate.aimR=k.mate.aimR; } } return h; });
+  S._stratAiDef=true;   // chgTrimDef ne coupe pas la strategie : apres un changement des 5 elle compte 1 action (comme l'humain)
+  if(s.fc) S._stratDef={team:team, kind:'pressure', fc:true};   // le x1,5 de pression : les forechecks seulement
+  pushLog(aiStratLog(id, team)); return true;
+}
+function aiAtkStrat(team){   // son plan = UNE action du porteur (la strategie) ou null
+  if(!S || S.autoSim || S.tut || S.so || S.bonus || !S.puckOwner) return null;
+  var car=byId(S.puckOwner); if(!car || car.team!==team || car.type!=='sk' || !car.onIce || !stratGate()) return null;
+  if(S._chgAi && S._chgAi[team]===1) return null;
+  var id=null;
+  if(stratWhen(stratById('pp131'), team)) id='pp131';
+  else if(inOwnZone(team, car.c)){ var n=0, op=onIceSkaters(stratOther(team)); for(var i=0;i<op.length;i++){ if(cheb(op[i], car)<=3) n++; } if(n>=2) id='zoneout'; }   // Get out : sa zone, 2 adversaires a 3 cases ou moins
+  if(!id || Math.random()>=2/3) return null;
+  return {id:car.id, kind:(id==='zoneout') ? 'zoneout' : 'strat', sid:id};
+}
+function pgStyleHtml(t){ var A=AI_STYLES[aiStyle(t)]; return '<div class="pgstyle"><b>STYLE: '+A.n+'</b> · '+A.txt+'</div>'; }
 function openDefCommit(){
   if(S.defCommit) return;   // une embuscade est deja ouverte : on nefface PAS tes choix
   cineExit();   // CINE : pose de defense = phase de CHOIX -> la camera remonte
@@ -6896,6 +6954,7 @@ function aiHitRisk(car, c, r){
 }
 function aiBuildPlan(){
   var plan=[], gh={}, owner=S.puckOwner; S._aiEntry=null;
+  var _aiSt=aiAtkStrat(AI_TEAM); if(_aiSt) return [_aiSt];   // v763 : umbrella 1-3-1 en avantage / Get out sous pression : UNE action, les 5 y vont
   var nc = goalCol(AI_TEAM);
   function gp(p){ var g=gh[p.id]; return g?{c:g.c,r:g.r}:{c:p.c,r:p.r}; }
   function mateOffside(exceptId){ var arr=onIceSkaters(AI_TEAM); for(var i=0;i<arr.length;i++){ if(arr[i].id!==exceptId && inOffZone(AI_TEAM, gp(arr[i]).c)) return true; } return false; }   // v436 : un coequipier (position prevue) deja dans la zone
@@ -7229,12 +7288,13 @@ function aiScrambleMove(){
 function mostDangerousAttacker(atkTeam){ var nc=goalCol(atkTeam), best=null, bd=99, arr=onIceSkaters(atkTeam); for(var i=0;i<arr.length;i++){ var a=arr[i]; if(a.id===S.puckOwner) continue; if(!inOffZone(atkTeam,a.c)) continue; var d=Math.abs(a.c-nc); if(d<bd){ bd=d; best=a; } } return best; }
 function commitHiddenDefense(){ commitHiddenDefense0(); brkAiDef(); }   // v736 : l'IA sans baton : ni poke ni stick lift, vers son banc s'il est pres
 function commitHiddenDefense0(){
-  S.hiddenDef=[]; S.defRevealIdx=0;
+  S.hiddenDef=[]; S.defRevealIdx=0; S._stratAiDef=false;
   if(S.tut && !tutAiDefense()) return;   // v455 : sauf si la lecon laisse jouer la vraie defense ('ai')   // v451 : lecon -- defense IA ecrite d'avance
   if(!S.puckOwner) return; var carrier=byId(S.puckOwner); if(!carrier) return;
   var defTeam=carrier.team==='A'?'B':'A';
   var _gk1=(carrier.type==='g');   // v462 : gardien porteur -> la defense ne pose qu'un coup
   if(defTeam===AI_TEAM && !_gk1){ var _aiDef=aiMaybeStrategy(AI_TEAM); if(_aiDef && STRATS[_aiDef].side==='def'){ callStrategyDef(AI_TEAM,_aiDef); pushLog('<b>'+TEAM_NAME[AI_TEAM]+'</b> set a grouped ambush: '+STRATS[_aiDef].name+'.'); return; } }
+  if(defTeam===AI_TEAM && !_gk1 && aiStyleDefense(AI_TEAM)) return;   // v763 : son style (2 fois sur 3 quand le moment va) ; sinon sa defense d'avant
   if(defTeam===AI_TEAM && !_gk1 && aiWantsForecheck(AI_TEAM)){   // v700 : porteur dans sa zone, 2 avants deja la -> l'IA presse haut (2-1-2 si elle perd)
     var _fcShape=(S.score[AI_TEAM]<S.score[carrier.team])?'212':'122';
     S.hiddenDef=forecheckPicks(AI_TEAM, _fcShape).map(function(k){ var h={defId:k.defId, toC:k.toC, toR:k.toR, order:null, role:null, forecheck:_fcShape}; if(k.path){ h.path=k.path; h.aimC=k.aimC; h.aimR=k.aimR; } if(k.mate){ h.mate={defId:k.mate.defId, toC:k.mate.toC, toR:k.mate.toR}; if(k.mate.path){ h.mate.path=k.mate.path; h.mate.aimC=k.mate.aimC; h.mate.aimR=k.mate.aimR; } } return h; });
@@ -10300,7 +10360,7 @@ function chgAiMaybe(team){
 function chgTrimPlan(plan, team){ if(!plan || !S._chgAi || !S._chgAi[team]) return plan;   // son plan garde PLAN_N moins les actions du changement
   var n=0, out=[], keep=Math.max(0, PLAN_N-S._chgAi[team]); for(var i=0;i<plan.length;i++){ var a=plan[i]; if(!a) continue; if(!a.att){ if(n>=keep) break; n++; } out.push(a); }
   plan.length=0; out.forEach(function(a){ plan.push(a); }); return plan; }
-function chgTrimDef(team){ if(!S._chgAi || !S._chgAi[team]) return; var h=S.hiddenDef||[], hun=(S.defOrders||[]).filter(function(o){ return o.hunt; }).length; var keep=Math.max(0, PLAN_N-S._chgAi[team]); while(h.length && h.length+hun>keep) h.pop(); }
+function chgTrimDef(team){ if(!S._chgAi || !S._chgAi[team] || S._stratAiDef) return; /* v763 : sa strategie = UNE action apres un changement des 5 : on ne la coupe pas */ var h=S.hiddenDef||[], hun=(S.defOrders||[]).filter(function(o){ return o.hunt; }).length; var keep=Math.max(0, PLAN_N-S._chgAi[team]); while(h.length && h.length+hun>keep) h.pop(); }
 function nearestSkater(team,c,r){ var best=null,bd=1e9; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.onIce&&q.type==='sk'&&q.team===team){ var dd=Math.abs(q.c-c)+Math.abs(q.r-r); if(dd<bd){bd=dd;best=q;} } } return best; }
 function pieceAtExcept(c,r,id){ var p=pieceAt(c,r); return (p&&p.id!==id)?p:null; }
 function clearDot(c,r,exceptId){ if(!pieceAtExcept(c,r,exceptId)) return {c:c,r:r}; for(var rad=1;rad<=5;rad++){ for(var dr=-rad;dr<=rad;dr++)for(var dc=-rad;dc<=rad;dc++){ var x=c+dc,y=r+dr; if(x>=0&&x<COLS&&y>=0&&y<ROWS&&!pieceAtExcept(x,y,exceptId)) return {c:x,r:y}; } } return {c:c,r:r}; }
@@ -12655,7 +12715,7 @@ function pgSideHtml(t){
   var logo=I.logo!=null ? '<span class="clogo pglogo" style="'+logoStyle(I.logo)+'"></span>' : '<span class="pglogo pgabbr" style="background:'+I.color+'">'+careerEsc(I.abbr)+'</span>';
   var h='<div class="pgside '+(home ? 'home' : 'away')+'" data-team="'+t+'" data-home="'+(home ? 1 : 0)+'" style="--pgc:'+I.color+'">';
   h+='<div class="pghead">'+logo+'<div class="pgname"><b class="pgcity">'+careerEsc(I.city)+'</b><small>'+(I.nick ? careerEsc(I.nick)+' · ' : '')+'<span class="pgtag">'+(home ? 'HOME' : 'AWAY')+'</span>'+(I.rec ? ' <span class="pgrec">'+I.rec+'</span>' : '')+'</small></div></div>';
-  h+='<div class="pgstats"><div class="pgovr">OVR<span>'+I.ovr+'</span></div>'+pgBars(I)+'</div>';
+  h+='<div class="pgstats"><div class="pgovr">OVR<span>'+I.ovr+'</span></div>'+pgBars(I)+(t===AI_TEAM ? pgStyleHtml(t) : '')+'</div>';   // v763 : le style de l'ordi, a la fin des stats
   if(!d3 && sd){ var fill=L.away ? AWAY_WHITE : L.p, ink=L.away ? L.p : '#fff'; h+='<div class="pghero"><div class="pgpawn" style="background:'+fill+';color:'+ink+';border-color:'+(L.away ? L.p : L.s)+'">'+sd.no+'</div></div>'; }   // sans 3D : un pion de la couleur du chandail
   h+='<div class="pgstar"><div class="pgstarname">'+(sd ? '#'+sd.no+' '+careerEsc(sd.name) : '')+'</div><small>'+(sd ? careerEsc(sd.pos)+' · ⭐ '+sd.ovr+' OVR' : '')+'</small>';
   h+='<div class="pgchips"><span class="pgshirt">👕</span><button type="button" class="pgj'+(jk==='dark' ? ' on' : '')+'" data-team="'+t+'" data-k="dark" onclick="pgSetJersey(\''+t+'\',\'dark\')">Dark</button><button type="button" class="pgj'+(jk==='white' ? ' on' : '')+'" data-team="'+t+'" data-k="white" onclick="pgSetJersey(\''+t+'\',\'white\')">White</button></div></div>';
