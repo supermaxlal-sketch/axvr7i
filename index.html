@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v765</title>
+<title>Deck 3D v766</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1601,7 +1601,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v765';
+var GAME_VERSION='v766';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -13958,7 +13958,7 @@ function finAgentMsg(c, text, u){ var M=(c.msgs=c.msgs||[]), m={d:c.date, s:c.se
 // (c.msgs : k 'agents', u = le joueur, me = ton cote). Son joueur : l'accord = p.ct.nx (remplace le contrat a la fin de la saison, ctSeasonEnd). Un agent libre (v765) : il signe tout de suite si ton offre bat celles des clubs de l'IA (c.fo), sinon il nomme le club ;
 // l'IA signe le lundi (faWeek -> agMarket) ; c.fao = les vieilles offres gardees d'avant v765, encore decidees le lundi. Valeurs de depart, faciles a changer : AG_X.
 var AG_PM=[['ice', 'Top line (ice time)', 'Top line', 'top line'], ['cup', 'We go for the cup', 'We go for the cup', 'a run for the cup'], ['nt', 'No trade', 'No trade', 'no trade']];   // cle, la case, l'offre dite, la phrase de l'agent
-var AG_X={max:3, counter:0.85, bonus:[0.10, 0.06, 0.06], bonusLow:0.02, year:0.03, step:50000, star:[82, 0.80], est:[75, 26, 0.70], proud:0.85, morIce:4, morCup:2, cupGames:10, endWeeks:21, aiLo:0.9, aiHi:1.1, nt:0.03, ntWin:0.06, ntMax:3, ntAi:0.15, ntAsk:0.5, rl:0.05, rlMoney:0.10, rlLoyal:0.02, rlAi:0.10, rlAiRisk:0.30};   // v742 : la clause de relegation : il demande rl de plus (rlMoney si Money est sa priorite 1, rlLoyal si Loyalty) ; rlAi / rlAiRisk = la part des contrats de l'IA (ailleurs / clubs a risque de descendre), jamais en D4   // v741 : nt = le rabais par division de la clause « No trade to » (ntWin : si Win ou City est sa priorite 1), ntMax = au plus 3 divisions, ntAi = la part des contrats de l'IA avec une clause, ntAsk = la part de ceux (Win / City / Security dans le top 3) dont l'agent la demande
+var AG_X={max:3, counter:0.85, bonus:[0.10, 0.06, 0.06], bonusLow:0.02, year:0.03, step:50000, star:[82, 0.80], est:[75, 26, 0.70], proud:0.85, morIce:4, morCup:2, cupGames:10, endWeeks:21, aiLo:0.9, aiHi:1.1, limLo:1.1, limHi:1.4, raiseLo:0.10, raiseHi:0.15, nt:0.03, ntWin:0.06, ntMax:3, ntAi:0.15, ntAsk:0.5, rl:0.05, rlMoney:0.10, rlLoyal:0.02, rlAi:0.10, rlAiRisk:0.30};   // v742 : la clause de relegation : il demande rl de plus (rlMoney si Money est sa priorite 1, rlLoyal si Loyalty) ; rlAi / rlAiRisk = la part des contrats de l'IA (ailleurs / clubs a risque de descendre), jamais en D4   // v741 : nt = le rabais par division de la clause « No trade to » (ntWin : si Win ou City est sa priorite 1), ntMax = au plus 3 divisions, ntAi = la part des contrats de l'IA avec une clause, ntAsk = la part de ceux (Win / City / Security dans le top 3) dont l'agent la demande
 var AGS={scr:'list', u:null, off:0, of:null};   // l'ecran de l'onglet Agents : list | chat | offer ; u = le joueur (null : « Agent news ») ; off = le defilement de la liste ; of = l'offre en cours {s, y, pm}
 function agFind(c, uid){ var p=careerPlayerByUid(c.teams[c.my], uid); return p || lnFind(c, uid) || faFind(c, uid); }   // v742 : un de tes prets (chez un autre club) est encore a toi
 function agMine(c, p){ var T=c.teams[c.my]; return T.goalie===p || T.goalie2===p || T.skaters.indexOf(p)>=0 || (!!p.ln && p.ln.h===c.my); }
@@ -13990,7 +13990,7 @@ function agBlock(c, p){   // pourquoi on ne peut pas faire d'offre (la phrase de
   else { if(c.phase!=='regular' || !faOpen(c)) return {k:'closed', t:'The signing window is closed.'};
     if(c.fao && c.fao[p.uid]) return {k:'wait', t:'You already made an offer. He will decide on Monday.'};
     if(p.pos==='G' ? faGoalies(T).length>=FA_MAX_G : T.skaters.length>=FA_MAX_SK) return {k:'full', t:'Your roster is full. Release a player first.'}; }
-  if(p.ag && p.ag.n>=AG_X.max) return {k:'week', t:'Call me next week.'};
+  if(p.ag && p.ag.n>=AG_X.max && !p.ag.bid) return {k:'week', t:'Call me next week.'};   // v766 : pendant une surenchere (p.ag.bid) la limite de 3 offres ne bloque pas
   return null; }
 function agPmKeep(pm){ var o={}; AG_PM.forEach(function(x){ if(pm && pm[x[0]]) o[x[0]]=1; }); return o; }
 function agPmLine(p, br){ if(!p.pm) return ''; var l=AG_PM.filter(function(x){ return p.pm[x[0]]; }).map(function(x){ return x[3]; }); return l.length ? br+'Promised: '+l.join(', ')+'.' : ''; }   // la fiche : les promesses de son contrat
@@ -14009,10 +14009,18 @@ function agDeal(c, p, o){   // l'offre est assez bonne : son joueur -> la prolon
     p.ct.nx=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); p.pm=agPmKeep(o.pm); agPush(c, p, false, 'Deal! '+p.name+' signs: '+agTerms(o)+'.'+(o.nt && o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '')+(o.rl ? ' Relegation clause.' : '')+cup, 'good'); }
   else { var sp=finCapSpace(c, c.my); if(o.s>sp){ agPush(c, p, false, 'Over the cap: you have '+finFmt(Math.max(0, sp))+' of space.'); return; }
     // v765 : il signe TOUT DE SUITE si ton offre bat celles de l'ordi qu'agMarket pourrait completer (egalite = la tienne) ; sinon il nomme le club (pas le montant)
-    var mv=agValue(c, p, o, c.my).v, best=null; ((c.fo && c.fo[p.uid])||[]).forEach(function(q){ if(!agAiCan(c, q.k, p, q)) return; var v=agValue(c, p, q, q.k).v; if(!best || v>best.v) best={v:v, k:q.k}; });
-    if(best && best.v>mv+1e-9){ agPush(c, p, false, c.teams[best.k].city+' offers more.'+cup); return; }
+    var mv=agValue(c, p, o, c.my).v, best=null; ((c.fo && c.fo[p.uid])||[]).forEach(function(q){ if(!agAiCan(c, q.k, p, q)) return; var v=agValue(c, p, q, q.k).v; if(!best || v>best.v) best={v:v, k:q.k, q:q}; });
+    if(best && best.v>mv+1e-9){ p.ag=p.ag||{n:0}; p.ag.bid=1; agPush(c, p, false, c.teams[best.k].city+' offers more.'+cup); return; }
+    if(best){   // v766 : ton offre bat la meilleure de l'ordi : ce club monte (10 a 15 %, sous sa limite) seulement si ca le remet devant toi ; sinon il lache et tu signes
+      var lim=agAiLimit(c, best.k, p), R=agAiRng(c, best.k, p, 1), ns=Math.min(lim, Math.round(best.q.s*(1+AG_X.raiseLo+(AG_X.raiseHi-AG_X.raiseLo)*R())/10000)*10000);
+      if(ns>best.q.s){ var q2={k:best.q.k, s:ns, y:best.q.y, pm:best.q.pm, nt:best.q.nt, rl:best.q.rl}; if(agValue(c, p, q2, best.k).v>mv+1e-9){ best.q.s=ns; p.ag=p.ag||{n:0}; p.ag.bid=1; agPush(c, p, false, c.teams[best.k].city+' raised its offer.'+cup); return; } }
+      agPush(c, p, false, c.teams[best.k].city+' will not go higher.'); }
     var T=c.teams[c.my]; p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); p.pm=agPmKeep(o.pm);
     agPush(c, p, false, 'Deal! '+p.name+' signs with you: '+agTerms(o)+'.'+(o.nt && o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '')+(o.rl ? ' Relegation clause.' : '')+cup, 'good'); careerSave(); } }
+function agAiRng(c, k, p, salt){ var h=0, s=String(k); for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return careerRng((c.seed||20261122)+8821+(c.season||1)*131+(c.date||0)*7+h+(p.uid||0)*3+salt*977); }   // v766 : une graine par saison, date, club, joueur (pas de Math.random) : la meme tout au long de la semaine
+function agAiLimit(c, k, p){   // v766 : le salaire max que ce club de l'IA paierait a cet agent libre : +10 a +40 % de sa demande selon son besoin, la note du joueur et la graine ; jamais au-dela de sa place sous le plafond
+  var T=c.teams[k], ask=finAsk(p), need=agAiNeed(T)===p.pos ? 1 : 0, rt=Math.max(0, Math.min(1, (finRating(p)-60)/30)), f=Math.max(0, Math.min(1, 0.4*agAiRng(c, k, p, 0)()+0.3*need+0.3*rt));
+  var lim=Math.round(ask*(AG_X.limLo+(AG_X.limHi-AG_X.limLo)*f)/10000)*10000, space=Math.floor((finCapOf(c, k)-finCapPay(T))/10000)*10000; return Math.min(lim, space); }
 function agAiCan(c, k, p, o){ var T=c.teams[k]; if(p.pos==='G' ? faGoalies(T).length>=FA_MAX_G : T.skaters.length>=FA_MAX_SK) return false; if(finCapPay(T)+o.s>finCapOf(c, k)) return false; return !!finStarOk(c, k, [], [p]); }   // v765 : une offre qu'agMarket pourrait completer (effectif, plafond, vedettes) -- la meme verification pour l'ordi et pour toi
 function agRefresh(){ if(!CELL.on) return; if(CELL.three){ CELL.sig=''; cellPaint(); } else cellPanelShow(); }
 function agOpen(uid){ var c=CAREER; if(!c) return; AGS.u=(uid==null || uid==='news') ? null : uid; AGS.scr='chat'; AGS.of=null; CELL.off=0;
@@ -14044,14 +14052,14 @@ function agSend(){ var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null, o
   if(agInsult(p, r.v)){ p.ins={k:c.my, s:c.season}; agPush(c, p, false, finFmt(o.s)+'? That is an insult. He will not talk to you again.', 'bad'); }
   else if(r.v>=1-1e-9) agDeal(c, p, o);
   else if(r.v>=AG_X.counter){ var s2=agCounter(r); p.ag.co={s:s2, y:o.y, pm:agPmKeep(o.pm), nt:(o.nt||[]).slice(), rl:o.rl||0}; agPush(c, p, false, 'Close. Make it '+finFmt(s2)+' and he signs.'+cup); }
-  else { agPush(c, p, false, 'Too low.'+cup); if(p.ag.n>=AG_X.max) agPush(c, p, false, 'Call me next week.'); }
+  else { agPush(c, p, false, 'Too low.'+cup); if(p.ag.n>=AG_X.max && !p.ag.bid) agPush(c, p, false, 'Call me next week.'); }
   CELL.off=0; careerSave(); agRefresh(); }
 function agAccept(){ var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null; if(!p || !p.ag || !p.ag.co || AGS.scr!=='chat') return; var b=agBlock(c, p); if(b && b.k!=='week') return;
   var o=p.ag.co; p.ag.co=null; agPush(c, p, true, 'OK, '+agTerms(o)+'.'); agDeal(c, p, o); CELL.off=0; careerSave(); agRefresh(); }
 function agMode(c, p){ var b=agBlock(c, p); if(b && b.k==='ins') return 'none'; if(p.ag && p.ag.co && (!b || b.k==='week')) return 'counter'; return b ? 'q' : 'offer'; }   // les boutons du bas : none | counter (Accept / New offer) | q (les questions) | offer (les questions + Make an offer)
 function agCall(uid){ var c=CAREER, p=c && agFind(c, uid); if(!p || CELL.on) return; CELL.conv='agents'; AGS.u=uid; AGS.scr='chat'; AGS.of=null; AGS.off=0; CELL.off=0; agIntro(c, p); cellOpen(true); }   // « Call his agent » (le Rolodex, l'ecran des agents libres) : le cellulaire ouvre son fil
 function agWeek(c){   // le lundi : 3 nouvelles offres a l'agent de chaque joueur ; les promesses ; le texto des contrats qui finissent
-  var T=c.teams[c.my]; finPlayers(T).concat(c.fa||[]).forEach(function(p){ if(p.ag){ p.ag.n=0; p.ag.co=null; } });
+  var T=c.teams[c.my]; finPlayers(T).concat(c.fa||[]).forEach(function(p){ if(p.ag){ p.ag.n=0; p.ag.co=null; p.ag.bid=0; } });
   agPromises(c); agEndNote(c); }
 function agTopLine(T, p){ if(p===T.goalie || p===T.goalie2) return careerGoalieOf(T)===p; if(T.lines && T.lines.s && T.lines.s[0]) return T.lines.s[0].indexOf(p.uid)>=0;
   var same=T.skaters.filter(function(q){ return q.pos===p.pos && !q.inj; }).sort(function(a, b){ return overall(b)-overall(a); }); return same.indexOf(p)<(p.pos==='D' ? 2 : 3); }   // sans lignes : parmi les 3 meilleurs avants (2 defenseurs)
@@ -16810,7 +16818,7 @@ function agRow(c, it){ if(it.k==='news'){ var th=agThread(c, null); return {n:'A
   var p=it.p; return {n:p.name+' · '+agPosTxt(c, p)+' '+finRating(p), s:agSub(c, p), u:cellUnread(c, 'agents', p.uid)}; }
 function agBtns(c, p){   // les boutons du bas de la conversation : [{t, f, g : vert}]
   var m=agMode(c, p), n=p.ag ? p.ag.n||0 : 0, B=[]; if(m==='none') return B;
-  if(m==='counter'){ var co=p.ag.co; B.push({t:'Accept '+finFmt(co.s)+' × '+co.y, f:agAccept, g:1}); B.push(n<AG_X.max ? {t:'New offer ('+(AG_X.max-n)+' left)', f:agNewOffer} : {t:'Hang up', f:agHang}); return B; }
+  if(m==='counter'){ var co=p.ag.co; B.push({t:'Accept '+finFmt(co.s)+' × '+co.y, f:agAccept, g:1}); B.push((n<AG_X.max || p.ag.bid) ? {t:(p.ag.bid ? 'New offer' : 'New offer ('+(AG_X.max-n)+' left)'), f:agNewOffer} : {t:'Hang up', f:agHang}); return B; }
   B.push({t:'What does he want?', f:function(){ agAsk('want'); }}); B.push({t:'How is his family?', f:function(){ agAsk('fam'); }}); if(m==='offer') B.push({t:'Make an offer ▸', f:agOfferOpen, g:1}); return B; }
 function cellBtn(x, B, t, fill, line){ offRR(x, B, fill); if(line){ x.strokeStyle=line; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(B.x, B.y, B.w, B.h, 10); else x.rect(B.x, B.y, B.w, B.h); x.stroke(); }
   x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold 30px '+OFF_SANS; x.fillText(t, B.x+B.w/2, B.y+B.h/2+11, B.w-24); }
@@ -16848,7 +16856,7 @@ function cellDrawAgents(x, c){
     var ar=function(B, t, f){ offRR(x, B, '#2b3a4a'); x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold 30px '+OFF_SANS; x.fillText(t, B.x+B.w/2, B.y+B.h/2+10); Z.push({B:B, f:f}); };
     if(off>0) ar(U.up, '▲', function(){ AGS.off=Math.max(0, AGS.off-1); agRefresh(); }); if(last<n-1) ar(U.dn, '▼', function(){ AGS.off++; agRefresh(); }); return; }
   if(s==='offer' && p && AGS.of){ var o=AGS.of, r=agValue(c, p, o, c.my), n=p.ag ? p.ag.n||0 : 0;
-    cellAgHead(x, c, Z, p.name+"'s agent", 'Offer '+Math.min(AG_X.max, n+1)+' of '+AG_X.max+' this week', true);
+    cellAgHead(x, c, Z, p.name+"'s agent", (p.ag && p.ag.bid) ? 'Bidding war' : 'Offer '+Math.min(AG_X.max, n+1)+' of '+AG_X.max+' this week', true);
     x.strokeStyle='#3a4658'; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(20, 170, 480, 730, 14); else x.rect(20, 170, 480, 730); x.stroke();   // v742 : la page est plus haute (la case de relegation) : cadre jusqu'a 900, boutons plus bas
     x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 30px '+OFF_SANS; x.fillText('Salary', 40, 232); var sm={x:206, y:190, w:70, h:70}, sp={x:430, y:190, w:70, h:70};
     cellBtn(x, sm, '−', '#2a6df0'); cellBtn(x, sp, '+', '#2a6df0'); Z.push({B:sm, f:function(){ agSal(-1); }}); Z.push({B:sp, f:function(){ agSal(1); }});
@@ -16876,7 +16884,7 @@ function agPanelHtml(c){   // sans 3D : la meme chose en HTML (boutons a vrais c
       h+='<div class="agrow" data-ag="'+(e.k==='news' ? 'news' : e.p.uid)+'" onclick="agOpen('+(e.k==='news' ? '\'news\'' : e.p.uid)+')"><span class="agdot"></span><span class="agtx"><b>'+E(r.n)+'</b><small>'+E(r.s)+'</small></span>'+(r.u ? '<i class="agbadge">'+r.u+'</i>' : '')+'</div>'; });
     return h+'</div>'; }
   if(s==='offer' && p && AGS.of){ var o=AGS.of, rr=agValue(c, p, o, c.my), n=p.ag ? p.ag.n||0 : 0;
-    h=hd(p.name+"'s agent", 'Offer '+Math.min(AG_X.max, n+1)+' of '+AG_X.max+' this week', true)+'<div class="celllist agoffer" id="cellList"><div class="agbox"><div class="agsal"><span>Salary</span><button class="mbtn sm" data-ago="sm" onclick="agSal(-1)">−</button><b id="agSal">'+finFmt(o.s)+'</b><button class="mbtn sm" data-ago="sp" onclick="agSal(1)">+</button></div>'
+    h=hd(p.name+"'s agent", (p.ag && p.ag.bid) ? 'Bidding war' : 'Offer '+Math.min(AG_X.max, n+1)+' of '+AG_X.max+' this week', true)+'<div class="celllist agoffer" id="cellList"><div class="agbox"><div class="agsal"><span>Salary</span><button class="mbtn sm" data-ago="sm" onclick="agSal(-1)">−</button><b id="agSal">'+finFmt(o.s)+'</b><button class="mbtn sm" data-ago="sp" onclick="agSal(1)">+</button></div>'
       +'<small id="agAsk">He asks '+finFmt(rr.ask)+' · Cap space: '+finFmt(Math.max(0, agCapSpace(c, p)))+'</small><div>Years</div><div class="agyrs">'+[1, 2, 3, 4, 5].map(function(y){ return '<button class="mbtn sm'+(o.y===y ? ' on' : '')+'" data-ago="y'+y+'" onclick="agYrs('+y+')">'+y+'</button>'; }).join('')+'</div><div>Promises</div>'
       +AG_PM.map(function(pm){ var on=!!o.pm[pm[0]]; return '<label class="agpm"><input type="checkbox" data-agp="'+pm[0]+'"'+(on ? ' checked' : '')+' onclick="agPmTog(\''+pm[0]+'\')"> '+pm[1]+'</label>'; }).join('')
       +(rlDiv(c, c.my) ? '<label class="agpm"><input type="checkbox" data-agrl'+(o.rl ? ' checked' : '')+' onclick="agRlTog()"> Relegation: −'+Math.round(rlDiv(c, c.my)*100)+' % if we go down <span class="ntnew">NEW</span></label><small id="agRlNote">He asks 5 % more for it (10 % if Money is his first want, 2 % if Loyalty). Full salary again if we go up.</small>' : '')
