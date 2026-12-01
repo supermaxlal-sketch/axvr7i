@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v760</title>
+<title>Deck 3D v761</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1583,7 +1583,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v760';
+var GAME_VERSION='v761';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -5870,8 +5870,7 @@ function bypassContacts(p, path, around){
       if(S._rankBrush) S._rankBrush[(p.id<o.id) ? p.id+'|'+o.id : o.id+'|'+p.id]=true;   // v615 : deja frole (brushPass ne le refait pas)
       if(!ok){ held=o; path=path.slice(0, k+1); pushLog('<b>'+o.name+'</b> hooks '+p.name+' — he is held up.'); if(penTry(o, PEN_P_HOOK, 'hook')) careerContact(p.id, 'stick', o); break; }   // v516 : le coup de baton siffle peut blesser   // v497 : l'arbitre peut siffler celui qui accroche
     }
-    pushLog(p.name+' skates around '+o.name+'.');
-  }
+    pushLog(p.name+' skates around '+o.name+'.');  }
   p._detourLoss=held ? 99 : 1;   // -1 elan (choix du concepteur) ; accroche : elan 0
   if(held) p.route=null;
   return path;
@@ -8091,6 +8090,18 @@ function brushPass(skip){
 function lineCells(fc, fr, tc, tr){ var dx=Math.sign(tc-fc), dy=Math.sign(tr-fr), n=Math.max(Math.abs(tc-fc), Math.abs(tr-fr)), out=[];
   for(var k=1;k<=n;k++) out.push({c:fc+dx*Math.min(k,Math.abs(tc-fc)), r:fr+dy*Math.min(k,Math.abs(tr-fr))});
   return out; }
+// v761 (son export v760 : « il etait a genre une case de moi » : un coup a 2 cases) : OU ils se croisent. Leurs trajets de ce temps (S._rankMoves) se coupent
+// (crossingOpponents) : on prend une case du porteur et une case du defenseur de part et d'autre du croisement, a 1 case l'une de l'autre, libres, la plus
+// tot sur le trajet du porteur. null si aucune paire ne tient (le croisement ne donne alors aucun coup : jamais a 2 cases ou plus).
+function crossCell(C, d){
+  var L=S._rankMoves||{}, mp=L[C.id], mq=L[d.id]; if(!mp || !mq) return null;  var xs=crossingOpponents(C), hit=null; for(var k=0;k<xs.length;k++) if(xs[k].q.id===d.id){ hit=xs[k]; break; } if(!hit) return null;
+  function free(x, who){ var o=pieceAt(x.c, x.r); return !o || o.id===C.id || o.id===d.id || o.id===who; }
+  var best=null;
+  for(var a=hit.i;a<=hit.i+1 && a<mp.pts.length;a++) for(var b=hit.j;b<=hit.j+1 && b<mq.pts.length;b++){
+    var pc=mp.pts[a], pd=mq.pts[b], g=cheb(pc, pd); if(g!==1 || !free(pc) || !free(pd)) continue;
+    if(!best || a<best.a || (a===best.a && b<best.b)) best={a:a, b:b, c:pc.c, r:pc.r, dc:pd.c, dr:pd.r}; }
+  return best;
+}
 function runContactQueue(seq, queue, carrierId){
   if(seq!==S.currentSeq) return;
   if(S.puckLoose && !S.puckOwner){ return; }   // un check de la file a rendu la rondelle libre -> looseBall pilote (il tuera la sequence). On NE relance PAS la sequence : fini le porteur depossede qui joue quand meme son mouvement suivant (meme course contre le null de looseBall qu'en v346, mais ici sur le chemin auto-contact)
@@ -8099,11 +8110,20 @@ function runContactQueue(seq, queue, carrierId){
   while(queue.length){                              // on jette ceux qui n ont plus rien a contester
     var head=queue[0];
     if(!C || C.id!==carrierId || !head.d.onIce || (!head.cross && Math.max(Math.abs(head.d.c-C.c), Math.abs(head.d.r-C.r))>1)){ queue.shift(); continue; }   // un contact de CROISEMENT n'exige pas la proximite finale
+    if(head.cross && cheb(head.d, C)>1 && !crossCell(C, head.d)){ queue.shift(); continue; }   // v761 : croisement sans case a 1 case de lui sur le trajet : pas de coup (jamais a 2 cases)
     break;
   }
   if(!queue.length){ seqAdvance(seq); return; }   // file vide : la sequence reprend
   var entry=queue.shift();
-  resolveCheck(entry.d, entry.anticipated);         // bonus d anticipation seulement pour l embuscade
+  var _xc=(cheb(entry.d, C)>1) ? crossCell(C, entry.d) : null;   // v761 : le croisement se joue LA OU ils se croisent (a 1 case), pas depuis la case d'arrivee
+  if(_xc){
+    var _fc=C.c, _fr=C.r, _dd=entry.d, _fdc=_dd.c, _fdr=_dd.r, _res=null;
+    C.c=_xc.c; C.r=_xc.r; _dd.c=_xc.dc; _dd.r=_xc.dr; S._holdRender=true;   // les deux, a 1 case l'un de l'autre, la ou ils se croisent
+    try{ _res=resolveCheck(entry.d, entry.anticipated); } finally { S._holdRender=false; }
+    if(!(_res && _res.success && _res.body)){ C.c=_fc; C.r=_fr; _dd.c=_fdc; _dd.r=_fdr; }   // rate, ou poke reussi : chacun file jusqu'au bout ; mise en echec reussie : ils restent au croisement
+    render();
+  }
+  else resolveCheck(entry.d, entry.anticipated);         // bonus d anticipation seulement pour l embuscade
   setTimeout(function(){ runContactQueue(seq, queue, carrierId); }, 1500);
 }
 /* Le defenseur en embuscade n est pas exclu de la file : contactsAlongPath
@@ -8118,7 +8138,7 @@ function startPassContacts(seq, p, oc, orr, ambushId){
   // porteur percute a coup sur, meme s'il ne finit pas colle. On l'ajoute s'il n'est pas deja liste.
   // v432 : TOUT adversaire dont la course de cette etape croise celle du porteur tente sa chance (avant : seulement un checkeur)
   var _xs = (S.puckOwner===p.id) ? crossingOpponents(p) : [], _xcIds={};
-  for(var _xi=0;_xi<_xs.length;_xi++){ var _xq=_xs[_xi].q, _dup=false; if(raceLate(_xq.id)) continue;   /* v574 (le concepteur : « contact pas rapport », 2:39 de la prolongation) : arrive trop tard au croisement (v570), il ne touche pas -- avant, il plaquait a 3 cases */ for(var _h=0;_h<hits.length;_h++){ if(hits[_h].id===_xq.id){ _dup=true; break; } } if(!_dup) hits.push(_xq); _xcIds[_xq.id]=true; }   // v473 : deja colle au trajet ET croise -> c'est un croisement (avant : drapeau perdu, contact jete s'il finissait loin)
+  for(var _xi=0;_xi<_xs.length;_xi++){ var _xq=_xs[_xi].q, _dup=false; if(raceLate(_xq.id)) continue; /* v574 (le concepteur : « contact pas rapport », 2:39 de la prolongation) : arrive trop tard au croisement (v570), il ne touche pas -- avant, il plaquait a 3 cases */ for(var _h=0;_h<hits.length;_h++){ if(hits[_h].id===_xq.id){ _dup=true; break; } } if(!_dup) hits.push(_xq); _xcIds[_xq.id]=true; }   // v473 : deja colle au trajet ET croise -> c'est un croisement (avant : drapeau perdu, contact jete s'il finissait loin)
   if(!hits.length) return false;
   var _ot=S._ordTried; S._ordTried=null;   // v614 : il a deja tente son coup en route (orderMeetTry) -- une seule fois
   if(_ot) hits=hits.filter(function(d){ return d.id!==_ot; });
