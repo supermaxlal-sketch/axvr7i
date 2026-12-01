@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v764</title>
+<title>Deck 3D v765</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1601,7 +1601,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v764';
+var GAME_VERSION='v765';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -13955,8 +13955,8 @@ function finAgentMsg(c, text, u){ var M=(c.msgs=c.msgs||[]), m={d:c.date, s:c.se
 // ===== v739 : L'APPEL A L'AGENT + LE MARCHE DES AGENTS LIBRES (ses choix, docs/PROJECT-NOTES.md « Decision — v739 ») =====
 // Au cellulaire, onglet Agents : la liste des contacts (ses joueurs en derniere annee de contrat, puis les agents libres), puis la conversation avec l'agent d'un joueur : des questions (ce qu'il veut,
 // sa famille), puis une offre (salaire, 1 a 5 ans, 3 promesses) ; l'agent accepte, fait une contre-offre ou refuse (agValue : la valeur d'une offre, reutilisable par l'IA). Les echanges sont des textos
-// (c.msgs : k 'agents', u = le joueur, me = ton cote). Son joueur : l'accord = p.ct.nx (remplace le contrat a la fin de la saison, ctSeasonEnd). Un agent libre : ton offre est gardee (c.fao) et il
-// decide le lundi (faWeek -> agMarket) parmi les offres des clubs de l'IA (c.fo). Valeurs de depart, faciles a changer : AG_X.
+// (c.msgs : k 'agents', u = le joueur, me = ton cote). Son joueur : l'accord = p.ct.nx (remplace le contrat a la fin de la saison, ctSeasonEnd). Un agent libre (v765) : il signe tout de suite si ton offre bat celles des clubs de l'IA (c.fo), sinon il nomme le club ;
+// l'IA signe le lundi (faWeek -> agMarket) ; c.fao = les vieilles offres gardees d'avant v765, encore decidees le lundi. Valeurs de depart, faciles a changer : AG_X.
 var AG_PM=[['ice', 'Top line (ice time)', 'Top line', 'top line'], ['cup', 'We go for the cup', 'We go for the cup', 'a run for the cup'], ['nt', 'No trade', 'No trade', 'no trade']];   // cle, la case, l'offre dite, la phrase de l'agent
 var AG_X={max:3, counter:0.85, bonus:[0.10, 0.06, 0.06], bonusLow:0.02, year:0.03, step:50000, star:[82, 0.80], est:[75, 26, 0.70], proud:0.85, morIce:4, morCup:2, cupGames:10, endWeeks:21, aiLo:0.9, aiHi:1.1, nt:0.03, ntWin:0.06, ntMax:3, ntAi:0.15, ntAsk:0.5, rl:0.05, rlMoney:0.10, rlLoyal:0.02, rlAi:0.10, rlAiRisk:0.30};   // v742 : la clause de relegation : il demande rl de plus (rlMoney si Money est sa priorite 1, rlLoyal si Loyalty) ; rlAi / rlAiRisk = la part des contrats de l'IA (ailleurs / clubs a risque de descendre), jamais en D4   // v741 : nt = le rabais par division de la clause « No trade to » (ntWin : si Win ou City est sa priorite 1), ntMax = au plus 3 divisions, ntAi = la part des contrats de l'IA avec une clause, ntAsk = la part de ceux (Win / City / Security dans le top 3) dont l'agent la demande
 var AGS={scr:'list', u:null, off:0, of:null};   // l'ecran de l'onglet Agents : list | chat | offer ; u = le joueur (null : « Agent news ») ; off = le defilement de la liste ; of = l'offre en cours {s, y, pm}
@@ -14008,7 +14008,12 @@ function agDeal(c, p, o){   // l'offre est assez bonne : son joueur -> la prolon
   if(mine){ var room=agCapSpace(c, p); if(o.s>room){ agPush(c, p, false, 'No room under the cap next season: '+finFmt(Math.max(0, room))+' of space. I cannot sign '+finFmt(o.s)+'.'); return; }
     p.ct.nx=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); p.pm=agPmKeep(o.pm); agPush(c, p, false, 'Deal! '+p.name+' signs: '+agTerms(o)+'.'+(o.nt && o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '')+(o.rl ? ' Relegation clause.' : '')+cup, 'good'); }
   else { var sp=finCapSpace(c, c.my); if(o.s>sp){ agPush(c, p, false, 'Over the cap: you have '+finFmt(Math.max(0, sp))+' of space.'); return; }
-    (c.fao=c.fao||{})[p.uid]=ctRlSet(ctNtSet({s:o.s, y:o.y, pm:agPmKeep(o.pm)}, o.nt), o.rl); agPush(c, p, false, 'Good offer. He will decide on Monday.'+cup, 'good'); } }
+    // v765 : il signe TOUT DE SUITE si ton offre bat celles de l'ordi qu'agMarket pourrait completer (egalite = la tienne) ; sinon il nomme le club (pas le montant)
+    var mv=agValue(c, p, o, c.my).v, best=null; ((c.fo && c.fo[p.uid])||[]).forEach(function(q){ if(!agAiCan(c, q.k, p, q)) return; var v=agValue(c, p, q, q.k).v; if(!best || v>best.v) best={v:v, k:q.k}; });
+    if(best && best.v>mv+1e-9){ agPush(c, p, false, c.teams[best.k].city+' offers more.'+cup); return; }
+    var T=c.teams[c.my]; p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); p.pm=agPmKeep(o.pm);
+    agPush(c, p, false, 'Deal! '+p.name+' signs with you: '+agTerms(o)+'.'+(o.nt && o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '')+(o.rl ? ' Relegation clause.' : '')+cup, 'good'); careerSave(); } }
+function agAiCan(c, k, p, o){ var T=c.teams[k]; if(p.pos==='G' ? faGoalies(T).length>=FA_MAX_G : T.skaters.length>=FA_MAX_SK) return false; if(finCapPay(T)+o.s>finCapOf(c, k)) return false; return !!finStarOk(c, k, [], [p]); }   // v765 : une offre qu'agMarket pourrait completer (effectif, plafond, vedettes) -- la meme verification pour l'ordi et pour toi
 function agRefresh(){ if(!CELL.on) return; if(CELL.three){ CELL.sig=''; cellPaint(); } else cellPanelShow(); }
 function agOpen(uid){ var c=CAREER; if(!c) return; AGS.u=(uid==null || uid==='news') ? null : uid; AGS.scr='chat'; AGS.of=null; CELL.off=0;
   if(AGS.u!=null){ var p=agFind(c, AGS.u); if(!p){ AGS.scr='list'; AGS.u=null; agRefresh(); return; } agIntro(c, p); }
@@ -14068,7 +14073,7 @@ function agMarket(c){   // le lundi : chaque agent libre qui a des offres choisi
   (c.fa||[]).slice().forEach(function(p){ var offs=((c.fo && c.fo[p.uid])||[]).slice(), mine=c.fao && c.fao[p.uid]; if(mine) offs.unshift({k:c.my, s:mine.s, y:mine.y, pm:mine.pm, nt:mine.nt, rl:mine.rl, me:1}); if(!offs.length) return;
     offs.forEach(function(o){ o.v=agValue(c, p, o, o.k).v; }); offs.sort(function(a, b){ return b.v-a.v; });
     var done=false; offs.forEach(function(o){ if(done) return; var T=c.teams[o.k], isG=p.pos==='G';
-      if(isG ? faGoalies(T).length>=FA_MAX_G : T.skaters.length>=FA_MAX_SK) return; if(finCapPay(T)+o.s>finCapOf(c, o.k)) return; if(!finStarOk(c, o.k, [], [p])) return;   // v748 : pas de 5e vedette chez l'ordi
+      if(!agAiCan(c, o.k, p, o)) return;   // v765 : agAiCan = effectif, plafond ; v748 : pas de 5e vedette chez l'ordi
       p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); if(!o.me){ var ntai=ctNtAi(c, o.k, careerRng((c.seed||20261121)+7411+(p.uid||0)*3+(c.season||1)*17+(c.date||0))); if(ntai) p.ct.nt=ntai; }   // v741 : un club de l'IA : ~15 % des signatures ont une clause
       faJoin(c, T, p, isG ? (T.goalie ? 'goalie2' : 'goalie') : undefined); done=true;
       if(o.me){ p.pm=agPmKeep(o.pm); finAgentMsg(c, p.name+' signs with you! '+agTerms(o)+'.', p.uid); }
