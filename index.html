@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v772</title>
+<title>Deck 3D v773</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -557,6 +557,9 @@ html.vdesk .offcell{right:calc((100% - 100vw) / 2);}   /* v737 relu : sur l'ordi
 .mbtn.cteam{text-align:left;} .mbtn.cteam small{display:block;font-weight:600;font-size:11px;color:#9fb6cd;margin-top:3px;}
 .mbtn.crole{text-align:left;position:relative;} .mbtn.crole small{display:block;font-weight:600;font-size:12px;color:#c9d8e8;margin-top:3px;} .mbtn.crole.dim{opacity:.5;cursor:default;} .mbtn.crole .csoon{position:absolute;right:10px;top:9px;font-size:11px;font-weight:700;background:rgba(255,255,255,.12);border-radius:4px;padding:2px 6px;}   /* v768 : role et niveau */
 .mbtn.cteam small.cwhy{color:#ff9a62;}   /* v768 : les raisons (Weak team, Hard owner...) */
+.jbjob{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1d3256;cursor:pointer;} .jbjob:last-child{border-bottom:0;} .jbtx{flex:1;min-width:0;} .jbtx b{color:#fff;letter-spacing:.03em;} .jbch{font-size:13px;font-weight:700;margin-top:2px;} .jb-g{color:#4fc27d;} .jb-y{color:#e8c040;} .jb-r{color:#e0453a;}   /* v773 : OPEN JOBS */
+.jbapply{margin:0;min-width:92px;background:#1f8f86;border-color:#3fc4a8;color:#fff;} .jbapply.on,.jbapply[disabled]{background:#2a3a55;border-color:#3a4f73;color:#9fb6cd;} .jbc{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #1d3256;} .jbc span{color:#9fb6cd;text-align:right;} .jbyou b,.jbyou span{color:#6fb0ff;} .jbiv{background:#2e7d4f;border-color:#4fc27d;}
+.ivsub{padding:6px 14px 0;color:#8fa0b5;font-size:14px;font-weight:700;background:#0d1117;} .ivsig{display:block;margin-top:6px;color:#8fa0b5;font-size:12px;font-weight:600;} .ivlab{color:#8fa0b5;font-size:13px;font-weight:700;} .ivfiche{background:#161d27;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:600;line-height:1.5;} .ivclub{color:#f3b43d;}   /* v773 : l'entrevue */
 .jbcard{border:1px solid #2a4a7a;border-radius:10px;background:#0e1a33;padding:9px 12px;margin:8px 0;text-align:left;color:#eaf2fb;font-size:14px;line-height:1.5;} .jbcard h4{margin:0 0 3px;color:#ffd166;font-size:14px;} .jbq{font-size:15px;} .jbdim{color:#9fb6cd;} .jbdate{font-size:30px;font-weight:800;color:#ffd166;text-align:center;margin:8px 0 0;} .jbnews{border-bottom:1px solid #1d3258;padding:5px 0;font-size:13px;} .jbnews:last-child{border-bottom:0;} .jbclub{display:flex;align-items:center;gap:12px;} .jbclub .clogo{flex:0 0 auto;width:52px;height:52px;border-radius:50%;} .mbtn.jbred{background:#5a1f1f;border-color:#a33;}   /* v771 : renvoye, chomage, offre, contrat, retraite */
 .crec,.cnext,.clast,.cmsg,.cchamp{color:#eaf2fb;font-size:13px;text-align:center;margin:8px 0;} .cmsg{color:#ffd23e;} .cchamp{font-size:15px;}
 .crow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:center;} .mbtn.sm.on{background:#1f8a8a;}
@@ -1624,7 +1627,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v772';
+var GAME_VERSION='v773';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -12884,6 +12887,7 @@ function ogDrawBtns(x, c, Z){   // le bas : « This goal is not realistic » (gr
 // Tout ce qui se regle : ce bloc (JOB_X).
 var JOB_X={ sal:{4:150000, 3:300000, 2:600000, 1:1200000}, own:{cheap:0.8, winner:1.2}, bonLo:0.10, bonHi:0.30, good:58, bad:45, yrs:[2, 3], keepJ:50, fireJ:20, fireFrom:2, fireMid:3,
   tj0:60, win:1, loss:-1, rk:15, rkMax:30, hireLo:3, hireHi:10, aiEnd:4, aiMid:2, aiMidAt:[0.35, 0.65], aiCut:60, wait:30, offMax:[2, 3], gap:[4, 9], news:12,
+  apRec:0.7, apRel:0.3, ivW:0.3, fin:3, poolMax:30, poolMin:5,   // v773 : postuler : la note = 70 % bilan + 30 % relations ; l'entrevue = 30 % de la note finale ; 3 finalistes ; le bassin : 30 au plus, 5 au moins
   fire:{money:'Coach, the numbers speak. You are done here.', winner:'Coach, I asked for wins. We are done.', cheap:'Coach, you cost too much for what you gave me. It is over.', meddler:'Coach, you did not do it my way. It is over.', good:'Coach, I am sorry. It did not work out. Thank you for your effort.', dreamer:'Coach, it is over. I wanted a cup, not excuses.'},
   keep:{money:'Coach, you kept the books healthy. Here is a new contract.', winner:'Coach, you win. I want you to stay. Here is a new contract.', cheap:'Coach, you did not waste my money. Here is a new contract.', meddler:'Coach, you listened to me. Here is a new contract.', good:'Coach, I like what you do here. Here is a new contract.', dreamer:'Coach, you share my dream. Here is a new contract.'} };
 function jobMine(c, k){ return k===c.my && !c.job; }   // vrai : ce club est dirige par toi
@@ -12904,21 +12908,72 @@ function jobEnsure(c){   // une carriere lue (careerCheck) : un etat abime ne la
   if(!Array.isArray(c.me.rec) || !c.me.rec.length) c.me.rec=[jobRecNew(c)]; if(typeof c.me.money!=='number') c.me.money=0;
   if(!c.job && (!c.me.ct || !(c.me.ct.s>0))) c.me.ct=jobMeNew(c).ct;
   if(c.job){ var o=c.job; if(o.st==='contract' && (!o.ct || !(o.ct.s>0))){ delete c.job; }
-    else if(o.st==='jobless'){ if(!Array.isArray(o.seen)) o.seen=[]; ['n', 'days', 'since', 'nx'].forEach(function(f){ if(typeof o[f]!=='number') o[f]=0; }); if(o.max!==2 && o.max!==3) o.max=2; if(o.off && (!c.teams[o.off.k] || !o.off.ct || !(o.off.ct.s>0))) o.off=null; if(!o.off) o.off=null; if(!c.teams[o.from]) o.from=c.my; if(typeof o.dv!=='number') o.dv=4; }
+    else if(o.st==='jobless'){ if(!Array.isArray(o.seen)) o.seen=[]; ['n', 'days', 'since', 'nx'].forEach(function(f){ if(typeof o[f]!=='number') o[f]=0; }); if(o.max!==2 && o.max!==3) o.max=2; if(o.off && (!c.teams[o.off.k] || !o.off.ct || !(o.off.ct.s>0))) o.off=null; if(!o.off) o.off=null; if(!c.teams[o.from]) o.from=c.my; if(typeof o.dv!=='number') o.dv=4;
+      o.ap=Array.isArray(o.ap) ? o.ap.filter(function(k){ return c.teams[k]; }) : []; o.ivi=Array.isArray(o.ivi) ? o.ivi : []; if(!o.ivs || typeof o.ivs!=='object') o.ivs={};   // v773 : candidatures, invitations, notes d'entrevue
+      if(o.iv && (typeof o.iv!=='object' || !c.teams[o.iv.k] || !Array.isArray(o.iv.a) || typeof o.iv.q!=='number' || o.iv.q<0 || o.iv.q>4)) o.iv=null; if(!o.iv) o.iv=null; if(o.off && o.off.nx===undefined) o.off.nx=null; }
     else if(o.st==='fired'){ if(!c.teams[o.from]) o.from=c.my; if(typeof o.dv!=='number') o.dv=4; if(!o.ty) o.ty=ogType(c); } }
+  if(c.cpool!=null) c.cpool=Array.isArray(c.cpool) ? c.cpool.filter(function(e){ return e && typeof e.n==='string' && e.n.length>3; }) : []; if(c.me.pl!=null && !Array.isArray(c.me.pl)) c.me.pl=[];   // v773 : rien n'est ajoute a une carriere qui ne les a pas (le code lit c.cpool||[] et c.me.pl||[])   // v773 : le bassin des candidats, les joueurs que tu as diriges (une v772 les recoit vides)
   Object.keys(c.teams).forEach(function(k){ if(c.teams[k].tj==null) c.teams[k].tj=JOB_X.tj0; }); }
 function jobNews(c, t){ trNewsPush(c, t); var L=(c.jn=c.jn||[]); L.unshift({t:t, d:c.date, s:c.season}); if(L.length>JOB_X.news) L.length=JOB_X.news; }
 function jobAiAdd(T, d){ T.tj=Math.max(0, Math.min(100, Math.round(((T.tj==null ? JOB_X.tj0 : T.tj)+d)*1000)/1000)); }
 function jobRankDelta(exp, act){ return Math.max(-JOB_X.rkMax, Math.min(JOB_X.rkMax, (exp-act)*JOB_X.rk)); }   // le rang final contre le rang attendu : 15 par place, +/-30 au plus
+function jobCrAdd(c, co, win, ot){ var R=(co.cr=co.cr||{se:0, w:0, l:0, dp:0}), S=c.season||1; if(R.sl!==S){ R.sl=S; R.se++; } if(win) R.w++; else if(ot) R.dp++; else R.l++; }   // v773 (son choix) : la fiche de carriere du coach (saisons, victoires, defaites, defaites en prolongation), suit le coach d'un club a l'autre
 function jobAiRes(c, r){ if(r.hs===r.as) return;   // un match de ligue : la jauge des deux coachs de l'ordi (le tien a la sienne : c.og)
-  [r.home, r.away].forEach(function(k){ var T=c.teams[k]; if(!T || jobMine(c, k)) return; var win=(k===r.home) ? r.hs>r.as : r.as>r.hs;
+  [r.home, r.away].forEach(function(k){ var T=c.teams[k]; if(!T || jobMine(c, k)) return; var win=(k===r.home) ? r.hs>r.as : r.as>r.hs; if(T.coach) jobCrAdd(c, T.coach, win, r.ot);   /* v773 : la fiche globale du coach de l'ordi */
     if(win){ T.tls=0; jobAiAdd(T, JOB_X.win); } else { T.tls=(T.tls||0)+1; jobAiAdd(T, JOB_X.loss); if(T.tls%OWNG_X.streakN===0) jobAiAdd(T, OWNG_X.streak); } }); }
 function jobAiWeek(c){ Object.keys(c.teams).forEach(function(k){ var T=c.teams[k], F=T.fin; if(!F || jobMine(c, k)) return;   // le lundi : l'argent du club, selon le type de son proprio
   var m=ogMul(OWNG_X.wk, T.own || ownOf(k)), prev=T.tjb==null ? F.b : T.tjb; if(F.b<0) jobAiAdd(T, OWNG_X.wkRed*m); else if(F.b>prev) jobAiAdd(T, OWNG_X.wkUp*m); T.tjb=F.b; }); }
 function jobAiFire(c, k){ var T=c.teams[k]; if(!T || T.vac || !T.coach) return; var R=jobRng(c, 910+ownHash(k, 2));   // le poste s'ouvre ; le vieux coach reste jusqu'a l'engagement (3 a 10 jours apres)
-  T.vac={s:c.season||1, h:c.date+JOB_X.hireLo+Math.floor(R()*(JOB_X.hireHi-JOB_X.hireLo+1)), old:T.coach.name}; jobNews(c, T.city+' fires coach '+T.coach.name+'.'); }
-function jobAiHire(c, k){ var T=c.teams[k], used={}; Object.keys(c.teams).forEach(function(x){ var co=c.teams[x].coach; if(co) used[co.name.slice(3)]=1; }); if(c.me && c.me.coach) used[c.me.coach.name.slice(3)]=1;
+  T.vac={s:c.season||1, h:c.date+JOB_X.hireLo+Math.floor(R()*(JOB_X.hireHi-JOB_X.hireLo+1)), old:T.coach.name}; jobNews(c, T.city+' fires coach '+T.coach.name+'.');
+  jobPoolAdd(c, k); }   // v773 : le coach renvoye entre dans le bassin des candidats
+// ===== v773 : POSTULER (docs/PROJECT-NOTES.md « Decision — v773 ») =====
+// c.cpool = le bassin des candidats : {n:nom, k:club quitte, se:saisons au club, w, l, dp:bilan de ce club, rk:rang, d:division, nw:0 (coach renvoye) | 1 (nouveau : « assistant coach »), rel:35-65 (stable)} ; 30 au plus (les plus vieux partent).
+// Un candidat de l'ordi postule a TOUS les postes ouverts (sauf celui qu'il vient de quitter). Quand un club engage un candidat, il sort du bassin et le club prend un coach a ce NOM.
+// j.ap = les clubs ou tu as postule ; j.iv = l'entrevue en attente {k, q:question, a:[reponses]} ; j.ivs = {club:note de l'entrevue 0-100} ; j.ivi = les clubs deja invites ; j.off.nx = le nom du 2e choix (null : un nouveau coach).
+// c.me.pl = les uid des joueurs que tu as diriges (200 au plus) : l'agent de l'un d'eux qui joue chez le club compte dans tes relations.
+function jobSeedRng(c, s){ return careerRng((c.seed||20261008)+773+ownHash(String(s), 17)); }
+function jobNameUsed(c){ var used={}; Object.keys(c.teams).forEach(function(x){ var co=c.teams[x].coach; if(co) used[co.name.slice(3)]=1; }); if(c.me && c.me.coach) used[c.me.coach.name.slice(3)]=1; (c.cpool||[]).forEach(function(e){ used[e.n.slice(3)]=1; }); return used; }
+function jobPoolAdd(c, k){ var T=c.teams[k], pool=(c.cpool=c.cpool||[]), name=T.coach.name, d=careerDivOf(c, k), st=careerStandings(c, d), row=null, rk=0;   // « jobAiFire » : le coach renvoye et son bilan (le classement de la saison en cours ou de la saison finie)
+  st.forEach(function(r, i){ if(r.key===k){ row=r; rk=i+1; } });
+  var cr=T.coach.cr; pool.push({n:name, k:k, se:cr ? Math.max(1, cr.se) : Math.max(1, (c.season||1)-(T.cs||1)+1), w:cr ? cr.w : (row ? row.w : 0), l:cr ? cr.l : (row ? row.l : 0), dp:cr ? cr.dp : (row ? row.otl : 0), rk:rk, d:d, nw:0, rel:35+Math.floor(jobSeedRng(c, name+'r')()*31)});
+  var used=jobNameUsed(c), R=jobRng(c, 960+ownHash(k, 2)), n=0; while(pool.filter(function(e){ return e.k!==k; }).length<JOB_X.poolMin && n++<12){   // des nouveaux (assistants) quand il y a moins de 5 candidats disponibles pour ce poste
+    var nm=careerMakeCoach('sergeant', R, careerFrTeam(T) ? 3 : 0, careerDivOf(c, k), used, false).name; pool.push({n:nm, nw:1, rel:35+Math.floor(jobSeedRng(c, nm+'r')()*31)}); }
+  while(pool.length>JOB_X.poolMax) pool.shift(); }
+function jobCandRec(c, x){ if(x.nw) return 40+Math.round(jobSeedRng(c, x.n+'n')()*12); var g=(x.w||0)+(x.l||0)+(x.dp||0), p=g ? x.w/g : 0.5; return Math.max(0, Math.min(100, 50+(p-0.5)*100)); }   // la note du bilan d'un candidat de l'ordi : la forme de jobScore (sans les bonus) ; un nouveau : entre 40 et 52
+function jobPre(c, x){ return JOB_X.apRec*jobCandRec(c, x)+JOB_X.apRel*(x.rel!=null ? x.rel : 50); }   // la pre-note d'un candidat de l'ordi
+function jobIvAi(c, x, k){ return 30+Math.round(jobSeedRng(c, x.n+'|'+k+'|iv')()*50); }   // son entrevue : stable, 30 a 80
+function jobRelScore(c, k){ var R=c.rel||{}, v=[], j=c.job, T=c.teams[k], pl=(c.me && c.me.pl)||[];   // la moyenne de ce qui existe : le DG, ton ancien proprio, les agents de tes anciens joueurs qui jouent MAINTENANT la-bas ; sans rien : 50
+  if(R['gm:'+k]) v.push(R['gm:'+k].v); if(j && j.from && R['own:'+j.from]) v.push(R['own:'+j.from].v);
+  if(T) finPlayers(T).forEach(function(p){ if(pl.indexOf(p.uid)>=0 && R['ag:'+p.uid]) v.push(R['ag:'+p.uid].v); });
+  return v.length ? v.reduce(function(a, b){ return a+b; }, 0)/v.length : 50; }
+function jobMyPre(c, k){ return JOB_X.apRec*Math.max(0, Math.min(100, jobScore(c)))+JOB_X.apRel*jobRelScore(c, k); }   // ta pre-note pour ce poste
+function jobPlAdd(c, T){ if(!c.me) return; var L=(c.me.pl=Array.isArray(c.me.pl) ? c.me.pl : []); finPlayers(T).forEach(function(p){ if(p.uid!=null && L.indexOf(p.uid)<0) L.push(p.uid); }); while(L.length>200) L.shift(); }
+function jobCands(c, k){   // les candidats d'un poste, du meilleur au moins bon (a note egale : toi d'abord) : {me, x, n, P}
+  var L=(c.cpool||[]).filter(function(x){ return x.k!==k; }).map(function(x){ return {me:false, x:x, n:x.n, P:jobPre(c, x)}; });
+  if(c.job && c.job.st==='jobless') L.push({me:true, x:null, n:'You', P:jobMyPre(c, k)});
+  return L.sort(function(a, b){ return (b.P-a.P) || ((b.me?1:0)-(a.me?1:0)) || (a.n<b.n ? -1 : (a.n>b.n ? 1 : 0)); }); }
+function jobChances(c, k){ var L=jobCands(c, k), i=0; L.forEach(function(e, n){ if(e.me) i=n; }); return i===0 ? 'Good' : (i<=2 ? 'Fair' : 'Low'); }
+function jobApplied(c, k){ return !!(c.job && c.job.ap && c.job.ap.indexOf(k)>=0); }
+function jobFinalist(c, k){ return jobCands(c, k).slice(0, JOB_X.fin).some(function(e){ return e.me; }); }
+function jobPick(c, k){   // la decision du club : un candidat du bassin (objet), null (un nouveau coach), 0 (il attend ton entrevue) ou {me:true, nx:nom du 2e}
+  var j=c.job, L=jobCands(c, k), ai=L.filter(function(e){ return !e.me; }), useMe=!!(j && j.st==='jobless' && jobApplied(c, k) && !j.off);
+  if(!useMe) return ai.length ? ai[0].x : null;
+  var fin=L.slice(0, JOB_X.fin); if(!fin.some(function(e){ return e.me; })) return ai.length ? ai[0].x : null;
+  var s=(j.ivs||{})[k]; if(s==null) return 0;
+  fin.forEach(function(e){ e.F=JOB_X.apRec*e.P+JOB_X.ivW*(e.me ? s : jobIvAi(c, e.x, k)); });   // la note finale : (bilan + relations) 70 % + entrevue 30 % (toutes en 0-100 : P compte deja 70 / 30)
+  fin.sort(function(a, b){ return (b.F-a.F) || ((b.me?1:0)-(a.me?1:0)); });
+  if(fin[0].me) return {me:true, nx:fin[1] ? fin[1].x.n : null}; return fin[0].x; }
+function jobIvDay(c){ var j=c.job; if(!j || j.st!=='jobless' || j.iv || j.off) return;   // l'invitation a l'entrevue : finaliste, le poste a 2 jours ou moins de sa date ; une entrevue en attente a la fois
+  var S=c.season||1, ks=Object.keys(c.teams).sort(), i; for(i=0;i<ks.length;i++){ var k=ks[i], T=c.teams[k], v=T.vac; if(!v || !jobApplied(c, k) || j.ivi.indexOf(k)>=0 || (j.ivs && j.ivs[k]!=null)) continue;
+    if(!(S>v.s || c.date>=v.h-2) || !jobFinalist(c, k)) continue;
+    j.ivi.push(k); j.iv={k:k, q:0, a:[]}; var M=(c.msgs=c.msgs||[]); M.push({d:c.date, s:c.season, t:'Coach, we would like to talk to you. Read about us first.', r:0, k:'gms', u:k}); msgTrim(c); if(typeof cellNew==='function') cellNew(c); return; } }
+function jobDecide(c, k){ var T=c.teams[k], j=c.job, pk=jobPick(c, k); if(pk===0) return;   // le jour du club : engage (un candidat ou un nouveau coach) ou te fait l'offre
+  if(pk && pk.me){ jobOfferFor(c, k, pk.nx); return; } jobAiHire(c, k, pk); }
+function jobRunnerUp(c, k, nx){ var L=(c.cpool||[]).filter(function(x){ return x.k!==k; }), e=null; L.forEach(function(x){ if(x.n===nx) e=x; }); if(e) return e;   // le 2e choix (ou, s'il est parti ailleurs, le meilleur qui reste)
+  var best=null, bp=-1; L.forEach(function(x){ var p=jobPre(c, x); if(p>bp){ bp=p; best=x; } }); return best; }
+function jobAiHire(c, k, cand){ var T=c.teams[k], used=jobNameUsed(c);
   var R=jobRng(c, 930+ownHash(k, 2)), co=careerMakeCoach(COACH_PROF_KEYS[Math.floor(R()*4)], R, careerFrTeam(T) ? 3 : 0, careerDivOf(c, k), used, true);
+  if(cand){ co.name=cand.n; if(!cand.nw) co.cr={se:cand.se||0, w:cand.w||0, l:cand.l||0, dp:cand.dp||0}; c.cpool=(c.cpool||[]).filter(function(x){ return x.n!==cand.n; }); }   // v773 : un candidat du bassin : son nom, il sort du bassin
   co.pers=coachPersOf(k); T.coach=co; T.cs=c.season||1; T.tj=JOB_X.tj0; T.tls=0; T.tjb=T.fin ? T.fin.b : 0; delete T.vac; jobNews(c, T.city+' hires coach '+co.name+'.'); }
 function jobAiOk(c, k){ var T=c.teams[k]; return !!T && !jobMine(c, k) && !T.vac && !!T.coach && (T.cs||1)<(c.season||1); }   // un coach de l'ordi renvoyable : jamais pendant sa premiere saison au club
 function jobAiWorst(c, n){ var L=Object.keys(c.teams).sort().filter(function(k){ return jobAiOk(c, k) && c.teams[k].tj<JOB_X.aiCut; });   // comme la LNH : les n pires jauges (sous aiCut) perdent leur coach
@@ -12931,16 +12986,17 @@ function jobFit(c, k){ var j=c.job, T=c.teams[k]; if(!T || k===j.from || (j.seen
   var dk=T.div, dv=j.dv||4, s=jobScore(c); if(s>=JOB_X.good) return dk<=dv; if(s<JOB_X.bad) return dk>=3 || jobStars(c, k)<=2; return dk>=dv && dk<=Math.min(4, dv+1); }
 function jobGoals(c, k){ var og0=c.og, my0=c.my, job0=c.job, msgs0=c.msgs, res=null; c.og=null; c.my=k; c.job=null; c.msgs=msgs0.slice();   // les 3 objectifs que ce club te donnerait : ogStart pour ce club, puis tout est remis
   try{ ogStart(c); res={g:c.og.g.map(function(x){ return x.t; }), ty:ogType(c)}; }finally{ c.og=og0; c.my=my0; c.job=job0; c.msgs=msgs0; } return res; }
-function jobMakeOffer(c, k){ var j=c.job, gl=jobGoals(c, k); j.n++; j.off={k:k, ct:{s:jobSalary(c, k, jobBonus(c)), y:jobYears(c, 40+j.n)}, g:gl.g, ty:gl.ty}; j.nx=j.days+JOB_X.gap[0]+Math.floor(jobRng(c, 950+j.n)()*(JOB_X.gap[1]-JOB_X.gap[0]+1)); }
-function jobOfferDay(c){ var j=c.job; if(j.off || j.n>=j.max) return; var keys=Object.keys(c.teams).sort(), ok=keys.filter(function(k){ return c.teams[k].vac && jobFit(c, k); });
-  if(ok.length) jobMakeOffer(c, ok[0]); }
-function jobDepart(c){ var K=c.my, T=c.teams[K], rc=jobRec(c); rc.s1=c.season||1; rc.d1=careerDivOf(c, K);   // ton club ne te garde plus : ton coach est mis de cote, le club engage un coach de l'ordi
+function jobOfferFor(c, k, nx){ var j=c.job, gl=jobGoals(c, k); j.n=(j.n||0)+1; j.off={k:k, ct:{s:jobSalary(c, k, jobBonus(c)), y:jobYears(c, 40+j.n)}, g:gl.g, ty:gl.ty, nx:nx||null}; }   // v773 : le club te choisit : l'offre (le 2e choix est gardee pour « Refuse and wait »)
+function jobOfferDay(c){ jobIvDay(c); }   // v773 : plus d'offre toute seule : une offre vient seulement d'un club ou tu as postule ; ici : l'invitation a l'entrevue
+function jobDepart(c){ var K=c.my, T=c.teams[K], rc=jobRec(c); rc.s1=c.season||1; rc.d1=careerDivOf(c, K); jobPlAdd(c, T);   // ton club ne te garde plus : ton coach est mis de cote, le club engage un coach de l'ordi
   c.me.coach=T.coach; c.me.ct=null; jobNews(c, T.city+' fires coach '+T.coach.name+'.'); jobAiHire(c, K); }
 function jobFire(c, why){ var K=c.my, ty=ogType(c), og=c.og, dv0=careerDivOf(c, K);   // renvoye : le texto du proprio (sauf si le contrat ne finit que), puis FIRED
   if(why!=='expired') finOwnerMsg(c, K, JOB_X.fire[ty]);
   jobDepart(c); c.job={st:'fired', why:why, from:K, ty:ty, j:og ? Math.round(og.j) : 0, dv:dv0, d:c.date, s:c.season||1}; }
 function jobGame(c, r){ if(c.job || !c.me) return; var rc=jobRec(c), hm=(r.home===c.my), win=hm ? r.hs>r.as : r.as>r.hs; rc.s1=c.season||1; if(win) rc.w++; else if(r.ot) rc.dp++; else rc.l++; }   // un match de ligue de ton club : ton bilan
 function jobEndSeason(c){ if(!c.me) return; var S=c.season||1;   // le bilan (careerEndSeason, apres ogSeasonEnd) : ton bilan, les clubs de l'ordi, ton renvoi ou ta fin de contrat
+  CAREER_DIVS.forEach(function(d){ var st=careerStandings(c, d); st.forEach(function(r, i){ if(c.teams[r.key]) c.teams[r.key].lr={r:i+1, n:st.length}; }); });   // v773 : le rang final de chaque club (la fiche de l'entrevue : « Last season »)
+  if(!c.job) jobPlAdd(c, c.teams[c.my]);   // v773 : les joueurs que tu as diriges
   if(!c.job){ var rc=jobRec(c), og=c.og; rc.s1=S; if(og && og.s===S && !og.jc){ og.jc=1; og.g.forEach(function(g){ rc.gt++; if(g.st==='ok') rc.go++; }); }
     if(c.cup && c.cup.s===S && c.cup.w===c.my) rc.cl++; if(c.champ && c.champ.s===S && c.champ.w===c.my) rc.ch++; }
   jobAiEnd(c); if(c.job) return;
@@ -12954,32 +13010,34 @@ function jobDay(c){ if(!c.me) return; var S=c.season||1;   // la fin de chaque j
   if(c.phase==='regular' && S>=JOB_X.fireFrom){ Object.keys(c.teams).sort().forEach(function(k){ var T=c.teams[k]; if(jobAiOk(c, k) && T.tj!=null && T.tj<=0) jobAiFire(c, k); });   // les coachs de l'ordi : a 0 renvoye ; aux 2 moments de la saison, les pires jauges (comme la LNH)
     var len=careerSeasonLen(c); JOB_X.aiMidAt.forEach(function(f, i){ var tag=S*10+i; if(c.day>=Math.floor(len*f) && (c.jmf||0)<tag){ c.jmf=tag; jobAiWorst(c, JOB_X.aiMid); } }); }
   if(c.job && c.job.st==='jobless'){ c.job.days++; jobOfferDay(c); }
-  Object.keys(c.teams).sort().forEach(function(k){ var T=c.teams[k], v=T.vac; if(!v) return; if(c.job && c.job.off && c.job.off.k===k) return; if(S>v.s || c.date>=v.h) jobAiHire(c, k); }); }
+  Object.keys(c.teams).sort().forEach(function(k){ var T=c.teams[k], v=T.vac; if(!v) return; if(c.job && c.job.off && c.job.off.k===k) return; if(S>v.s || c.date>=v.h) jobDecide(c, k); });   // v773 : le jour du club : il choisit (ton entrevue d'abord, si tu es finaliste)
+  if(c.job && c.job.st==='jobless' && c.job.ap){ c.job.ap=c.job.ap.filter(function(k){ return c.teams[k] && c.teams[k].vac; }); if(c.job.iv && !(c.teams[c.job.iv.k] && c.teams[c.job.iv.k].vac)) c.job.iv=null; } }   // une candidature d'un poste deja rempli tombe (et son entrevue en attente)
 function jobWeek(c){ if(!c.me) return; jobAiWeek(c);   // le lundi : l'argent des clubs de l'ordi ; ton salaire, paye par le club (hors plafond)
   var F=c.teams[c.my].fin, N=finDays(c); if(c.job || !c.me.ct || !F || c.date>=N) return; var w=Math.round(c.me.ct.s*7/N); F.b-=w; F.cs=(F.cs||0)+w; c.me.money+=w; }
 function jobView(c){ var j=c.job; return !j ? null : (j.st==='fired' ? 'fired' : (j.st==='contract' ? 'contract' : (j.st==='retired' ? 'retired' : (j.off ? 'joboffer' : 'jobless')))); }
 function jobPlural(n, w){ return n+' '+w+(n===1 ? '' : 's'); }
 function jobClose(c){ if(c.me && c.me.rec.length){ var rc=jobRec(c); rc.s1=c.season||1; } }
 function jobLook(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='fired') return; var R=jobRng(c, 970);   // « Look for a job » : le chomage commence
-  c.job={st:'jobless', since:c.date, off:null, seen:[], from:j.from, dv:j.dv, n:0, max:JOB_X.offMax[R()<0.5 ? 0 : 1], days:0, nx:JOB_X.gap[0]+Math.floor(R()*(JOB_X.gap[1]-JOB_X.gap[0]+1)), ty:j.ty};
+  JBV.k=null; c.job={st:'jobless', since:c.date, off:null, seen:[], ap:[], iv:null, ivs:{}, ivi:[], from:j.from, dv:j.dv, n:0, max:JOB_X.offMax[R()<0.5 ? 0 : 1], days:0, nx:JOB_X.gap[0]+Math.floor(R()*(JOB_X.gap[1]-JOB_X.gap[0]+1)), ty:j.ty};
   careerSave(); careerGo('jobless'); }
 function jobLeave(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='contract') return; var R=jobRng(c, 971), dv=careerDivOf(c, c.my), from=c.my;   // « Leave the club » : le chomage, sans l'ecran FIRED
-  jobDepart(c); c.job={st:'jobless', since:c.date, off:null, seen:[], from:from, dv:dv, n:0, max:JOB_X.offMax[R()<0.5 ? 0 : 1], days:0, nx:JOB_X.gap[0]+Math.floor(R()*(JOB_X.gap[1]-JOB_X.gap[0]+1)), ty:ogType(c)};
+  jobDepart(c); JBV.k=null; c.job={st:'jobless', since:c.date, off:null, seen:[], ap:[], iv:null, ivs:{}, ivi:[], from:from, dv:dv, n:0, max:JOB_X.offMax[R()<0.5 ? 0 : 1], days:0, nx:JOB_X.gap[0]+Math.floor(R()*(JOB_X.gap[1]-JOB_X.gap[0]+1)), ty:ogType(c)};
   careerSave(); careerGo('jobless'); }
 function jobContractOk(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='contract') return; c.me.ct={s:j.ct.s, y:j.ct.y}; c.job=null; careerNextSeason(); }   // « Accept » : le contrat est prolonge, la saison suivante commence
-function jobWait(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='jobless' || j.off) return; var n=0;   // « Wait » : les jours passent tout seuls (careerStep, ton ancien club joue par l'ordi) jusqu'a une offre ou 30 jours ; la fin de saison et la nouvelle saison passent aussi
-  while(n<JOB_X.wait && !j.off){ if(c.phase==='done'){ j.n=0; j.seen=[]; careerNewSeason(c); c.last=null; } careerStep(c, null); n++; }
+function jobWait(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='jobless' || j.off || j.iv) return; var n=0;   // « Wait » : les jours passent tout seuls (careerStep, ton ancien club joue par l'ordi) jusqu'a une offre, une entrevue en attente ou 30 jours ; la fin de saison et la nouvelle saison passent aussi
+  while(n<JOB_X.wait && !j.off && !j.iv){ if(c.phase==='done'){ j.n=0; j.seen=[]; careerNewSeason(c); c.last=null; } careerStep(c, null); n++; }
   careerSave(); careerGo(jobView(c)); }
-function jobRefuse(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='jobless' || !j.off) return; var k=j.off.k; j.seen.push(k); j.off=null; if(c.teams[k] && c.teams[k].vac) jobAiHire(c, k);   // « Refuse and wait » : le club engage un coach de l'ordi
+function jobRefuse(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='jobless' || !j.off) return; var k=j.off.k; j.seen.push(k); var nx=j.off.nx; j.off=null; if(c.teams[k] && c.teams[k].vac) jobAiHire(c, k, jobRunnerUp(c, k, nx));   // « Refuse and wait » : le club engage son 2e choix (v773)
   careerSave(); careerGo('jobless'); }
 function jobAccept(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='jobless' || !j.off) return; var o=j.off, K=o.k, Tn=c.teams[K];   // « Accept » : tu diriges ce club TOUT DE SUITE
   if(!Tn){ j.off=null; careerSave(); careerGo('jobless'); return; }
   var co=c.me.coach; if(!co){ co=careerMakeCoach('sergeant', jobRng(c, 980), careerFrTeam(Tn) ? 3 : 0, careerDivOf(c, K), {}, false); } delete co.pers;
   Tn.coach=co; delete Tn.vac; delete c.me.coach; jobNews(c, Tn.city+' hires coach '+co.name+'.');
+  j.ap=[]; j.iv=null; if(CELL.on && CELL.conv==='iv') cellDone();   // v773 : tes autres candidatures tombent
   c.my=K; c.job=null; c.me.ct={s:o.ct.s, y:o.ct.y}; c.me.rec.push(jobRecNew(c)); c.og=null; c.msgs=[]; c.fo={}; c.fao={}; c.gmo={}; ogStart(c);
   if(OFF.on) offLeave(); careerSave(); careerGo('hub'); }
 function jobRetire(){ var c=CAREER, j=c && c.job; if(!j || (j.st!=='fired' && j.st!=='jobless')) return;   // « Retire » : la carriere est finie ; un club qui voulait t'engager engage un coach de l'ordi
-  if(j.off && c.teams[j.off.k] && c.teams[j.off.k].vac) jobAiHire(c, j.off.k); jobClose(c); c.job={st:'retired', from:j.from, d:c.date, s:c.season||1}; c.me.ct=null; careerSave(); careerGo('retired'); }
+  if(j.off && c.teams[j.off.k] && c.teams[j.off.k].vac) jobAiHire(c, j.off.k, jobRunnerUp(c, j.off.k, j.off.nx)); jobClose(c); c.job={st:'retired', from:j.from, d:c.date, s:c.season||1}; c.me.ct=null; careerSave(); careerGo('retired'); }
 function jobTime(c){ var t=jobTot(c), rc=jobRec(c); return {se:Math.max(1, rc.s1-rc.s0+1), w:rc.w, l:rc.l, dp:rc.dp, up:rc.up, d0:rc.d0, d1:rc.d1, go:rc.go, gt:rc.gt, all:t}; }
 function jobCard(t, body){ return '<div class="jbcard"><h4>'+t+'</h4>'+body+'</div>'; }
 function jobFiredHtml(c){ var j=c.job, E=careerEsc, T=c.teams[j.from], o=jobTime(c), q=j.why==='expired' ? 'Your contract ends. The owner does not keep you.' : 'Owner ('+OWN_X.n[j.ty]+'): <i>« '+E(JOB_X.fire[j.ty])+' »</i>';
@@ -12991,10 +13049,71 @@ function jobFiredHtml(c){ var j=c.job, E=careerEsc, T=c.teams[j.from], o=jobTime
 function jobNewsHtml(c){ var L=(c.jn||[]).slice(0, 5), h='';
   L.forEach(function(n){ var d=careerDateOf({y0:2025+(n.s||1)}, n.d); h+='<div class="jbnews">'+CAREER_MON[d.m-1].slice(0, 3)+' '+d.d+' — '+careerEsc(n.t)+'</div>'; });
   return jobCard('League news', h || '<div class="jbnews">No news yet.</div>'); }
-function jobJoblessHtml(c){ var j=c.job, dd=j.days;
-  return '<div class="mtitle">LOOKING FOR A JOB</div><div class="msub">No offer yet. Time goes on.</div>'
+// ===== v773 : l'ecran du chomage (OPEN JOBS, l'ecran d'un poste) et l'entrevue sur le telephone =====
+var JBV={k:null};   // le poste dont l'ecran est ouvert (null : la liste OPEN JOBS)
+var IVS={scr:'sheet', k:null, a:[]};   // l'entrevue au telephone : l'ecran (sheet | q | done), le club, les reponses (apres la fin)
+var JOB_IVQ=[   // les 5 questions (ordre fixe) : w = qui demande (o : le proprio, g : le DG) ; a = [texte, trait cache] -- le trait n'est JAMAIS affiche
+  {w:'o', q:'What is your plan for this team?', a:[['Win now. Our best players can do it.', 'win'], ['Build with young players for 3 seasons.', 'build'], ['Cut costs and keep the club healthy.', 'money']]},
+  {w:'o', q:'If I want a player in the lineup, what do you do?', a:[['You are the boss. He plays.', 'boss'], ['I decide the lineup. I will tell you why.', 'win'], ['We talk about it. Young players need ice time too.', 'build']]},
+  {w:'g', q:'How do you like to play?', a:[['Attack. Fans pay to see goals.', 'fans'], ['Defense first. We win the close games.', 'win'], ['Fast and young. We grow together.', 'build']]},
+  {w:'g', q:'We have little cap space. What do you do?', a:[['Trade a big contract for young players.', 'build'], ['Keep the stars. We win this year.', 'win'], ['Spend less. The club must make money.', 'money']]},
+  {w:'o', q:'Where is this team in 3 seasons?', a:[['Champions.', 'win'], ['A strong team with our own young players.', 'build'], ['A full arena and a club that makes money.', 'fans']]}];
+function jobTeamAge(T){ var s=0; T.skaters.forEach(function(p){ s+=(p.age||27); }); return T.skaters.length ? s/T.skaters.length : 27; }
+function jobTraits(c, k){ var T=c.teams[k], ty=T.own||ownOf(k), t=[], rk=ogRankOf(c, k), bs=[];   // ce que le club veut (cache) : win · build · money · boss · fans
+  Object.keys(c.teams).forEach(function(x){ var F=c.teams[x].fin; if(F) bs.push(F.b); }); bs.sort(function(a, b){ return a-b; }); var med=bs.length ? bs[Math.floor(bs.length/2)] : 0;
+  if(ty==='winner' || ty==='dreamer' || rk.rk<=rk.n/2) t.push('win');
+  if(jobTeamAge(T)<28.5 || ty==='good') t.push('build');
+  if(ty==='money' || ty==='cheap' || (T.fin && bs.length && T.fin.b<med)) t.push('money');
+  if(ty==='meddler') t.push('boss'); if(ty==='money' || ty==='dreamer') t.push('fans'); return t; }
+function jobIvScore(c, k, a){ var tr=jobTraits(c, k), s=0; a.forEach(function(ai, q){ s+=(tr.indexOf(JOB_IVQ[q].a[ai][1])>=0) ? 100 : 30; }); return s/JOB_IVQ.length; }   // 100 si le trait de la reponse est dans ceux du club, sinon 30 ; la moyenne des 5
+function jobOpenKeys(c){ var j=c.job; return Object.keys(c.teams).sort().filter(function(k){ return c.teams[k].vac && k!==j.from; }); }
+function jobInDays(c, k){ return Math.max(0, c.teams[k].vac.h-c.date); }
+function jobChanceHtml(c, k){ var ch=jobChances(c, k); return '<div class="jbch '+(ch==='Good' ? 'jb-g' : (ch==='Fair' ? 'jb-y' : 'jb-r'))+'">Your chances: '+ch+'</div>'; }
+function jobApplyBtn(c, k, row){ var on=jobApplied(c, k); return '<button class="mbtn sm jbapply'+(on ? ' on' : '')+'" '+(row ? 'data-apply="'+k+'" ' : 'id="jbApplyPost" ')+(on ? 'disabled ' : '')+'onclick="'+(row ? 'event.stopPropagation();' : '')+'jobApply(\''+k+'\')">'+(on ? 'APPLIED' : 'APPLY')+'</button>'; }
+function jobJobRow(c, k){ var T=c.teams[k], n=jobCands(c, k).length;
+  return '<div class="jbjob" data-job="'+k+'" onclick="jobOpenPost(\''+k+'\')"><div class="jbtx"><b>'+careerEsc(T.city)+' · D'+T.div+'</b><div class="jbdim">'+n+' candidate'+(n===1 ? '' : 's')+' · decides in '+jobPlural(jobInDays(c, k), 'day')+'</div>'+jobChanceHtml(c, k)+'</div>'+jobApplyBtn(c, k, true)+'</div>'; }
+function jobCrTxt(se, w, l, dp){ w=w||0; l=l||0; dp=dp||0; return jobPlural(Math.max(1, se||1), 'season')+' · '+(w+l+dp)+' GP · '+w+'-'+l+'-'+dp; }   // v773 (son choix) : toujours la fiche globale : saisons, matchs, victoires-defaites-defaites en prolongation
+function jobCandRowHtml(c, e){ var E=careerEsc;
+  if(e.me){ var t=jobTot(c); return '<div class="jbc jbyou"><b>You</b><span>'+jobCrTxt(t.se, t.w, t.l, t.dp)+'</span></div>'; }
+  var x=e.x; return '<div class="jbc"><b>'+E(x.n)+'</b><span>'+(x.nw ? 'New · assistant coach' : jobCrTxt(x.se, x.w, x.l, x.dp))+'</span></div>'; }
+function jobPostHtml(c, k){ var T=c.teams[k];
+  return '<div class="mtitle">'+careerEsc(T.city.toUpperCase())+' · D'+T.div+'</div><div class="msub">Coach job · decides in '+jobPlural(jobInDays(c, k), 'day')+'</div>'
+    +jobCard('CANDIDATES', jobCands(c, k).map(function(e){ return jobCandRowHtml(c, e); }).join(''))+jobChanceHtml(c, k)
+    +jobApplyBtn(c, k, false)+'<button class="mbtn" id="jbBack" onclick="jobPostBack()">BACK</button>'; }
+function jobJoblessHtml(c){ var j=c.job, dd=j.days, k=JBV.k;
+  if(k && c.teams[k] && c.teams[k].vac && k!==j.from) return jobPostHtml(c, k); JBV.k=null;
+  var ks=jobOpenKeys(c), iv=j.iv && c.teams[j.iv.k] ? c.teams[j.iv.k] : null;
+  return '<div class="mtitle">LOOKING FOR A JOB</div><div class="msub">Apply to the jobs you want.</div>'
     +'<div class="jbdate">'+careerDateTxt(c, c.date)+'</div><div class="msub">Season '+(c.season||1)+' · '+jobPlural(dd, 'day')+' without a job</div>'
-    +jobNewsHtml(c)+'<button class="mbtn play" id="jbWait" onclick="jobWait()">Wait</button><button class="mbtn" id="jbRetire" onclick="jobRetire()">Retire</button>'; }
+    +jobCard('OPEN JOBS', ks.length ? ks.map(function(x){ return jobJobRow(c, x); }).join('') : '<div class="jbdim">No open job right now. Wait for a club to fire its coach.</div>')
+    +jobNewsHtml(c)+(iv ? '<button class="mbtn play jbiv" id="jbInterview" onclick="jobIvOpen()">Interview: '+careerEsc(iv.city)+' ▸</button>' : '')
+    +'<button class="mbtn play" id="jbWait" '+(j.iv ? 'disabled ' : '')+'onclick="jobWait()">Wait</button><button class="mbtn" id="jbRetire" onclick="jobRetire()">Retire</button>'; }
+function jobApply(k){ var c=CAREER, j=c && c.job; if(!j || j.st!=='jobless' || !c.teams[k] || !c.teams[k].vac || k===j.from || jobApplied(c, k)) return;   // « APPLY » : autant de candidatures que tu veux
+  j.ap=j.ap||[]; j.ap.push(k); jobIvDay(c); careerSave(); careerRender(); }
+function jobOpenPost(k){ var c=CAREER; if(!c || !c.job || !c.teams[k] || !c.teams[k].vac) return; JBV.k=k; careerRender(); }
+function jobPostBack(){ JBV.k=null; careerRender(); }
+function jobIvOpen(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='jobless' || !j.iv || !c.teams[j.iv.k] || CELL.on) return;   // « Interview: <City> ▸ » : le telephone, l'ecran de l'entrevue (sans les onglets)
+  IVS.k=j.iv.k; IVS.a=[]; IVS.scr=j.iv.q>0 ? 'q' : 'sheet'; var rd=false; cellMsgs(c, 'gms', j.iv.k).forEach(function(m){ if(!m.r){ m.r=1; rd=true; } }); if(rd) careerSave();
+  CELL.conv='iv'; cellOpen(true); }
+function ivStart(){ var c=CAREER, j=c && c.job; if(!c || !CELL.on || CELL.conv!=='iv' || !j || !j.iv) return; IVS.scr='q'; agRefresh(); }
+function ivAnswer(i){ var c=CAREER, j=c && c.job, iv=j && j.iv; if(!c || !CELL.on || CELL.conv!=='iv' || !iv || IVS.scr!=='q' || !(i>=0 && i<=2) || iv.q>=JOB_IVQ.length) return;
+  iv.a.push(i); iv.q++; if(iv.q>=JOB_IVQ.length){ j.ivs=j.ivs||{}; j.ivs[iv.k]=jobIvScore(c, iv.k, iv.a); IVS.a=iv.a.slice(); IVS.scr='done'; j.iv=null; }   // la 5e reponse : la note est gardee, le club peut decider
+  careerSave(); agRefresh(); }
+function ivSheetHtml(c, k){ var T=c.teams[k], E=careerEsc, F=T.fin, st=careerStandings(c, careerDivOf(c, k)), rk=0, avg=jobTeamAge(T), bp=finPlayers(T).map(function(p){ return {p:p, r:finRating(p)}; }).sort(function(a, b){ return b.r-a.r; }).slice(0, 2);
+  st.forEach(function(r, i){ if(r.key===k) rk=i+1; }); var last=(c.season||1)>=2 && T.lr;
+  return '<div class="ivfiche"><b class="ivclub">'+E(T.city.toUpperCase())+' · D'+T.div+'</b><div>Owner: '+E(OWN_X.n[T.own||ownOf(k)])+'</div><div>'+(last ? 'Last season: '+careerOrd(T.lr.r)+' of '+T.lr.n : 'This season: '+careerOrd(rk)+' of '+st.length)+'</div>'
+    +'<div>Team age: '+avg.toFixed(1)+' ('+(avg>=28.5 ? 'old' : 'young')+')</div><div>Money: '+finFmt(F ? F.b : 0)+' · cap space '+finFmt(finCapSpace(c, k))+'</div>'
+    +'<div>Best players: '+bp.map(function(x){ return E(x.p.name.split(' ').slice(-1)[0])+' '+x.r; }).join(', ')+'</div></div>'; }
+function ivPanelHtml(c){ var j=c.job, k=IVS.k, T=k && c.teams[k]; if(!T || !j) return '<div class="cellhd"><button class="mbtn sm" id="cellBack" onclick="cellClose()">‹ Back</button><b>Interview</b></div>';
+  var E=careerEsc, s=IVS.scr, gm='GM '+E((T.gm && T.gm.n) || ''), A=(j.iv && j.iv.k===k) ? j.iv.a : IVS.a, q=A.length, h='<div class="cellhd"><button class="mbtn sm" id="cellBack" onclick="cellClose()">‹ Back</button><b>'+E(T.city)+' · Interview</b></div>';
+  var sig=function(w){ return '<small class="ivsig">'+(w==='o' ? 'Owner' : gm)+'</small>'; };
+  if(s==='sheet') return h+'<div class="ivsub">You are one of '+JOB_X.fin+' finalists.</div><div class="celllist" id="cellList"><div class="cellb">Coach, we would like to talk to you. Read about us first.'+sig('g')+'</div>'+ivSheetHtml(c, k)+'</div>'
+    +'<div class="agbtns"><button class="mbtn play" id="ivStart" onclick="ivStart()">Start the interview ▸</button></div>';
+  var th='', i; for(i=0;i<q && i<JOB_IVQ.length;i++) th+='<div class="cellb">'+E(JOB_IVQ[i].q)+sig(JOB_IVQ[i].w)+'</div><div class="cellb me">'+E(JOB_IVQ[i].a[A[i]][0])+'</div>';
+  if(s==='done') return h+'<div class="ivsub">Interview done</div><div class="celllist" id="cellList">'+th+'<div class="cellb">Thank you, Coach. We will call you.'+sig('g')+'</div></div><div class="agbtns"><button class="mbtn play" id="ivClose" onclick="cellClose()">Close</button></div>';
+  var Q=JOB_IVQ[Math.min(q, JOB_IVQ.length-1)];
+  return h+'<div class="ivsub">Question '+(q+1)+' / '+JOB_IVQ.length+'</div><div class="celllist" id="cellList">'+th+'<div class="cellb">'+E(Q.q)+sig(Q.w)+'</div></div>'
+    +'<div class="agbtns"><div class="ivlab">Your answer:</div>'+Q.a.map(function(a, n){ return '<button class="mbtn" data-iva="'+n+'" onclick="ivAnswer('+n+')">'+E(a[0])+'</button>'; }).join('')+'</div>'; }
 function jobOfferHtml(c){ var j=c.job, o=j.off, T=c.teams[o.k], E=careerEsc, st=jobStars(c, o.k), rk=ogRankOf(c, o.k), d=careerDateOf(c, c.date); logoCss();
   return '<div class="mtitle">JOB OFFER</div><div class="msub">'+CAREER_MON[d.m-1].slice(0, 3)+' '+d.d+' — '+E(T.city)+' '+E(T.nick)+' want you.</div>'
     +'<div class="jbcard jbclub"><span class="clogo" style="'+logoStyle(T.logo)+'"></span><div><b>'+E(T.full)+'</b><div>Division '+T.div+' · '+'★★★★★'.slice(0, st)+'☆☆☆☆☆'.slice(0, 5-st)+' · '+careerOrd(rk.rk)+' of '+rk.n+'</div></div></div>'
@@ -17231,7 +17350,7 @@ function cellConv(k){ for(var i=0;i<CELL_CONVS.length;i++) if(CELL_CONVS[i].k===
 function cellMsgs(c, conv, u){ var M=(c && c.msgs) || []; if(conv) M=M.filter(function(m){ return cellConvOf(m)===conv; }); if(u!==undefined) M=M.filter(function(m){ return u===null ? m.u==null : m.u===u; }); return M; }   // v739 : u : le fil d'un joueur (null : « Agent news »)
 function cellUnread(c, conv, u){ return cellMsgs(c, conv, u).filter(function(m){ return !m.r; }).length; }
 function cellRead(c, conv){ var n=false; cellMsgs(c, conv).forEach(function(m){ if(!m.r){ m.r=1; n=true; } }); if(n) careerSave(); }   // v738 : la conversation ouverte (sans conv : toutes)
-function cellReadNow(c){ if(CELL.conv==='owner'){ ogIntro(c); cellRead(c, 'owner'); } else if(CELL.conv==='gms'){ if(GMS.scr!=='list' && GMS.k){ var g=false; cellMsgs(c, 'gms', GMS.k).forEach(function(m){ if(!m.r){ m.r=1; g=true; } }); if(g) careerSave(); } } else if(AGS.scr==='chat' || AGS.scr==='offer'){   /* v740 : un fil de DG ouvert est lu */ var n=false; cellMsgs(c, 'agents', AGS.u).forEach(function(m){ if(!m.r){ m.r=1; n=true; } }); if(n) careerSave(); } }   // v739 : ce qui est a l'ecran est lu (le proprio, ou le fil ouvert d'un agent ; la liste des contacts ne lit rien)
+function cellReadNow(c){ if(CELL.conv==='iv') return; if(CELL.conv==='owner'){ ogIntro(c); cellRead(c, 'owner'); } else if(CELL.conv==='gms'){ if(GMS.scr!=='list' && GMS.k){ var g=false; cellMsgs(c, 'gms', GMS.k).forEach(function(m){ if(!m.r){ m.r=1; g=true; } }); if(g) careerSave(); } } else if(AGS.scr==='chat' || AGS.scr==='offer'){   /* v740 : un fil de DG ouvert est lu */ var n=false; cellMsgs(c, 'agents', AGS.u).forEach(function(m){ if(!m.r){ m.r=1; n=true; } }); if(n) careerSave(); } }   // v739 : ce qui est a l'ecran est lu (le proprio, ou le fil ouvert d'un agent ; la liste des contacts ne lit rien)
 function cellPickConv(c){ var un=cellMsgs(c).filter(function(m){ return !m.r; }); CELL.conv=un.length ? cellConvOf(un[un.length-1]) : (CELL.conv || 'owner'); }   // a l'ouverture : la conversation du dernier non lu
 function cellWhen(c, m){ return m.s!==c.season ? 'Season '+m.s : (m.d===c.date ? 'Today' : careerDateTxt(c, m.d)); }
 function cellVibrate(){ try{ if(typeof navigator!=='undefined' && typeof navigator.vibrate==='function') navigator.vibrate([200, 100, 200]); }catch(e){} }
@@ -17246,7 +17365,7 @@ function cellBtnHtml(c, office){   // le bouton : un telephone et sa pastille ro
     : '<button class="mbtn cellbtn2'+(ring ? ' ring' : '')+'" id="cellBtn" onclick="cellOpen()">📱 Messages'+badge+'</button>'; }
 function cellOpen(go){ var c=CAREER; if(!c || CELL.on) return; CELL.on=true; CELL.closing=false; CELL.off=0; CELL.quad=null; CELL.seen=false; CELL.sig='';
   if(go===true) CELL.scr='msg'; else { CELL.scr=cellUnread(c) ? 'lock' : 'msg'; cellPickConv(c); AGS.scr='list'; AGS.u=null; AGS.off=0; AGS.of=null; GMS.scr='list'; GMS.k=null; GMS.off=0; GMS.tr=null; }   /* v740 : la liste des GMs */   /* v739 : go : « Call his agent » -- directement son fil, sans l'ecran verrouille */
-  if(hj3dActive() && OFF.on){ CELL.three=true; document.getElementById('careerOverlay').classList.add('cellup'); if(CELL.scr==='msg') cellReadNow(c);
+  if(hj3dActive() && OFF.on && CELL.conv!=='iv'){ CELL.three=true; document.getElementById('careerOverlay').classList.add('cellup'); if(CELL.scr==='msg') cellReadNow(c);
     cellPaint(); hj3dSend('cue', 'cell:up'); clearTimeout(CELL.timer);
     CELL.timer=setTimeout(function(){ if(CELL.on && CELL.three && !CELL.seen){ CELL.three=false; hj3dSend('cue', 'cell:down'); document.getElementById('careerOverlay').classList.remove('cellup'); cellPanelShow(); } }, 10000); }   // la 3D ne repond pas : le panneau (et la main redescend si elle arrive en retard) ; 10 s : la 1re ouverture compile la main (~5 s dans le navigateur du PC, plus sur telephone)
   else { CELL.three=false; cellPanelShow(); } }   // v738 : le panneau lit la conversation ouverte (pas l'autre)
@@ -17255,7 +17374,8 @@ function cellClose(){ if(!CELL.on || CELL.closing) return;
   else cellDone(); }
 function cellDone(){ clearTimeout(CELL.timer); var was=CELL.on; OGUI.pick=false; OGUI.tone=null; CELL.on=false; CELL.three=false; CELL.closing=false; CELL.seen=false; CELL.quad=null; CELL.sig='';
   var co=document.getElementById('careerOverlay'); if(co) co.classList.remove('cellup'); var p=document.getElementById('cellPanel'); if(p) p.remove();
-  if(was && CAREER && (CAREER_VIEW==='hub' || CAREER_VIEW==='fa') && document.getElementById('careerCard')) careerRender(); }   /* v739 : aussi l'ecran des agents libres (« Your offer is in ») */   // le bouton, sa pastille a jour
+  if(CELL.conv==='iv') CELL.conv='owner';   /* v773 : l'entrevue du chomage ferme : le cellulaire reprend l'onglet Owner */
+  if(was && CAREER && (CAREER_VIEW==='hub' || CAREER_VIEW==='fa' || CAREER_VIEW==='jobless') && document.getElementById('careerCard')) careerRender(); }   /* v739 : aussi l'ecran des agents libres (« Your offer is in ») */   // le bouton, sa pastille a jour
 function cellMsg(o){   // la 3D : la main est arrivee (les 4 coins de l'ecran du telephone), en mouvement (quad null), ou redescendue
   if(!o || !CELL.on || !CELL.three) return false; CELL.vw=o.vw||0; CELL.vh=o.vh||0;
   if(o.st==='up'){ CELL.quad=CELL.closing ? null : (o.quad||null); CELL.seen=true; clearTimeout(CELL.timer); return true; }
@@ -17422,6 +17542,7 @@ function cellPaint(){ var c=CAREER; if(!c || !hj3dActive() || !CELL.three) retur
   var url=o.cv.toDataURL('image/png'), k=url.indexOf(','); if(k<0) return; hj3dSend('paint', {obj:'cell', png:url.slice(k+1)}); }
 function cellPanelShow(){   // sans 3D : le panneau Messages en HTML (le meme contenu : l'en-tete, les bulles, la plus recente en bas)
   var c=CAREER, co=document.getElementById('careerOverlay'); if(!c || !co) return; var p=document.getElementById('cellPanel'); if(!p){ p=document.createElement('div'); p.id='cellPanel'; p.className='cellpanel'; co.appendChild(p); }
+  if(CELL.conv==='iv'){ p.innerHTML=ivPanelHtml(c); var l3=document.getElementById('cellList'); if(l3) l3.scrollTop=l3.scrollHeight; return; }   /* v773 : l'entrevue (chomage, 2D : le panneau ; pas de dessin 3D) */
   cellReadNow(c); if(CELL.conv==='gms'){ p.innerHTML=gmsPanelHtml(c); var l2=document.getElementById('cellList'); if(l2 && GMS.scr==='chat') l2.scrollTop=l2.scrollHeight; return; }   /* v740 : l'onglet GMs */
   if(CELL.conv==='agents'){ p.innerHTML=agPanelHtml(c); var l1=document.getElementById('cellList'); if(l1 && AGS.scr==='chat') l1.scrollTop=l1.scrollHeight; return; }   /* v739 : l'onglet Agents : la liste, la conversation, l'offre */
   var M=cellMsgs(c, CELL.conv), cv=cellConv(CELL.conv), ow=(CELL.conv==='owner' && c.og);   // v769 : ow = le proprio : TRUST + les 3 objectifs en haut, le bouton en bas
