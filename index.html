@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v769</title>
+<title>Deck 3D v770</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1618,7 +1618,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v769';
+var GAME_VERSION='v770';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -17011,7 +17011,7 @@ function offCabinetSave(c){   // devant le tiroir : la bulle ; Export Import Pas
   if(OFF_PASTE){
     document.getElementById('offSay').innerHTML='<div class="who">COACH</div>'+(CAREER_MSG || 'Paste a career file here.')+'<textarea id="offPaste" class="offpaste" placeholder="Paste here"></textarea>';
     document.getElementById('offBar').innerHTML='<button class="mbtn play half" onclick="offPasteLoad()">Load</button><button class="mbtn sm" onclick="offPasteBack()">‹ Back</button>'; return; }
-  var cloud=CAREER_CLOUD.db ? '☁ Also saved to your Claude account: it follows you on your phone and computer.' : 'Saved in this browser only: export a file to keep a copy.';
+  var cloud=careerCloudLine();   // v770 : ou « ⚠ The last save ... did not work »
   document.getElementById('offSay').innerHTML='<div class="who">COACH</div>'+(CAREER_MSG ? CAREER_MSG+'<br>' : '')+'Your career saves itself after each game. Tap a folder.<small>'+cloud+'</small>';
   document.getElementById('offBar').innerHTML='<button class="mbtn sm" onclick="careerExport(event)">💾 Export</button><button class="mbtn sm" onclick="offImportPick()">📂 Import</button>'
     +'<button class="mbtn sm" onclick="offPasteOpen()">📋 Paste</button><button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'
@@ -17576,7 +17576,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     h+='</table></div><button class="mbtn" onclick="careerGo(\'fa\')">Cancel</button>';
   } else if(v==='save'){
     h+='<div class="mtitle">Save file</div><div class="msub">Your career saves itself after each game. Export a file to keep a copy, or import one.</div>';
-    h+=CAREER_CLOUD.db ? '<div class="msub">☁ Also saved to your Claude account: it follows you on your phone and computer.</div>' : '<div class="msub">Saved in this browser only: export a file to keep a copy.</div>';
+    h+='<div class="msub">'+careerCloudLine()+'</div>';   // v770 : ou « ⚠ The last save ... did not work »
     if(c) h+='<button class="mbtn play" id="careerExport" onclick="careerExport(event)">💾 Export career</button>';
     h+='<label class="mbtn" for="careerFile">📂 Import a file</label><input type="file" id="careerFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="careerImportFile(this)">';
     h+='<textarea id="careerPaste" placeholder="…or paste a career file here" style="width:100%;height:70px;margin-top:9px;box-sizing:border-box"></textarea><button class="mbtn sm" onclick="careerImportPaste()">Load pasted file</button>';
@@ -17725,24 +17725,76 @@ function careerCloudData(){   // le document envoye au compte : {saved, game, ca
   var packed=careerPack(CAREER), d={saved:CAREER.saved||Date.now(), game:GAME_VERSION, career:packed}, txt=JSON.stringify(packed);
   if(txt.length>CAREER_ZMIN){ var z=careerZip(txt); if(z) d.career={z:1, n:txt.length, d:z}; }
   return d; }
-function careerCloudRead(o){   // la carriere d'un document du compte (compressee ou non) ; null si illisible
+function careerCloudRead(o){   // la carriere d'un document du compte (objet, ou z:1 sans morceaux) ; null si illisible ; v770 : des morceaux (parts) ne se lisent que par careerCloudReadAsync
+  if(o && o.parts) return null;
   if(o && o.z===1 && typeof o.d==='string'){ var t=careerUnzip(o.d); try{ return t ? JSON.parse(t) : null; }catch(e){ return null; } }
   return o; }
+// v770 : la copie au compte en morceaux (rien ne doit se perdre). Le texte JSON de la carriere est compresse en deflate-raw (z:2, async ; sans CompressionStream : LZW z:1 comme avant),
+// verifie (decompresse et compare au texte exact), puis coupe en morceaux de CAREER_CHUNK caracteres : un document data/users/<id>/career-<g>-<i> = {d, saved}. g alterne a / b :
+// TOUS les morceaux de la nouvelle generation sont ecrits d'abord, puis seulement le principal {saved, game, career:{z, n, parts, g, len}} ; si l'envoi s'arrete au milieu, le principal
+// pointe encore l'ancienne generation, complete. Une petite carriere reste un objet lisible dans le principal. Le navigateur et le fichier d'export gardent le JSON entier.
+var CAREER_CHUNK=200000;
+function careerCsOK(){ return typeof window!=='undefined' && typeof window.CompressionStream==='function' && typeof window.DecompressionStream==='function'; }
+function careerBytes(bin){ var u=new Uint8Array(bin.length), i; for(i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
+function careerBin(u){ var s='', i; for(i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null, u.subarray(i, i+8192)); return s; }
+function careerStreamRun(kind, bytes){   // Promise du resultat (Uint8Array) de la compression ('z') ou de la decompression ('d') deflate-raw
+  return new Promise(function(res, rej){ try{
+    var st=kind==='z' ? new window.CompressionStream('deflate-raw') : new window.DecompressionStream('deflate-raw'), wr=st.writable.getWriter(), rd=st.readable.getReader(), got=[], n=0;
+    wr.write(bytes).catch(rej); wr.close().catch(rej);
+    (function pump(){ rd.read().then(function(r){ if(r.done){ var out=new Uint8Array(n), o=0; got.forEach(function(p){ out.set(p, o); o+=p.length; }); res(out); return; } got.push(r.value); n+=r.value.length; pump(); }, rej); })();
+  }catch(e){ rej(e); } }); }
+function careerInflate(z){   // base64 deflate-raw -> le texte, ou null si abime / pas de DecompressionStream
+  if(!careerCsOK()) return Promise.resolve(null);
+  try{ return careerStreamRun('d', careerBytes(atob(z))).then(function(u){ return decodeURIComponent(escape(careerBin(u))); }).then(null, function(){ return null; }); }catch(e){ return Promise.resolve(null); } }
+function careerDeflate(txt){   // le texte -> base64 deflate-raw VERIFIE (decompresse et compare), ou null (rien de sur)
+  if(!careerCsOK()) return Promise.resolve(null);
+  try{ return careerStreamRun('z', careerBytes(unescape(encodeURIComponent(txt)))).then(function(u){ var z=btoa(careerBin(u)); return careerInflate(z).then(function(t){ return t===txt ? z : null; }); }).then(null, function(){ return null; }); }catch(e){ return Promise.resolve(null); } }
+function careerCloudBuild(){   // Promise de {main:{saved, game, career}, parts:[texte, ...]} ou null (rien de sur a envoyer : on n'ecrit rien)
+  var packed=careerPack(CAREER), txt=JSON.stringify(packed), main={saved:CAREER.saved||Date.now(), game:GAME_VERSION, career:packed};
+  if(txt.length<=CAREER_ZMIN) return Promise.resolve({main:main, parts:[]});
+  return careerDeflate(txt).then(function(z){ var ty=2;
+    if(!z){ z=careerZip(txt); ty=1; }   // pas de flux (vieux navigateur) ou deflate non verifie : LZW verifie comme avant
+    if(!z) return null;
+    var parts=[], i; for(i=0;i<z.length;i+=CAREER_CHUNK) parts.push(z.slice(i, i+CAREER_CHUNK));
+    main.career={z:ty, n:txt.length, parts:parts.length, g:'a', len:z.length};
+    return {main:main, parts:parts}; }); }
+function careerCloudPart(g, i){ return CAREER_CLOUD.db.doc('data/users/'+CAREER_CLOUD.uid+'/career-'+g+'-'+i); }
+function careerCloudWrite(){   // Promise de true (tout est la) ; false / rejet = rien n'a change dans le principal
+  return careerCloudBuild().then(function(b){ if(!b) return false;
+    if(!b.parts.length) return careerCloudDoc().set(b.main).then(function(){ return true; });
+    return careerCloudDoc().get().then(function(snap){   // la generation courante est relue avant d'ecrire : on ecrit toujours l'AUTRE
+      var cur=snap.exists && snap.data() && snap.data().career && snap.data().career.g, g=cur==='a' ? 'b' : 'a', chain=Promise.resolve();
+      b.parts.forEach(function(p, i){ chain=chain.then(function(){ return careerCloudPart(g, i).set({d:p, saved:b.main.saved}); }); });
+      return chain.then(function(){ b.main.career.g=g; return careerCloudDoc().set(b.main).then(function(){ return true; }); }); }); }); }
+function careerCloudReadAsync(o){   // Promise de la carriere (objet, z:1, ou morceaux) ; null si illisible ; un morceau abime ou absent -> null ; une lecture en panne -> hold (rien n'est ecrit)
+  if(o && o.parts){
+    var K=o.parts, i, ps=[]; if(typeof K!=='number' || K<1 || K>60 || K!==Math.floor(K) || (o.g!=='a' && o.g!=='b') || (o.z!==1 && o.z!==2)) return Promise.resolve(null);
+    for(i=0;i<K;i++) ps.push(careerCloudPart(o.g, i).get().then(function(s){ var d=s && s.exists ? s.data() : null; return d && typeof d.d==='string' ? d.d : null; }));
+    return Promise.all(ps).then(function(a){
+      if(a.some(function(x){ return x===null; })) return null;
+      var z=a.join(''); if(z.length!==o.len) return null;
+      var tp=o.z===2 ? careerInflate(z) : Promise.resolve(careerUnzip(z));
+      return tp.then(function(t){ if(!t || t.length!==o.n) return null; try{ return JSON.parse(t); }catch(e){ return null; } }); },
+      function(){ CAREER_CLOUD.hold=true; CAREER_CLOUD.err=true; return null; }); }
+  return Promise.resolve(careerCloudRead(o)); }
 function careerCloudSave(){   // une ecriture a la fois ; une sauvegarde pendant l'envoi repart juste apres
   if(!CAREER || !careerCloudPossible() || CAREER_CLOUD.hold) return;   // v707 : hold = la copie de l'ancienne carriere du compte a echoue : on n'ecrase rien
   if(!CAREER_CLOUD.db){ careerCloudInit().then(function(ok){ if(ok) careerCloudSave(); }); return; }
   if(!CAREER_CLOUD.checked){ if(!CAREER_CLOUD.syncing){ CAREER_CLOUD.syncing=true; careerCloudSync().then(function(){ CAREER_CLOUD.syncing=false; careerCloudSave(); }, function(){ CAREER_CLOUD.syncing=false; }); } return; }   // v707 : jamais d'ecriture avant d'avoir lu (et copie) l'ancienne carriere du compte
   if(CAREER_CLOUD.saving){ CAREER_CLOUD.again=true; return; }
   CAREER_CLOUD.saving=true;
-  careerCloudDoc().set(careerCloudData()).then(function(){}, function(){}).then(function(){
-    CAREER_CLOUD.saving=false; if(CAREER_CLOUD.again){ CAREER_CLOUD.again=false; careerCloudSave(); } });
+  var fin=function(ok){ CAREER_CLOUD.err=!ok;   // v770 : une ecriture reussie remet err a false ; un echec (ou rien de sur a envoyer) l'affiche
+    CAREER_CLOUD.saving=false; if(CAREER_CLOUD.again){ CAREER_CLOUD.again=false; careerCloudSave(); } };
+  try{ careerCloudWrite().then(function(ok){ fin(!!ok); }, function(){ fin(false); }); }catch(e){ fin(false); }
 }
+function careerCloudLine(){ return CAREER_CLOUD.db && CAREER_CLOUD.err ? '⚠ The last save to your Claude account did not work. Your career is safe in this browser.'
+  : (CAREER_CLOUD.db ? '☁ Also saved to your Claude account: it follows you on your phone and computer.' : 'Saved in this browser only: export a file to keep a copy.'); }   // v770
 function careerCloudLoad(){ return careerCloudInit().then(function(ok){ if(!ok) return null;
   return careerCloudDoc().get().then(function(snap){ var b=snap.exists ? snap.data() : null;
     if(b && b.career && careerIsOld(b.career)) return careerCloudKeepOld(b);   // v707 : l'ancienne carriere du compte : la copie d'abord
-    var co=(b && b.career) ? careerCloudRead(b.career) : null;   // v707 : un gros document est compresse
-    if(co && careerIsV13(co)) return careerCloudKeep13(b).then(function(ok){ return careerCheck(careerUnpack(JSON.parse(JSON.stringify(co))), !ok); });   // v718 : la copie d'abord ; echec : la carriere reste v13 (et rien n'ecrase le compte)
-    return co ? careerCheck(careerUnpack(JSON.parse(JSON.stringify(co)))) : null; }, function(){ return null; }); }); }
+    return (b && b.career ? careerCloudReadAsync(b.career) : Promise.resolve(null)).then(function(co){   // v707 : un gros document est compresse ; v770 : en morceaux
+      if(co && careerIsV13(co)) return careerCloudKeep13(b).then(function(ok){ return careerCheck(careerUnpack(JSON.parse(JSON.stringify(co))), !ok); });   // v718 : la copie d'abord ; echec : la carriere reste v13 (et rien n'ecrase le compte)
+      return co ? careerCheck(careerUnpack(JSON.parse(JSON.stringify(co)))) : null; }); }, function(){ return null; }); }); }
 function careerCloudKeep13(b){   // v718 : copie brute du document dans career-old-v717 (jamais par-dessus une copie deja la) ; true si la copie est la
   var cp=CAREER_CLOUD.db.doc('data/users/'+CAREER_CLOUD.uid+'/career-old-v717');
   return cp.get().then(function(s){ if(s && s.exists) return true; return cp.set(b).then(function(){ return true; }); })
