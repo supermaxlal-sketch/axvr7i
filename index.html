@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v775</title>
+<title>Deck 3D v776</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1627,7 +1627,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v775';
+var GAME_VERSION='v776';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -12142,8 +12142,12 @@ function hj3dSnapshot(slides){
     stk:(S.brkBits||[]).map(function(b){ return {id:b.id, c:b.c, r:b.r}; }),   /* v736 : les bouts de baton casse sur la glace (jusqu'au sifflet : l'arbitre les ramasse) */
     gsw:(S.gkSw3d||null), block:(routeBlock()||undefined), cells:cells, fan:hj3dFan(), ghosts:ghosts, routes:routeLines(), tip:tip ? [tip.c, tip.r] : null, slides:hj3dSlides(slides), bench:hj3dBench(), box:hj3dBox(), injw:hj3dInjw(), ends:!!S.ends, room:hj3dRoom(), arena:hj3dArena(), emblems:hj3dEmblems(), board:{a:TEAM_ABBR.A, b:TEAM_ABBR.B, sa:S.score.A, sb:S.score.B, per:(S.so ? 'SO' : (S.overtime ? 'OT' : 'P'+S.period)), clock:fmtClock(S.clock)},   /* v544 : le tableau indicateur */ abbr:{A:TEAM_ABBR.A, B:TEAM_ABBR.B} };   // v505 : les bancs ; v507 : la chambre
 }
+// v776 : la vue PASSERELLE (GM only, 📺 Watch : le match se regarde de haut, de cote, comme a la tele) -- message 'tv' {on} vers la 3D, un seul par changement.
+function hj3dTvWant(){ return !!(typeof CAREER_MATCH!=='undefined' && CAREER_MATCH && typeof CAREER!=='undefined' && CAREER && careerGmOn(CAREER)); }
+function hj3dTvSync(){ if(!hj3dActive()) return; var on=hj3dTvWant(); if(on===!!HJ3D.tv) return; HJ3D.tv=on; hj3dSend('tv', {on:on}); }
 function hj3dPush(slides){   // envoie l'instantane a Godot s'il a change (rien en vue 2D, rien sans Godot)
   if(!hj3dActive()) return;
+  hj3dTvSync();   // v776 : la vue passerelle part avant la photo
   var js; try{ js=JSON.stringify(hj3dSnapshot(slides)); }catch(e){ if(window.console) console.error('hj3d snapshot', e); return; }
   if(js===HJ3D.last) return; HJ3D.last=js;
   if(PERF){ PERF.snapN++; PERF.snapBytes+=js.length; if(js.length>PERF.snapMax) PERF.snapMax=js.length; }   // v663
@@ -12210,7 +12214,7 @@ function replayFeed(team){
 }
 function goalReplay(team, who, done){
   var _done0=done; done=function(){ gkStartRun(); _done0(); };   // v697 : la reprise finie, le changement de gardien commence (les gestes se voient)
-  if(!hj3dActive() || S.tut){ done(); return; }
+  if(!hj3dActive() || S.tut || hj3dTvWant()){ done(); return; }   // v776 : la vue passerelle ne change jamais de camera : pas de reprise
   var r=null; try{ r=replayFeed(team); }catch(e){ r=null; }
   var bar=document.getElementById('replayBar');
   if(!r || !bar){ done(); return; }
@@ -12266,7 +12270,7 @@ function hj3dDrag(phase, c, r){   // meme logique que wireRouteDrag (glisser au 
   return false;
 }
 var hj3d={
-  attach:function(cb){ HJ3D.cb=cb; HJ3D.last=''; if(document.body) document.body.classList.remove('g3dboot'); if(HJ3D.title) document.title=HJ3D.title; hj3dApplyView();
+  attach:function(cb){ HJ3D.cb=cb; HJ3D.last=''; HJ3D.tv=false; if(document.body) document.body.classList.remove('g3dboot'); if(HJ3D.title) document.title=HJ3D.title; hj3dApplyView();
     setTimeout(function(){ HJ3D.last=''; hj3dPush(); }, 0); return true; },   // le 1er instantane part apres le retour a Godot
   tap:function(fc, fr, px){   // un toucher sur la glace 3D = un toucher sur la case 2D (aimant compris)
     if(PERF_TEST) return false;   // v663 : pendant l'essai de performance, la glace ne repond pas
@@ -12642,7 +12646,7 @@ function paintTeamNames(){
 }
 function careerApplyLook(){ var my=CAREER.teams[CAREER_MATCH.my], op=CAREER.teams[CAREER_MATCH.opp];
   TEAM_NAME.A=my.nick; TEAM_NAME.B=op.nick; TEAM_ABBR.A=my.key; TEAM_ABBR.B=op.key; paintTeamNames(); applyTeamLooks(); }
-function careerClearLook(){ CAREER_MATCH=null; TEAM_NAME.A=TEAM_NAME_DEF.A; TEAM_NAME.B=TEAM_NAME_DEF.B; TEAM_ABBR.A='HAR'; TEAM_ABBR.B='CAR'; paintTeamNames(); applyTeamLooks(); }
+function careerClearLook(){ CAREER_MATCH=null; hj3dTvSync();TEAM_NAME.A=TEAM_NAME_DEF.A; TEAM_NAME.B=TEAM_NAME_DEF.B; TEAM_ABBR.A='HAR'; TEAM_ABBR.B='CAR'; paintTeamNames(); applyTeamLooks(); }
 // ===== v743 : PLAY AVEC LES EQUIPES DE LA LIGUE (ses choix : une ligue neuve a graine fixe, ton equipe puis l'adversaire, la liste de
 // New career + onglets D1-D4, alignement periode par periode comme avant). Rien ne touche la carriere : CAREER et CAREER_MATCH ne bougent pas ;
 // PLAY_LG = {A:cle, B:cle, lg:la ligue} pendant le match (null sinon) ; PLAY_NEXT = ce que le prochain newGame prend.
@@ -19056,7 +19060,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5069520,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5076864,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
