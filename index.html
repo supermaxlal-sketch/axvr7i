@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v776</title>
+<title>Deck 3D v777</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -460,6 +460,7 @@ html.vdesk .offcell{right:calc((100% - 100vw) / 2);}   /* v737 relu : sur l'ordi
 .rxrow{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#8fa0b5;padding:6px 12px 0;background:#0d1117;}
 .relbar{display:block;margin-top:4px;} .relb{height:10px;border-radius:5px;background:#26303d;overflow:hidden;} .relb i{display:block;height:100%;} .relb i.rel-g{background:#2f9e57;} .relb i.rel-y{background:#c9a43a;} .relb i.rel-r{background:#b5473b;} .relt{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#8fa0b5;} .relt b{font-weight:700;}
 .cellpanel>.relbar{padding:4px 14px 0;}
+.offbar .ctlbl{grid-column:1/-1;font-family:'PxDisplay',monospace;font-size:12px;letter-spacing:.06em;color:#b9cde3;text-transform:uppercase;} .offbar .mbtn.tone{grid-column:span 1;color:#fff;} .ctreq{margin-top:5px;font-size:12px;font-weight:700;color:#ffd23e;} .ctsay{font-size:15px;color:#f2f7fd;} .offsay .relbar{margin-top:6px;}   /* v777 : ton coach au bureau */
 .agbtns{display:flex;flex-direction:column;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#0d1117;border-top:2px solid #26303d;} .agbtns .mbtn{margin:0;min-height:48px;font-size:16px;} .agbtns .mbtn.play{background:#2e7d4f;border:2px solid #4fc27d;}
 .agbox{border:2px solid #3a4658;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;font-weight:700;} .agsal{display:flex;align-items:center;gap:10px;} .agsal span{flex:1;} .agsal b{font-size:22px;min-width:84px;text-align:center;} .agbox small{color:#8fa0b5;} .agyrs{display:flex;gap:8px;} .agyrs .mbtn{flex:1;margin:0;min-height:44px;} .agyrs .mbtn.on{background:#2a6df0;color:#fff;} .agpm{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;} .agpm input{width:26px;height:26px;}
 #careerOverlay.office{background:transparent;}
@@ -1627,7 +1628,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v776';
+var GAME_VERSION='v777';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -6596,7 +6597,8 @@ var AI_STYLES={press:{n:'PRESS', txt:'2-1-2, presses you high'}, trap:{n:'TRAP',
   balanced:{n:'BALANCED', txt:'1-2-2, backs up when caught'}, safe:{n:'SAFE', txt:'backs up early, protects the net'}};
 var AI_STYLE_KEYS=['press', 'trap', 'balanced', 'safe'], AI_STYLE_OF_COACH={motivator:'press', tactician:'trap', mentor:'balanced', sergeant:'safe'};
 function aiStyle(team){
-  var co=coachOf(team); if(co && AI_STYLE_OF_COACH[co.prof]) return AI_STYLE_OF_COACH[co.prof];
+  var co=coachOf(team); if(co && co.req && co.req.style && co.req.style.nx && co.req.style.nx.ok && AI_STYLES[co.req.style.v]) return co.req.style.v;   // v777 : le style demande a ton coach (GM only), s'il tient parole ce match
+  if(co && AI_STYLE_OF_COACH[co.prof]) return AI_STYLE_OF_COACH[co.prof];
   var s=String(TEAM_ABBR[team]||'')+'|'+String(TEAM_NAME[team]||''), h=7; for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0;
   return AI_STYLE_KEYS[h%AI_STYLE_KEYS.length];
 }
@@ -12919,6 +12921,7 @@ function jobEnsure(c){   // une carriere lue (careerCheck) : un etat abime ne la
     else if(o.st==='fired'){ if(!c.teams[o.from]) o.from=c.my; if(typeof o.dv!=='number') o.dv=4; if(!o.ty) o.ty=ogType(c); } }
   if(c.cpool!=null) c.cpool=Array.isArray(c.cpool) ? c.cpool.filter(function(e){ return e && typeof e.n==='string' && e.n.length>3; }) : []; if(c.me.pl!=null && !Array.isArray(c.me.pl)) c.me.pl=[];   // v773 : rien n'est ajoute a une carriere qui ne les a pas (le code lit c.cpool||[] et c.me.pl||[])   // v773 : le bassin des candidats, les joueurs que tu as diriges (une v772 les recoit vides)
   if(c.ovq!==undefined){ if(Array.isArray(c.ovq)) c.ovq=c.ovq.filter(ovOk); else delete c.ovq; }   // v774 : la file des visites du proprio : seulement des elements lisibles (une v773 n'en a pas : rien n'est ajoute)
+  ctEnsure(c);   // v777 : les consignes du coach et la liste de tes discussions : seulement des elements lisibles (une v776 n'en a pas : rien n'est ajoute)
   Object.keys(c.teams).forEach(function(k){ if(c.teams[k].tj==null) c.teams[k].tj=JOB_X.tj0; }); }
 function jobNews(c, t){ trNewsPush(c, t); var L=(c.jn=c.jn||[]); L.unshift({t:t, d:c.date, s:c.season}); if(L.length>JOB_X.news) L.length=JOB_X.news; }
 function jobAiAdd(T, d){ T.tj=Math.max(0, Math.min(100, Math.round(((T.tj==null ? JOB_X.tj0 : T.tj)+d)*1000)/1000)); }
@@ -13364,7 +13367,8 @@ function careerGmOn(c){ c=c||CAREER; return !!c && c.role==='gm' && !c.job; }   
 function careerGmPrep(c, vs){   // le coach range les lignes avant le match (ou avant un match simule) : tout est refait de zero (les noms des lignes aussi), le gardien partant comme l'ordi
   if(!careerGmOn(c)) return; var T=c.teams[c.my]; delete T.lines; delete T.sp; careerLinesBuild(T); careerLinesFix(T); careerLinesSync(T);
   T.gStart=(T.goalie2 && !T.goalie2.inj && (careerEn(T.goalie)<CAREER_EN.aiG2 || T.goalie.inj)) ? 2 : 1;
-  if(vs && T.goalie2){ var gs=careerGoalieOf(T); if(lnVsOut(gs, vs)){ var og=(gs===T.goalie) ? T.goalie2 : T.goalie; if(!lnVsOut(og, vs)) T.gStart=(og===T.goalie2) ? 2 : 1; } } }
+  if(vs && T.goalie2){ var gs=careerGoalieOf(T); if(lnVsOut(gs, vs)){ var og=(gs===T.goalie) ? T.goalie2 : T.goalie; if(!lnVsOut(og, vs)) T.gStart=(og===T.goalie2) ? 2 : 1; } }
+  ctApply(c, T); }   // v777 : sa parole (consignes de la discussion) : tiree une fois par jour de match
 function careerGmLock(){ if(!careerGmOn()) return false; CAREER_LSEL=null; CAREER_LNAME=null; CAREER_MSG=''; CAREER_LMSG=''; careerRender(); return true; }   // un toucher qui changerait les lignes : rien ; la bulle du coach dit « Your coach decides. »
 function careerLinesSync(T){ T.skaters.forEach(function(p){ p.rest=!p.inj && !careerLuDressed(T, p.uid); }); if(T.lines) lnSpFix(T); }   // v749 : un joueur qui n'est plus habille quitte aussi les lignes speciales
 function careerLinesOut(T, uid){ for(var i=0;i<4;i++){ var k=T.lines.s[i].indexOf(uid); if(k>=0) T.lines.s[i][k]=null; } if(T.lines.x===uid) T.lines.x=null;
@@ -13791,6 +13795,7 @@ function careerDayEnd(c){   // v489 : apres la journee : la blessure avance ; to
 function careerFinishMatch(){   // le resultat compte, le reste du jour est simule, on sauvegarde, retour a la carriere
   if(!CAREER || !CAREER_MATCH) return;
   matchSaveClear();   // v499 : le resultat compte -> plus rien a reprendre
+  ctGameDone(CAREER);   // v777 : ✓ done / ✗ not done, l'essai de 10 matchs (avant que le jour passe)
   var g=careerMyGame(CAREER), a=S.score.A, b=S.score.B, ot=!!S._endOT;
   CAREER.last={opp:CAREER_MATCH.opp, gf:a, ga:b, ot:ot, so:!!S._endSO, po:!!CAREER_MATCH.po, cup:!!CAREER_MATCH.cup};   // v536 : so = en fusillade ; v710 : cup = un match de coupe
   CAREER.report=careerProgress();   // v484 : l'experience de tes joueurs, le bilan
@@ -16302,7 +16307,7 @@ function offEnter(){ if(OFF.on) return; OV.entry=false; OFF_SIMSEL=null; OFF_CAL
   CAREER_STATDIV=CAREER_DIVTAB; CAREER_STATK='pts'; CAREER_STATPO=false;   // v610 : le portable aussi (comme careerGo('stats'))
   logoAtlas();   // v707 : l'atlas des logos se charge des l'entree au bureau
   document.body.classList.add('office'); document.getElementById('careerOverlay').classList.add('office'); hj3dFit(); }
-function offLeave(){ if(!OFF.on) return; if(CELL.on) cellDone(); if(OV.on){ clearTimeout(OV.timer); OV.on=false; OV.it=null; OV.ph=''; var _sy=document.getElementById('offSay'); if(_sy) _sy.style.visibility=''; }   /* v774 : le proprio (le bureau se ferme) */ OFF.on=false; OFF_PASTE=false; OFF_WAITQ=false; OFF_MEET=null; OFF.at=''; OFF.want=''; OFF.then=null; OFF.seen=false; OFF.quad=null; clearTimeout(OFF.timer);
+function offLeave(){ if(!OFF.on) return; if(CELL.on) cellDone(); if(OV.on){ clearTimeout(OV.timer); OV.on=false; OV.it=null; OV.ph=''; var _sy=document.getElementById('offSay'); if(_sy) _sy.style.visibility=''; }   /* v774 : le proprio (le bureau se ferme) */ if(CT.on){ clearTimeout(CT.tm); CT.on=false; CT.ph=''; var _sy2=document.getElementById('offSay'); if(_sy2) _sy2.style.visibility=''; }   /* v777 : ton coach aussi */ OFF.on=false; OFF_PASTE=false; OFF_WAITQ=false; OFF_MEET=null; OFF.at=''; OFF.want=''; OFF.then=null; OFF.seen=false; OFF.quad=null; clearTimeout(OFF.timer);
   document.body.classList.remove('office'); document.getElementById('careerOverlay').classList.remove('office', 'card'); hj3dFit();
   if(hj3dActive()) hj3dSend('cue', 'rise'); }
 function offGo(obj, then, extra, wait){   // la camera glisse vers l'objet ; a l'arrivee : then() ; extra : la suite du repere (la carte : l'aimant d'ou elle sort) ; wait : le secours (v618 : il ressort par la porte)
@@ -16323,6 +16328,7 @@ function offMsg(o){   // la 3D : arrivee a un objet (ses 4 coins a l'ecran), gli
   else if(late && OFF_ON_OBJ[CAREER_VIEW]===o.obj) careerRender();   // arrivee tardive (apres le secours de 1,5 s) : on passe a l'objet
   return true; }
 function offRender(v, c){   // careerRender en mode bureau ; false = l'ecran d'aujourd'hui, par-dessus le bureau (mode card)
+  if(v==='hub' && CT.on && CT.d3){ ctPaint(); return true; }   // v777 : ton coach est la : sa bulle et ses boutons
   if(v==='hub' && OV.on){ ovPaint(); return true; }   // v774 : le proprio est la : sa bulle et ses boutons, rien d'autre (ni le bureau, ni la camera)
   var co=document.getElementById('careerOverlay'), oc=document.getElementById('offCell'); if(oc) oc.innerHTML=(v==='hub' && c) ? cellBtnHtml(c, true) : '';   // v737 : le cellulaire, au bord de l'ecran de la porte
   var oo=document.getElementById('offOwn'); if(oo) oo.innerHTML=(v==='hub' && c) ? ogChipHtml(c, 'ownChipOff') : '';   // v769 : l'icone du proprio, sous l'en-tete du coach
@@ -16410,7 +16416,7 @@ function careerSimRun(c, go, withReport){   // v775 : withReport (GM only, ⏩ S
     if(mine){ careerLinesEnsure(T); careerLinesFix(T); careerLinesSync(T); }
     var sn=null, _mg=mine ? careerMyGame(c) : null; if(_mg && careerGmOn(c)){ careerGmPrep(c, _mg.home===c.my ? _mg.away : _mg.home); if(withReport) sn=careerInjSnap(c, [c.my, _mg.home===c.my ? _mg.away : _mg.home]); }   // v775 : GM only : le coach range les lignes avant le match simule
     CAREER_SIMREP=null; CAREER_SIMGOALS=null;
-    var n0=c.results.length, wasCup=(cupToday(c)>=0 || champToday(c)>=0); careerStep(c, null);   // v711 : le tournoi d'avril aussi
+    var n0=c.results.length, wasCup=(cupToday(c)>=0 || champToday(c)>=0); if(mine) ctGameDone(c); careerStep(c, null);   // v777 : ✓ done / ✗ not done, l'essai de 10 matchs   // v711 : le tournoi d'avril aussi
     if(!mine || wasCup) continue;   // v710 : un match de coupe simule ne compte pas dans « n matchs » ni dans le bilan de la simulation
     done++; r=c.results.slice(n0).filter(function(x){ return x.mine; })[0]; if(!r) continue;
     if(withReport && sn && CAREER_SIMREP) rep=careerSimReport(c, r, sn);   // v775
@@ -16850,7 +16856,7 @@ function offLinesLineup(c){   // ▶ Next game : les lignes sur le tableau (v625
     return; }
   var su=CAREER_LSEL!=null ? careerLuGet(T, CAREER_LSEL) : null, sp=su!=null ? careerPlayerByUid(T, su) : null;
   var say=CAREER_MSG || CAREER_LMSG || (careerGmOn(c) ? 'Your coach decides.' : LN_TAB ? lnSpSay(T) : CAREER_LSEL!=null ? (sp ? '<b>'+careerEsc(sp.name)+'</b>: tap a spot.' : 'Tap a player for this spot.') : 'Tap a magnet, then a spot. Tap a line name to rename it.');
-  sayEl.innerHTML='<div class="who">COACH</div>'+say;   // court : la bulle ne cache pas le titre du tableau
+  sayEl.innerHTML='<div class="who">COACH</div>'+say+(careerGmOn(c) ? ctReqHtml(c) : '');   // court : la bulle ne cache pas le titre du tableau ; v777 : GM only : tes consignes (✓ done / ✗ not done)
   if(!careerMyGame(c)){ bar.innerHTML='<button class="mbtn play half w2" id="offNextDay" onclick="careerNextDay()">⏭ Next day</button><button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'; return; }   // v708 : un jour sans match : ⏭ Next day, ‹ Back
   if(careerGmOn(c)){ bar.innerHTML='<button class="mbtn play half w1" id="offWatchSim" onclick="careerWatchSim()">📺 Watch</button><button class="mbtn sm sim" id="offSimGame" style="background:#c27a12" onclick="careerSimMine(1)">⏩ Sim game</button><button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'; return; }   // v775 : GM only : pas de ▶ Play ; l'ordi joue ton equipe, tu regardes ou tu simules
   bar.innerHTML='<button class="mbtn play half w1" id="offLineupPlay" onclick="careerLineupGo()">▶ Play</button><button class="mbtn sm sim watch" id="offWatchSim" onclick="careerWatchSim()">📺 Watch sim</button><button class="mbtn sm sim" id="offSimGame" style="background:#c27a12" onclick="careerSimMine(1)">⏩ Sim game</button><button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'; }   // v703 : Sim game = ce match simule, seulement le resultat ; v705 : Watch sim = l'IA joue mon equipe, je regarde en 3D
@@ -16921,6 +16927,7 @@ function offUnquad(q, x, y){   // le point (x, y) de la vue -> [u, v] sur la sur
 function offTap(ev){
   var co=document.getElementById('careerOverlay');
   if(CELL.on && CELL.three){ cellTapEv(ev); return; }   // v737 : le cellulaire est monte : le toucher est pour lui
+  if(CT.on && CT.d3 && ev.target===co){ ctTap(); return; }   // v777 : ton coach est la : skip pendant sa marche, sinon la bulle suivante
   if(OV.on && ev.target===co){ ovTap(); return; }   // v774 : le proprio est la : toucher l'ecran = skip (il marche) ou la bulle suivante
   if(OFF.on && ev.target===co && CAREER_VIEW==='meet' && OFF.at==='door'){ offVisit('skip'); return; }   // v618 : toucher l'ecran -- il saute la marche
   if(!OFF.on || ev.target!==co || co.classList.contains('card') || !OFF.quad || !OFF.seen || !CAREER) return;
@@ -17079,7 +17086,7 @@ function ovHold(c){ return !!(c && c.job && offActive() && ((OV.on && OV.it && O
 function ovWatch(c){ if(!c || c.job) return; var S=c.season||1, C=c.cup, H=c.champ;   // ta coupe gagnee (chaque jour, careerStep) : une seule fois chacune (.ov)
   if(C && C.s===S && C.w===c.my && !C.ov){ C.ov=1; ovPush(c, {k:'cg', y:'cup', ty:ogType(c), o:c.my, b:['Coach, what a win! The whole city is proud.', 'League Cup. I will remember this.']}); }
   if(H && H.s===S && H.w===c.my && !H.ov){ H.ov=1; ovPush(c, {k:'cg', y:'cup', ty:ogType(c), o:c.my, b:['Coach, what a win! The whole city is proud.', 'Champions Cup. I will remember this.']}); } }
-function ovTry(){ var c=CAREER; if(!c || OV.on || !OFF.on || OFF.at!=='hub' || CAREER_VIEW!=='hub' || CELL.on || OFF_MEET || OFF_WAITQ) return false;
+function ovTry(){ var c=CAREER; if(!c || OV.on || CT.on || !OFF.on || OFF.at!=='hub' || CAREER_VIEW!=='hub' || CELL.on || OFF_MEET || OFF_WAITQ) return false;
   var it=ovPick(c); if(!it) return false; ovStart(c, it); return true; }
 function ovStart(c, it){ c.ovq=ovList(c).filter(function(x){ return x!==it; });   // la visite commence : plus en file (un rechargement ne la refait pas)
   clearTimeout(OV.timer); OV.on=true; OV.it=it; OV.i=0; OV.ph='walk'; OV.entry=true; OV.mine=''; OV.his=''; careerSave();
@@ -17108,6 +17115,161 @@ function ovTone(t){ var c=CAREER; if(!c || !OV.on || OV.ph!=='tone' || REL_TONES
 function ovLeave(){ OV.ph='out'; ovPaint(); hj3dSend('owner', {s:'out'}); offGo('door', ovEnd, '', 9000); }   // il se leve et sort ; on revient a la porte quand il est parti
 function ovEnd(){ if(!OV.on) return; clearTimeout(OV.timer); OV.on=false; OV.it=null; OV.ph=''; var sy=document.getElementById('offSay'); if(sy) sy.style.visibility='';
   careerSave(); if(CAREER) careerGo('hub', true); }   // un « end » : careerGo ne garde plus le bureau -> CONTRACT / FIRED
+// ===== v777 : TU APPELLES TON COACH ET TU EN DISCUTES (GM only ; docs/PROJECT-NOTES.md « Decision — v777-v779 », apercus v777-apercu-1/2.jpg) =====
+// Bouton Coach (bureau 3D + hub 2D). 3D : le coach entre comme le proprio v774 (message owner {who:'coach'}, son look du banc, pas de ventre), s'assoit, bulles en haut, boutons en bas.
+// 2D : la meme discussion dans la carte (vue 'ctalk'). Sujets : Play a player / Young players / Win now / Style. Sa replique = les faits + son type (T.coach.prof + T.coach.pers) ;
+// toi : Insist / Listen / Try 10 games, puis Mean / Neutral / Nice (relTone 'co:'+club). 2 reponses au plus. Oui : T.coach.req[sujet] (play | age | style), sauvegardee.
+// Avant chaque match (careerGmPrep) il tient parole 60 % + Relation x 0,4 ; sinon il fait a sa tete. Toutes les valeurs sont dans CT_X (points de depart).
+var CT_X={keep:0.60, keepRel:0.004, ins:15, tryB:25, insRel:2, over:3, talks:2, days:7, tone:5, adjMax:10, young:24, win22:22, winMin:70, near:3, trial:10, page:6,
+  prof:{motivator:{play:4, young:4, win:0, style:2}, tactician:{play:-4, young:-2, win:2, style:-6}, sergeant:{play:-2, young:-6, win:6, style:-2}, mentor:{play:3, young:6, win:-4, style:2}},   // ± selon le sujet et le profil du coach
+  pers:{oldschool:{play:-4, young:-4, win:4, style:-4}, developer:{play:2, young:4, win:-2, style:0}, players:{play:4, young:2, win:-2, style:2}, tactician:{play:-2, young:0, win:0, style:-3}, hothead:{play:-2, young:-2, win:4, style:2}},   // ± selon son caractere
+  yes:{play:'OK, good idea. I will play him.', young:'Good idea. I like young players.', win:'Good idea. We go for the win.', style:'That is already my style. OK.'},
+  no:{play:{oldschool:'Players earn their ice time. I keep him {slot}.', developer:'He can still grow. For now I keep him {slot}.', players:'I keep him {slot}.', tactician:'He does not fit my system. I keep him {slot}.', hothead:'Do not tell me who plays! I keep him {slot}.'},
+    young:{oldschool:'Kids must earn it. Vets first.', developer:'Young players need time to learn. Not too fast.', players:'The vets are my guys. I will not bench them.', tactician:'Age does not matter. The system does.', hothead:'Kids make mistakes. I hate mistakes!'},
+    win:{oldschool:'I do not bench anyone for a shortcut.', developer:'The kids must play. That is how we grow.', players:'My young players need minutes too.', tactician:'My lines are set by the numbers.', hothead:'I already play to win every night!'},
+    style:{oldschool:'We have always played my way.', developer:'I teach one style. Not four.', players:'The boys know this style. Changing is a risk.', tactician:'Style is my job. Not yours.', hothead:'My team, my style!'}},
+  second:{oldschool:'Still no. That is how we do it here.', developer:'Still no, but I am listening. Try again.', players:'I understand you. But my answer is the same.', tactician:'The numbers say no. Do you have something new?', hothead:'I said no! Do not push me.'}};
+var CT={on:false, d3:false, ph:'', q:[], after:'', sub:'', arg:null, ex:0, used:{}, bonus:0, kind:'', sure:false, his:'', idea:null, mine:'', pg:0, tm:0, chance:0};   // ph : walk · cue · topic · plist · slist · say · ans · idea · tone · out
+var CT_SUBS=['play', 'age', 'style'];
+function ctC(){ var c=CAREER; return (c && careerGmOn(c) && c.teams[c.my] && c.teams[c.my].coach) ? c : null; }
+function ctKey(c){ return 'co:'+c.my; }
+function ctCap(s){ s=String(s); return s.charAt(0).toUpperCase()+s.slice(1).toLowerCase(); }
+function ctCoachName(c){ return 'COACH '+String(c.teams[c.my].coach.name).toUpperCase(); }
+function ctAvgAge(T){ var s=0, n=0; T.skaters.forEach(function(p){ s+=(p.age||26); n++; }); return n ? s/n : 26; }
+function ctAgeFact(c){ var me=ctAvgAge(c.teams[c.my]), rk=1, n=0; Object.keys(c.teams).forEach(function(k){ n++; if(k!==c.my && ctAvgAge(c.teams[k])<me) rk++; });
+  return 'Our average age is '+Math.round(me)+'. That is '+(rk===1 ? 'the youngest' : 'the '+careerOrd(rk)+' youngest')+' team of '+n+'.'; }
+function ctDivFact(c){ var d=careerDivOf(c, c.my), st=careerStandings(c, d), rk=1; st.forEach(function(r, i){ if(r.key===c.my) rk=i+1; });
+  return 'We are '+careerOrd(rk)+' of '+st.length+' in '+DIV_NAME[d]+'. Our average age is '+Math.round(ctAvgAge(c.teams[c.my]))+'.'; }
+function ctDivRk(c){ var d=careerDivOf(c, c.my), st=careerStandings(c, d), rk=1; st.forEach(function(r, i){ if(r.key===c.my) rk=i+1; }); return rk; }
+function ctAgeRk(c){ var me=ctAvgAge(c.teams[c.my]), rk=1; Object.keys(c.teams).forEach(function(k){ if(k!==c.my && ctAvgAge(c.teams[k])<me) rk++; }); return rk; }
+function ctTop(T, p){ var L=T.lines; if(!L || !p) return false; var i0=L.s[0].indexOf(p.uid), i1=L.s[1].indexOf(p.uid);   // les 2 premiers trios (F) / la 1re paire (D)
+  return p.pos==='D' ? i0>=3 : ((i0>=0 && i0<3) || (i1>=0 && i1<3)); }
+function ctSlot(T, p){ var L=T.lines; if(L){ for(var i=0;i<3;i++){ var ix=L.s[i].indexOf(p.uid); if(ix>=0 && (p.pos==='D' ? ix>=3 : ix<3)) return 'on the '+careerOrd(i+1)+(p.pos==='D' ? ' pair' : ' line'); } if(L.x===p.uid) return 'as the spare'; } return 'in the stands'; }
+function ctPFacts(p){ var s=p.ss||{}; return {gp:s.gp||0, pts:(s.g||0)+(s.a||0), ovr:overall(p)}; }
+function ctPosRank(T, p){ var L=T.skaters.filter(function(q){ return q.pos===p.pos; }).sort(function(a, b){ return overall(b)-overall(a); }); return {rk:L.indexOf(p)+1, n:L.length}; }
+function ctRival(T, p){ return T.skaters.filter(function(q){ return q!==p && q.pos===p.pos && !q.inj && ctTop(T, q) && overall(q)>overall(p); }).sort(function(a, b){ return overall(b)-overall(a); })[0] || null; }
+function ctPlayers(c){ var T=c.teams[c.my]; return T.skaters.filter(function(p){ return !p.inj && !ctTop(T, p); }).sort(function(a, b){ return overall(b)-overall(a); }); }   // la liste a toucher : les sains qui ne sont pas en haut
+function ctStyleNow(c){ var co=c.teams[c.my].coach, r=co.req && co.req.style; return (r && AI_STYLES[r.v]) ? r.v : (AI_STYLE_OF_COACH[co.prof] || 'balanced'); }
+function ctReply(c, sub, arg){   // sa replique : les faits + son avis ; agree = il est d'accord tout de suite (il le dit)
+  var T=c.teams[c.my], co=T.coach, pers=CT_X.pers[co.pers] ? co.pers : 'players', fact='', yes=CT_X.yes.play, no='', agree=false, p, f, riv, rk, sur;
+  if(sub==='play'){ p=careerPlayerByUid(T, arg); if(!p) return {txt:'Who?', agree:false}; f=ctPFacts(p); riv=ctRival(T, p); rk=ctPosRank(T, p); sur=offSurname(p.name);
+    fact=sur+'? '+(f.gp ? 'He has '+f.pts+' point'+(f.pts===1 ? '' : 's')+' in '+f.gp+' game'+(f.gp===1 ? '' : 's')+'.' : 'He has not played this season.')+' He is '+(p.age||26)+', rated '+f.ovr+' ('+careerOrd(rk.rk)+' of '+rk.n+').'+(riv ? ' '+offSurname(riv.name)+' plays better.' : ' Nobody on the top lines is better.');
+    agree=ctTop(T, p) || !riv; yes=CT_X.yes.play; no=CT_X.no.play[pers].replace('{slot}', ctSlot(T, p)); }
+  else if(sub==='age'){ var yg=arg==='young'; fact=(yg ? 'Young players? '+ctAgeFact(c) : 'Win now? '+ctDivFact(c));
+    agree=yg ? (ctAgeRk(c)<=10 || pers==='developer') : (ctDivRk(c)<=3 || pers==='oldschool' || pers==='hothead'); yes=yg ? CT_X.yes.young : CT_X.yes.win; no=CT_X.no[yg ? 'young' : 'win'][pers]; }
+  else { var st=AI_STYLES[arg], cur=ctStyleNow(c); fact=ctCap(arg)+'? Right now we play '+ctCap(cur)+' ('+AI_STYLES[cur].txt+').'; agree=(arg===cur); yes=CT_X.yes.style; no=CT_X.no.style[pers]; void st; }
+  return {txt:fact+' '+(agree ? yes : no), agree:agree}; }
+function ctIdea(c){   // « Listen » : son idee (un autre joueur, l'autre choix, un autre style)
+  var T=c.teams[c.my], co=T.coach, sub=CT.sub, arg=CT.arg, ar=arg, t='';
+  if(sub==='play'){ var p=careerPlayerByUid(T, arg), q=T.skaters.filter(function(x){ return x!==p && !x.inj && (!p || x.pos===p.pos) && !ctTop(T, x); }).sort(function(a, b){ var fa=ctPFacts(a), fb=ctPFacts(b); return (fb.pts/Math.max(1, fb.gp))-(fa.pts/Math.max(1, fa.gp)) || overall(b)-overall(a); })[0];
+    if(q){ var f=ctPFacts(q); ar=q.uid; t='Here is my idea: play '+offSurname(q.name)+'. He has '+f.pts+' point'+(f.pts===1 ? '' : 's')+' in '+f.gp+' game'+(f.gp===1 ? '' : 's')+', rated '+f.ovr+'.'; }
+    else t='You know what? You are right. Play '+(p ? offSurname(p.name) : 'him')+'.'; }
+  else if(sub==='age'){ ar=arg==='young' ? 'win' : 'young'; t=ar==='win' ? 'Here is my idea: win now. I pick the best players for tonight.' : 'Here is my idea: young players. Players '+CT_X.young+' and under get minutes.'; }
+  else { var mine=AI_STYLE_OF_COACH[co.prof] || 'balanced'; ar=(mine!==arg) ? mine : (arg==='balanced' ? 'safe' : 'balanced'); t='Here is my idea: '+ctCap(ar)+' ('+AI_STYLES[ar].txt+').'; }
+  return {arg:ar, t:t}; }
+function ctTypeAdj(co, sub, arg){ var s=sub==='age' ? arg : sub, a=((CT_X.prof[co.prof]||{})[s]||0)+((CT_X.pers[co.pers]||{})[s]||0); return Math.max(-CT_X.adjMax, Math.min(CT_X.adjMax, a)); }
+function ctToneAdj(ty, tone){ var d=REL_X.d[ty], best=null, worst=null; REL_TONES.forEach(function(t){ if(best===null || d[t]>d[best]) best=t; if(worst===null || d[t]<d[worst]) worst=t; }); return tone===best ? CT_X.tone : (tone===worst ? -CT_X.tone : 0); }   // le ton « bon » pour son type cache +5, le « mauvais » -5
+function ctChance(c, sub, arg, bonus, tone){ var co=c.teams[c.my].coach, r=relGet(c, ctKey(c)); return Math.max(5, Math.min(95, 50+(r.v-50)/2+bonus+ctTypeAdj(co, sub, arg)+ctToneAdj(r.t, tone))); }
+function ctTalkStart(c){ var L=(c.ctl=Array.isArray(c.ctl) ? c.ctl : []), n=L.filter(function(d){ return c.date-d<CT_X.days; }).length;   // plus de 2 discussions en 7 jours : la 3e et les suivantes -3
+  if(n>=CT_X.talks){ var r=relGet(c, ctKey(c)); r.v=Math.max(0, r.v-CT_X.over); } L.push(c.date); while(L.length>10) L.shift(); careerSave(); }
+function ctSet(c, sub, arg, n){ var co=c.teams[c.my].coach, r; co.req=(co.req && typeof co.req==='object') ? co.req : {};
+  if(sub==='play'){ var p=careerPlayerByUid(c.teams[c.my], arg); r={uid:arg, nm:p ? offSurname(p.name) : '?'}; } else r={v:arg};
+  if(n) r.n=n; co.req[sub]=r; careerSave(); }
+function ctEnsure(c){ if(c.ctl!==undefined){ if(Array.isArray(c.ctl)) c.ctl=c.ctl.filter(function(d){ return typeof d==='number'; }); else delete c.ctl; }
+  Object.keys(c.teams).forEach(function(k){ var co=c.teams[k].coach; if(!co || co.req===undefined) return; if(!co.req || typeof co.req!=='object' || Array.isArray(co.req)){ delete co.req; return; }
+    Object.keys(co.req).forEach(function(s){ var r=co.req[s]; if(CT_SUBS.indexOf(s)<0 || !r || typeof r!=='object' || (s==='play' ? typeof r.uid!=='number' : typeof r.v!=='string')) delete co.req[s]; }); }); }
+// avant chaque match : le tirage (une fois par jour de match) puis la consigne appliquee aux lignes ; sinon il fait a sa tete
+function ctApply(c, T){ var co=T.coach; if(!co || !co.req) return; var key=c.season+'/'+c.date, rel=relGet(c, ctKey(c)).v, pl=co.req.play, ag=co.req.age;
+  CT_SUBS.forEach(function(s){ var r=co.req[s]; if(r && (!r.nx || r.nx.k!==key)) r.nx={k:key, ok:Math.random()<CT_X.keep+rel*CT_X.keepRel}; });   // tire une fois par jour (les lignes sont refaites a chaque affichage)
+  if(ag && ag.nx.ok) ctReorder(T, ag.v);
+  if(pl && pl.nx.ok) ctPlayIn(T, pl.uid);
+  careerLinesFix(T); careerLinesSync(T); }
+function ctReorder(T, mode){ var L=T.lines; if(!L) return;   // Young players : <= 24 ans devant a note proche (+-3) ; Win now : les meilleurs d'abord, les <= 22 ans sous 70 aux gradins si possible
+  var taken={}, spare=null;
+  ['F', 'D'].forEach(function(pos){ var slots=[], i, r; for(i=0;i<3;i++) for(r=(pos==='F' ? 0 : 3);r<(pos==='F' ? 3 : 5);r++) slots.push([i, r]);
+    var pool=T.skaters.filter(function(p){ return !p.inj && p.pos===pos; }).sort(careerDressKey);
+    if(mode==='young'){ for(var j=1;j<pool.length;j++){ var k=j; while(k>0 && (pool[k].age||99)<=CT_X.young && (pool[k-1].age||99)>CT_X.young && overall(pool[k-1])-overall(pool[k])<=CT_X.near){ var t=pool[k]; pool[k]=pool[k-1]; pool[k-1]=t; k--; } } }
+    else { var low=function(p){ return (p.age||99)<=CT_X.win22 && overall(p)<CT_X.winMin; }; pool=pool.filter(function(p){ return !low(p); }).concat(pool.filter(low)); }
+    slots.forEach(function(s, n){ var p=pool[n]; L.s[s[0]][s[1]]=p ? p.uid : null; if(p) taken[p.uid]=1; }); });
+  var rest=T.skaters.filter(function(p){ return !p.inj && !taken[p.uid]; }).sort(careerDressKey);
+  if(mode==='win'){ var ok=rest.filter(function(p){ return !((p.age||99)<=CT_X.win22 && overall(p)<CT_X.winMin); }); spare=ok[0] || rest[0] || null; } else spare=rest[0] || null;
+  L.x=spare ? spare.uid : null; }
+function ctPlayIn(T, uid){ var p=careerPlayerByUid(T, uid), L=T.lines; if(!p || p.inj || T.skaters.indexOf(p)<0 || !L || ctTop(T, p)) return;   // habille et dans les 2 premiers trios / la 1re paire de son poste (le plus simple)
+  var slots=[], i, r, vic=null, at=null; if(p.pos==='D'){ slots.push([0, 3], [0, 4]); } else for(i=0;i<2;i++) for(r=0;r<3;r++) slots.push([i, r]);
+  slots.forEach(function(s){ var q=careerPlayerByUid(T, L.s[s[0]][s[1]]); if(!vic) vic={s:s, q:q}; else if(vic.q && (!q || overall(q)<overall(vic.q))) vic={s:s, q:q}; });   // une place vide d'abord, sinon le moins bon
+  for(i=0;i<3;i++){ var ix=L.s[i].indexOf(p.uid); if(ix>=0) at=[i, ix]; }
+  if(!vic) return; L.s[vic.s[0]][vic.s[1]]=p.uid;
+  if(at) L.s[at[0]][at[1]]=vic.q ? vic.q.uid : null; else if(L.x===p.uid) L.x=vic.q ? vic.q.uid : null; }
+// apres le match (joue, Watch ou simule) : ✓ done / ✗ not done, et l'essai de 10 matchs
+function ctGameDone(c){ if(!c || !careerGmOn(c)) return; var co=c.teams[c.my].coach; if(!co || !co.req) return; var key=c.season+'/'+c.date;
+  CT_SUBS.forEach(function(s){ var r=co.req[s]; if(!r) return; r.ok=(r.nx && r.nx.k===key) ? !!r.nx.ok : false;
+    if(r.n){ r.n--; if(r.n<=0){ delete co.req[s]; trNewsPush(c, 'Coach '+co.name+': The 10 games are over.'); } } }); }
+function ctReqLines(c){ var co=c && careerGmOn(c) && c.teams[c.my] ? c.teams[c.my].coach : null, out=[]; if(!co || !co.req) return out;
+  CT_SUBS.forEach(function(s){ var r=co.req[s]; if(!r) return; var t=s==='play' ? 'Play '+r.nm : (s==='age' ? (r.v==='young' ? 'Young players' : 'Win now') : 'Style: '+ctCap(r.v));
+    out.push('Your request: '+t+(r.n ? ' ('+r.n+' games left)' : '')+(r.ok===true ? ' · ✓ done' : (r.ok===false ? ' · ✗ not done' : ''))); });
+  return out; }
+function ctReqHtml(c){ var L=ctReqLines(c); return L.length ? '<div class="ctreq">'+L.map(function(t){ return '<div>'+careerEsc(t)+'</div>'; }).join('')+'</div>' : ''; }
+// la discussion
+function ctOpen(){ var c=ctC(); if(!c || CT.on || OV.on || CELL.on || CAREER_VIEW!=='hub' || OFF_MEET || OFF_WAITQ) return;
+  var d3=offActive() && OFF.on; if(d3 && OFF.at!=='hub') return;
+  careerGmPrep(c, null); ctTalkStart(c); clearTimeout(CT.tm);
+  CT.on=true; CT.d3=d3; CT.q=[]; CT.after=''; CT.sub=''; CT.arg=null; CT.ex=0; CT.used={}; CT.bonus=0; CT.kind=''; CT.sure=false; CT.his=''; CT.idea=null; CT.mine=''; CT.pg=0; CT.chance=0;
+  if(d3){ CT.ph='walk'; hj3dSend('owner', {s:'in', who:'coach'}); offGo('door', null); CT.tm=setTimeout(ctSeat, OV_X.walk); ctPaint(); }
+  else{ CT.ph='topic'; careerGo('ctalk', true); } }
+function ctSeat(){ if(!CT.on || CT.ph!=='walk') return; clearTimeout(CT.tm); hj3dSend('owner', {s:'skip'});   // toucher l'ecran (ou son temps de marche) : il est assis ; la camera va a son visage
+  CT.ph='cue'; ctPaint(); offGo('owner', function(){ if(CT.on && CT.ph==='cue'){ CT.ph='topic'; ctPaint(); } }); }
+function ctTap(){ if(CT.ph==='walk') ctSeat(); else if(CT.ph==='say') ctNext(); }
+function ctRefresh(){ if(CT.d3) ctPaint(); else careerRender(); }
+function ctModel(c){ var T=c.teams[c.my], P=CT.ph, m={who:ctCoachName(c), txt:'', lbl:'', b:[]}, B=function(id, t, on, cls){ m.b.push({id:id, t:t, on:on, cls:cls||''}); };
+  if(P==='walk') m.txt='*Knock knock*';
+  else if(P==='topic'){ if(relNotNow(c, ctKey(c))){ m.txt='Not now.'; B('ctLeave', 'Leave', 'ctLeave()'); }
+    else { m.txt='You wanted to see me, GM?'; m.lbl='Talk about:'; B('ctSubPlay', 'Play a player', "ctSub('play')"); B('ctSubYoung', 'Young players', "ctSub('young')"); B('ctSubWin', 'Win now', "ctSub('win')"); B('ctSubStyle', 'Style', "ctSub('style')"); B('ctLeave', 'Leave', 'ctLeave()'); } }
+  else if(P==='plist'){ var L=ctPlayers(c), pg=Math.max(0, Math.min(CT.pg, Math.max(0, Math.ceil(L.length/CT_X.page)-1))); m.txt='Which player?';
+    L.slice(pg*CT_X.page, pg*CT_X.page+CT_X.page).forEach(function(p){ B('ctP'+p.uid, careerEsc(offSurname(p.name)), 'ctPlayer('+p.uid+')'); });
+    if(L.length>CT_X.page) B('ctMore', 'More ▸', 'ctMore()'); B('ctBack', '‹ Back', 'ctBack()'); }
+  else if(P==='slist'){ m.txt='Which style?'; AI_STYLE_KEYS.forEach(function(k){ B('ctSty'+ctCap(k), ctCap(k), "ctSty('"+k+"')"); }); B('ctBack', '‹ Back', 'ctBack()'); }
+  else if(P==='say'){ var q=CT.q[0]||{who:'his', t:''}; if(q.who==='me') m.who='GM'; m.txt=q.t; B('ctNext', '▸', 'ctNext()', 'play'); }
+  else if(P==='ans'){ m.txt=CT.his; m.lbl='Your answer:'; B('ctIns', '💪 Insist', "ctAnswer('ins')"); if(!CT.used.lis) B('ctLis', '👂 Listen', "ctAnswer('lis')"); B('ctTry', '🤝 Try '+CT_X.trial+' games', "ctAnswer('try')"); }
+  else if(P==='idea'){ m.txt=CT.idea.t; B('ctAccept', 'Accept', 'ctIdeaAns(1)', 'play'); B('ctNo', 'No', 'ctIdeaAns(0)'); }
+  else if(P==='tone'){ m.who='GM'; m.txt=CT.mine; m.lbl='Say it:'; REL_TONES.forEach(function(t){ B('ctTone'+REL_NAME[t], REL_NAME[t], "ctTone('"+t+"')", 'tone '+t); }); }
+  return m; }
+function ctBtnHtml(b){ return '<button class="mbtn'+(b.cls ? ' '+b.cls : '')+'" id="'+b.id+'"'+(b.cls.indexOf('tone')===0 ? ' data-tone="'+b.cls.slice(5)+'"' : '')+' onclick="'+b.on+'">'+b.t+'</button>'; }
+function ctPaint(){ var sy=document.getElementById('offSay'), bar=document.getElementById('offBar'), c=ctC(); if(!sy || !bar || !CT.on || !c) return; var m=ctModel(c);
+  sy.innerHTML=m.txt ? '<div class="who">'+careerEsc(m.who)+'</div>'+careerEsc(m.txt)+relBarHtml(c, ctKey(c)) : ''; sy.style.visibility=m.txt ? '' : 'hidden';
+  bar.innerHTML=(m.lbl ? '<div class="ctlbl">'+m.lbl+'</div>' : '')+m.b.map(ctBtnHtml).join('');
+  var oc=document.getElementById('offCell'); if(oc) oc.innerHTML=''; var oo=document.getElementById('offOwn'); if(oo) oo.innerHTML=''; }
+function ctHtml(c){ var m=ctModel(c), h='<div class="mtitle">💬 '+careerEsc(m.who)+'</div>'+(m.txt ? '<div class="msub ctsay">'+careerEsc(m.txt)+'</div>' : '')+relBarHtml(c, ctKey(c))+(m.lbl ? '<div class="msub">'+m.lbl+'</div>' : ''), tones=m.b.filter(function(b){ return b.cls.indexOf('tone')===0; });
+  m.b.filter(function(b){ return b.cls.indexOf('tone')!==0; }).forEach(function(b){ h+=ctBtnHtml(b); });
+  if(tones.length) h+='<div class="tonerow">'+tones.map(ctBtnHtml).join('')+'</div>';
+  return h; }
+function ctSub(s){ var c=ctC(); if(!c || !CT.on || CT.ph!=='topic') return; if(s==='play'){ CT.pg=0; CT.ph='plist'; } else if(s==='style') CT.ph='slist'; else if(s==='young' || s==='win') return ctAsk('age', s); ctRefresh(); }
+function ctBack(){ if(CT.on && (CT.ph==='plist' || CT.ph==='slist')){ CT.ph='topic'; ctRefresh(); } }
+function ctMore(){ var c=ctC(); if(!c || CT.ph!=='plist') return; var pages=Math.max(1, Math.ceil(ctPlayers(c).length/CT_X.page)); CT.pg=(CT.pg+1)%pages; ctRefresh(); }
+function ctPlayer(uid){ if(CT.on && CT.ph==='plist') ctAsk('play', uid); }
+function ctSty(k){ if(CT.on && CT.ph==='slist' && AI_STYLES[k]) ctAsk('style', k); }
+function ctAsk(sub, arg){ var c=ctC(); if(!c || !CT.on) return; CT.sub=sub; CT.arg=arg; CT.ex=0; CT.used={}; var r=ctReply(c, sub, arg); CT.his=r.txt;
+  if(r.agree){ ctSet(c, sub, arg, 0); CT.q=[{who:'his', t:r.txt}, {who:'his', t:'Yes'}]; CT.after='out'; CT.ph='say'; }   // d'accord tout de suite : sa replique, puis « Yes »
+  else CT.ph='ans';
+  ctRefresh(); }
+function ctNext(){ if(!CT.on || CT.ph!=='say') return; CT.q.shift(); if(!CT.q.length){ var a=CT.after; if(a==='out'){ ctLeave(); return; } CT.ph=a; } ctRefresh(); }
+function ctAnswer(k){ var c=ctC(); if(!c || !CT.on || CT.ph!=='ans') return; CT.kind=k; CT.sure=false;
+  if(k==='ins'){ CT.bonus=CT_X.ins; CT.mine='💪 Insist'; CT.ph='tone'; }
+  else if(k==='try'){ CT.bonus=CT_X.tryB; CT.mine='🤝 Try '+CT_X.trial+' games'; CT.ph='tone'; }
+  else { CT.used.lis=1; CT.bonus=0; CT.idea=ctIdea(c); CT.ph='idea'; }
+  ctRefresh(); }
+function ctIdeaAns(yes){ var c=ctC(); if(!c || !CT.on || CT.ph!=='idea') return; CT.bonus=0;
+  if(yes){ CT.arg=CT.idea.arg; CT.sure=true; CT.mine='👂 OK, your idea'; } else CT.mine='👂 No, thanks';   // Accept : sa consigne a lui devient la consigne, oui sur
+  CT.ph='tone'; ctRefresh(); }
+function ctTone(t){ var c=ctC(); if(!c || !CT.on || CT.ph!=='tone' || REL_TONES.indexOf(t)<0) return; var key=ctKey(c), r=relGet(c, key);
+  relTone(c, key, t); if(CT.kind==='ins') r.v=Math.max(0, r.v-CT_X.insRel);   // Insist : sa Relation -2 de plus, en plus du ton
+  CT.chance=ctChance(c, CT.sub, CT.arg, CT.bonus, t);
+  var ok=CT.sure || Math.random()*100<CT.chance;
+  if(ok){ var tr=CT.kind==='try'; ctSet(c, CT.sub, CT.arg, tr ? CT_X.trial : 0); CT.q=[{who:'his', t:tr ? 'OK, '+CT_X.trial+' games. Then we talk.' : 'Yes'}]; CT.after='out'; CT.ph='say'; }
+  else if(CT.ex<1){ CT.ex=1; var co=c.teams[c.my].coach; CT.his=CT_X.second[CT_X.pers[co.pers] ? co.pers : 'players']; CT.ph='ans'; }   // 2e replique de lui, ta 2e reponse
+  else { CT.q=[{who:'his', t:'No.'}]; CT.after='out'; CT.ph='say'; }
+  careerSave(); ctRefresh(); }
+function ctLeave(){ if(!CT.on) return; clearTimeout(CT.tm); if(CT.d3){ CT.ph='out'; ctPaint(); hj3dSend('owner', {s:'out'}); offGo('door', ctEnd, '', 9000); } else ctEnd(); }   // il se leve et sort ; on revient a la porte quand il est parti
+function ctEnd(){ if(!CT.on) return; clearTimeout(CT.tm); CT.on=false; CT.ph=''; var sy=document.getElementById('offSay'); if(sy) sy.style.visibility=''; careerSave(); if(CAREER) careerGo('hub', true); }
 // v618 (spec 2026-10-31, etape 5 ; la rencontre : spec du 26, partie 2 ; son choix : en complet) : LA MONTEE DE NIVEAU AU BUREAU.
 // ▶ Call : il cogne et entre par la porte (la 3D le fait marcher : message visit), « You wanted to see me, coach? » ; toucher l'ecran
 // saute la marche ; Come in : sa carte LEVEL UP sort du bureau (la camera par-dessus son epaule, la piece assombrie) ; toucher une stat :
@@ -17832,7 +17994,7 @@ function offHub(c){   // la vue de la porte : la bulle du coach, la barre de bou
       +(wq.length===1 ? wq[0]+' is' : (wq.length===2 ? wq.join(' and ') : wq.slice(0, 2).join(', ')+' and '+(wq.length-2)+' more')+' are')+' still waiting.';
     document.getElementById('offBar').innerHTML='<button class="mbtn play half" id="offSeeHim" onclick="offWaitSee()">'+(wq.length===1 ? 'See him' : 'See them')+'</button><button class="mbtn sm" id="offPlayAnyway" onclick="offWaitPlay()">Play anyway</button>';
     return; }
-  document.getElementById('offBar').innerHTML=play+OFF_BTNS.map(function(b, i){ return (b[1]==='coat' ? '<button class="mbtn sm" id="offPractice" onclick="pracOpen()">🏋️ Practice</button><button class="mbtn sm" id="offStrats" onclick="stratOpen()">📋 Strategies</button>' : '')+'<button class="mbtn sm" data-off="'+b[1]+'"'+(b[1]==='lines' && gold ? ' data-n="'+gold+'"' : '')+' onclick="offBtn('+i+')">'+b[0]+'</button>'; }).join(''); }
+  document.getElementById('offBar').innerHTML=play+OFF_BTNS.map(function(b, i){ return (b[1]==='coat' ? (careerGmOn(c) ? '<button class="mbtn sm" id="offCoach" onclick="ctOpen()">💬 Coach</button>' : '')+'<button class="mbtn sm" id="offPractice" onclick="pracOpen()">🏋️ Practice</button><button class="mbtn sm" id="offStrats" onclick="stratOpen()">📋 Strategies</button>' : '')+'<button class="mbtn sm" data-off="'+b[1]+'"'+(b[1]==='lines' && gold ? ' data-n="'+gold+'"' : '')+' onclick="offBtn('+i+')">'+b[0]+'</button>'; }).join(''); }
 function offNote(text){   // une phrase du coach devant l'objet, et ‹ Back
   document.getElementById('offSay').innerHTML='<div class="who">COACH</div>'+text;
   document.getElementById('offBar').innerHTML='<button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'; }
@@ -17849,7 +18011,7 @@ function offNextGame(){   // la porte : l'alignement du match d'abord (spec : la
 function offWaitSee(){ OFF_WAITQ=false; offOpen('roster', 'lines'); }
 function offWaitPlay(){ OFF_WAITQ=false; offGo('lines', careerPlayClick); }
 function showCareer(view){ if(view) CAREER_VIEW=view; if(!CAREER && CAREER_VIEW!=='role' && CAREER_VIEW!=='level' && CAREER_VIEW!=='pick' && CAREER_VIEW!=='save' && CAREER_VIEW!=='play') CAREER_VIEW='start'; _hide('mainMenu'); careerRender(); _show('careerOverlay'); }
-function careerGo(v, keepMsg){ if(v===null || v===undefined){ careerToMenu(); return; } if(v==='hub' && CAREER && CAREER.job && !ovHold(CAREER)){ if(ovList(CAREER).length) CAREER.ovq=[]; v=jobView(CAREER); }   /* v771 : renvoye / contrat / chomage / retraite : l'ecran de ton etat au lieu du bureau ; v774 : sauf si le proprio doit d'abord venir te le dire (ovHold) ; sinon plus de visite */ if(v==='hub' && CAREER && !CAREER.teams[CAREER.my].coach) v='coach';   /* v503 : ton coach d'abord */ if(v==='hub' && CAREER && CAREER.fq && CAREER.fm==null) v='money';   /* v734 : puis qui gere l'argent (une fois) */ if(!keepMsg) CAREER_MSG=''; if(v==='standings' && CAREER && !OFF.on) CAREER_DIVTAB=careerDivOf(CAREER, CAREER.my);   /* v609 : au bureau, le tableau garde ce qui y est ecrit */ if(v==='stats' && CAREER && !OFF.on){ CAREER_STATDIV=careerDivOf(CAREER, CAREER.my); CAREER_STATK='pts'; CAREER_STATPO=false; }   /* v579 ; v580 ; v610 : au bureau, le portable garde ce qui y est ecrit */ showCareer(v); }
+function careerGo(v, keepMsg){ if(v===null || v===undefined){ careerToMenu(); return; } if(v!=='ctalk' && CT.on && !CT.d3){ CT.on=false; CT.ph=''; }   /* v777 : la discussion 2D se ferme quand on change d'ecran */ if(v==='hub' && CAREER && CAREER.job && !ovHold(CAREER)){ if(ovList(CAREER).length) CAREER.ovq=[]; v=jobView(CAREER); }   /* v771 : renvoye / contrat / chomage / retraite : l'ecran de ton etat au lieu du bureau ; v774 : sauf si le proprio doit d'abord venir te le dire (ovHold) ; sinon plus de visite */ if(v==='hub' && CAREER && !CAREER.teams[CAREER.my].coach) v='coach';   /* v503 : ton coach d'abord */ if(v==='hub' && CAREER && CAREER.fq && CAREER.fm==null) v='money';   /* v734 : puis qui gere l'argent (une fois) */ if(!keepMsg) CAREER_MSG=''; if(v==='standings' && CAREER && !OFF.on) CAREER_DIVTAB=careerDivOf(CAREER, CAREER.my);   /* v609 : au bureau, le tableau garde ce qui y est ecrit */ if(v==='stats' && CAREER && !OFF.on){ CAREER_STATDIV=careerDivOf(CAREER, CAREER.my); CAREER_STATK='pts'; CAREER_STATPO=false; }   /* v579 ; v580 ; v610 : au bureau, le portable garde ce qui y est ecrit */ showCareer(v); }
 function careerToMenu(){ _hide('careerOverlay'); showMainMenu(); }
 function careerDivTab(d){ CAREER_DIVTAB=d; careerRender(); }
 function careerPick(key, sure){
@@ -17866,6 +18028,7 @@ function careerImportFile(inp){ var f=inp.files && inp.files[0]; if(!f) return; 
 function careerImportPaste(){ var t=document.getElementById('careerPaste'); careerImport(t ? t.value : ''); }
 function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee dans #pracPlayer (par-dessus PLAYER FOCUS), sans toucher au bureau
   var el=document.getElementById(inPrac ? 'pracPlayer' : 'careerCard'); if(!el) return; var v=inPrac ? 'player' : CAREER_VIEW, c=CAREER, h='';
+  if(!inPrac && v==='ctalk' && (!c || !CT.on || CT.d3 || !ctC())){ v='hub'; CAREER_VIEW='hub'; }   // v777 : la discussion 2D n'existe que pendant la discussion
   if(!inPrac && c && c.job && (v==='fired' || v==='contract' || v==='jobless' || v==='joboffer' || v==='retired')){ var jv=jobView(c); if(jv!==v){ v=jv; CAREER_VIEW=jv; } if(OFF.on) offLeave(); }   // v771 : ces ecrans sont en 2D ; le bureau 3D se ferme
   if(!inPrac && v==='hub' && c) cupAutoOpen(c);   // v710 : un tirage est du : son ecran s'ouvre une fois
   if(!inPrac && v==='hub' && c && ovList(c).length && !offActive()) c.ovq=[];   // v774 : sans 3D (2D, ou la 3D ne repond pas) : pas de visite, les textos suffisent
@@ -17907,6 +18070,8 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
       +'<div class="msub">&nbsp;</div><div class="msub">Money: who manages it for '+careerEsc(c.teams[c.my].nick)+'?</div>'
       +'<button class="mbtn play" data-money="ai" onclick="finChoose(\'ai\')">The computer manages it</button><button class="mbtn" data-money="me" onclick="finChoose(\'me\')">I manage it</button>'
       +'<div class="msub">You can change this at any time in Stats, Finances.</div>';
+  } else if(v==='ctalk'){
+    h+=ctHtml(c);   // v777 : tu parles a ton coach (GM only, sans 3D)
   } else if(v==='hub'){
     var T=c.teams[c.my], d=careerDivOf(c, c.my), st=careerStandings(c, d), me=st[0], rk=1;
     st.forEach(function(r, i){ if(r.key===c.my){ me=r; rk=i+1; } });
@@ -17924,7 +18089,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     else if(c.phase==='regular'){ var nx=careerMyNext(c);   // v708 : un jour sans match : la date, la prochaine ronde, ⏭ Next day
       h+='<div class="cnext">'+careerDateTxt(c, c.date)+' · '+(nx ? 'Next game: '+careerDateTxt(c, nx.date)+' '+(nx.home?'vs':'at')+' <b>'+careerEsc(c.teams[nx.opp].full)+'</b>'+(nx.cup ? (nx.cup.ch ? ' (Champions Cup)' : ' (League Cup)') : '') : (champLive(c) ? champNextTxt(c) : 'No more games this season'))+'</div><button class="mbtn play" id="careerNextDay" onclick="careerNextDay()">⏭ Next day</button>'; }
     else if(c.phase==='done') h+='<button class="mbtn play" onclick="careerGo(\'season\')">🏆 Season summary</button>';
-    h+='<div class="crow"><button class="mbtn sm" onclick="careerGo(\'standings\')">Standings</button><button class="mbtn sm" id="careerCup" onclick="cupOpenBracket()">🏆 Cup</button><button class="mbtn sm" onclick="careerGo(\'stats\')">Stats</button><button class="mbtn sm" onclick="careerGo(\'schedule\')">Schedule</button><button class="mbtn sm" onclick="careerGo(\'roster\')">Roster</button><button class="mbtn sm" id="careerPractice" onclick="pracOpen()">🏋️ Practice</button><button class="mbtn sm" id="careerFA" onclick="careerGo(\'fa\')">Free agents</button><button class="mbtn sm" onclick="careerGo(\'save\')">Save file</button></div>';
+    h+='<div class="crow"><button class="mbtn sm" onclick="careerGo(\'standings\')">Standings</button><button class="mbtn sm" id="careerCup" onclick="cupOpenBracket()">🏆 Cup</button><button class="mbtn sm" onclick="careerGo(\'stats\')">Stats</button><button class="mbtn sm" onclick="careerGo(\'schedule\')">Schedule</button><button class="mbtn sm" onclick="careerGo(\'roster\')">Roster</button><button class="mbtn sm" id="careerPractice" onclick="pracOpen()">🏋️ Practice</button><button class="mbtn sm" id="careerFA" onclick="careerGo(\'fa\')">Free agents</button><button class="mbtn sm" onclick="careerGo(\'save\')">Save file</button>'+(careerGmOn(c) ? '<button class="mbtn sm" id="careerCoachTalk" onclick="ctOpen()">💬 Coach</button>' : '')+'</div>';   // v777 : GM only : appeler ton coach
     h+=ogChipHtml(c, 'ownChip');   // v769 : l'icone du proprio (« Owner 60 » + son type) : sa conversation
     h+=cellBtnHtml(c, false);   // v737 : le cellulaire (sans le bureau 3D : le meme bouton, le panneau Messages)
     h+='<button class="mbtn" onclick="careerToMenu()">← Main menu</button>';
@@ -17971,7 +18136,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     var TL=c.teams[c.my], tgt=Math.min(DRESS_N, TL.skaters.filter(function(p){ return !p.inj; }).length), dn=TL.skaters.filter(function(p){ return !p.inj && !p.rest; });
     var nF=dn.filter(function(p){ return p.pos==='F'; }).length, nD=dn.filter(function(p){ return p.pos==='D'; }).length;
     var _gmL=careerGmOn(c);   // v775 : GM only : ton coach habille et range ; tu vois, tu regardes ou tu simules
-    h+='<div class="mtitle">'+careerSwatch(TL)+'Match lineup</div><div class="msub">'+(_gmL ? 'Your coach decides.' : 'Dress '+tgt+' players: 15 play (5 per period), the 16th is ready for an injury. The others rest in the stands.')+'</div>';
+    h+='<div class="mtitle">'+careerSwatch(TL)+'Match lineup</div><div class="msub">'+(_gmL ? 'Your coach decides.' : 'Dress '+tgt+' players: 15 play (5 per period), the 16th is ready for an injury. The others rest in the stands.')+'</div>'+(_gmL ? ctReqHtml(c) : '');   // v777 : GM only : tes consignes en haut
     if(CAREER_MSG) h+='<div class="cmsg">'+CAREER_MSG+'</div>';
     h+='<div class="crec">Dressed: '+dn.length+' / '+tgt+' · F '+nF+' · D '+nD+'</div>';
     if(nF<9 || nD<6) h+='<div class="msub">Fewer than 9 forwards or 6 defensemen: some players will play two periods.</div>';
@@ -19060,7 +19225,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5076864,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5078928,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
