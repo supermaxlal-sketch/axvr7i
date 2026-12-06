@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v785</title>
+<title>Deck 3D v786</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1635,7 +1635,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v785';
+var GAME_VERSION='v786';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -3223,7 +3223,7 @@ function passCatch(p,t){
   var _r=cc*souMul(p)*(brkNo(p) ? BRK_KICK.catchK : 1), _ce=chEff(p, t), _lb=careerBadgeLong(p, t)/100; if(_lb) _r=Math.min(1, _r+_lb);   /* v785 : Long pass (6 cases et plus) */ return _ce ? Math.max(0, Math.min(1, _r+_ce)) : _r; }   /* v744 : la chimie des deux (+-5 points de reception) */   /* v736 : la passe du patin, molle */   /* v716 : le souffle (dans le tirage aussi, v717) */   /* v683 : def a def -- jamais moins bien qu'avant (la passe courte reste a 100) */   // v628 : passe longue / passeur de dos -> passCatchProb ; sinon 100, ou 80 si le receveur est de dos
 function selfBankProb(p){ return Math.max(0.10, Math.min(0.90, 0.40 + 0.008*(n100(p&&p.passe)-60))); }   // passe a soi-meme par la bande
 function blockPassProb(def, passer){ if(!def||!passer) return 0;   // ordre « Block the pass »
-  return Math.max(0.05, Math.min(0.90, 0.55 + 0.006*(n100(def.defense)-n100(passer.passe)) + (hasPerk(def,'intercepteur')?0.20:0) - (hasPerk(passer,'passeur')?0.30:0) + 0.005*speechK(def.team, 'sys'))); }   // v504
+  return Math.max(0.05, Math.min(0.90, 0.55 + 0.006*(n100(def.defense)-n100(passer.passe)) + (hasPerk(def,'intercepteur')?0.20:0) - (hasPerk(passer,'passeur')?0.30:0) + 0.005*speechK(def.team, 'sys') + careerBadgeOf(def, 'sblock')/100)); }   // v504 ; v786 : Shot blocker (carriere seulement)
 function redirectCleanProb(def, fromC){ return Math.max(0.05, Math.min(0.95, (redirectFacesPass(def, fromC) ? 0.90 : 0.45) + 0.003*(n100(def&&def.maniement)-60))); }   // deviation : face a la passe 90 / de dos 45 + maniement
 function redirectCleanThr(def, fromC){ return redirectCleanProb(def, fromC)*6; }   // compat « seuil /6 »   // /6 : bien oriente = cadre a coup sur ; dos a la passe = ~1/3 (un peu mieux si bon deviateur)
 function classifyMove(p, fc, fr, c, r){
@@ -3317,13 +3317,14 @@ function checkProb(checker, carrier, opts){
   if(Math.sign(checker.c - carrier.c) === -dir(carrier.team)) p-=0.50;   // de dos (cote fuite) : dangereux, rare
   if(carrierBacking(carrier)) p += 0.30;   // v552 : il recule -- +30 % (et sa vitesse ne le protege plus : carSpeedGuard)
   if(opts.big) p += BIG_HIT_BONUS;   // v670 : la mise en echec percutante
+  p += careerBadgeOf(checker, 'hit')/100;   // v786 : Big hitter (carriere seulement ; +5 a +15 points sur ses mises en echec)
   p += MOM_BONUS*momK(checker.team) + MOR_BONUS*morK(checker) + stPts(checker, 'check') + stHand(carrier);   /* v559 */ // v554 : le momentum ; v555 : son moral
   return Math.max(0.05, Math.min(0.95, p))*souMul(checker);   // v716 : le souffle
 }
 function checkThr(checker, carrier, opts){ return checkProb(checker, carrier, opts)*6; }   // compat : ancien « seuil /6 » (affichage pctFromThr)
 function checkOdds(checker, carrier){ return checkThr(checker, carrier, {posted:true, big:bigHit(checker, carrier)}); }   // v420 : % affiche pour l'ordre Body check (poste)
 /* sblockOdds : proba qu'un defenseur avec l'ordre "block shot" bloque un tir de sa ligne (min .06+.07*def, +.25). */
-function sblockOdds(blocker){ if(!blocker) return 0; var base=Math.min(0.50, 0.06+(blocker.def||3)*0.07); return Math.min(0.72, base+0.25+0.005*speechK(blocker.team, 'sys')); }   // v504
+function sblockOdds(blocker){ if(!blocker) return 0; var base=Math.min(0.50, 0.06+(blocker.def||3)*0.07); return Math.min(0.95, Math.min(0.72, base+0.25+0.005*speechK(blocker.team, 'sys'))+careerBadgeOf(blocker, 'sblock')/100); }   // v504 ; v786 : Shot blocker (+5 a +15 points)
 /* blockPassThr : seuil /6 d'interception d'une passe du porteur par un defenseur en ordre "block pass". */
 function blockPassThr(def, passer){ return blockPassProb(def, passer)*6; }   // v421 : compat « seuil /6 » (blockPassProb)
 /* shotOdds : % de MARQUER estime AVANT le tir. Espérance realiste sur la lecture du gardien
@@ -5412,7 +5413,8 @@ function battlePrioTerm(A, B){
 function battleWinProb(A, B, L){
   var pr=0.50 + 0.004*(effPhys(A)-effPhys(B)) + 0.003*(n100(A.maniement)-n100(B.maniement))   /* v469 : gabarit */
        + battlePosBonus(A,L) - battlePosBonus(B,L) + battleSupport(A,L) - battleSupport(B,L)
-       + battlePrioTerm(A, B);
+       + battlePrioTerm(A, B)
+       + careerBadgeOf(A, 'battle')/100 - careerBadgeOf(B, 'battle')/100;   // v786 : Corner battle (carriere seulement)
   return Math.max(0.10, Math.min(0.90, pr));
 }
 // v667 (son match v663 contre les Lynx, P3 1:48 : « je recupere la rondelle en arriere de moi alors que je suis a pleine vitesse » ;
@@ -5552,6 +5554,8 @@ function puckBattle(pair, L, onDone){
       if(round<BATTLE_ROUNDS){ setTimeout(clash, 190); return; }
       // fin de bataille
       var champ = (wins.A>wins.B) ? A : B;
+      var _bn=0, _bm=0; for(var _bi=0;_bi<S.pieces.length;_bi++){ var _bq=S.pieces[_bi]; if(!_bq.onIce || _bq.type!=='sk' || _bq.id===champ.id || isDown(_bq) || Math.max(Math.abs(_bq.c-L.c), Math.abs(_bq.r-L.r))>1) continue; if(_bq.team===champ.team) _bm++; else _bn++; }   // v786 : Corner battle : les joueurs a 1 case de la rondelle (comme battleSupport), au sol exclus
+      var _cornerWin=(_bm===0 && _bn>=2) ? 'Corner battle! '+champ.name+' wins the puck alone against '+_bn+'.' : null;
       // v593 (son choix B ; ses matchs v592 : « le joueur recule ») : le perdant RESTE SUR PLACE -- plus le recul d'une case de la v471
       // v500 : S.animating reste vrai jusqu'a la ramasse -- le chrono attend, la periode ne finit pas entre le dernier choc
       // et la ramasse (avant : a 0:00, la periode changeait, puis la rondelle allait a un joueur hors de la glace)
@@ -5572,6 +5576,7 @@ function puckBattle(pair, L, onDone){
         done();   // v497 : la reserve tombe, le vainqueur la ramasse
         var ot=pickupLoose(champ, champ.c, champ.r);
         if(S.puckOwner!==champ.id && S.puckLoose){ S.puckOwner=champ.id; S.puckLoose=null; }
+        if(_cornerWin && S.puckOwner===champ.id) careerBadgeHit(champ, 'battle', _cornerWin);   // v786 : Corner battle : seul contre 2 ou plus, il a la rondelle
         sfx('catch'); render();
         if(ot){ triggerOffside(ot, champ.r); return; }
         onDone(champ);
@@ -6902,7 +6907,8 @@ function blockOrderCheck(p,t){
       if(Math.max(Math.abs(xx-d.c),Math.abs(yy-d.r))<=reach+0.15){ covered=true; break; } }
     if(!covered) continue;
     o.used=true; render();
-    var got=tutLuck(blockPassProb(d, p), p.team!==HUMAN_TEAM);   // v451   // v421 : sur 100
+    var _bpr=blockPassProb(d, p), got=tutLuck(_bpr, p.team!==HUMAN_TEAM);   // v451   // v421 : sur 100
+    if(got && Math.round(_bpr*100)<50) careerBadgeHit(d, 'sblock', 'Shot blocker! '+d.name+' cuts the pass with a '+Math.round(_bpr*100)+'% chance.');   // v786 : Shot blocker : une passe coupee (ordre Block pass) sous 50 %
     if(!got){ checkFx('blockmiss', d.c, d.r); pushLog('<b>'+d.name+'</b> tries to block the pass — too quick for him!'); }   // block rate : BLOCK MISSED (grise) le temps que la passe vole
     return { def:d, intercepted: got };
   }
@@ -8634,7 +8640,7 @@ function resolveCheck(checker, anticipated, posted, forcePoke, pokeOnly){   // v
   if(isBody && success) momAdd(checker.team, MOM_HIT);   // v554 : une grosse mise en echec fait basculer le momentum
   if(success && isBody) S._hitRecover={id:checker.id, team:checker.team};   // v468 : le plaque est desequilibre -> le plaqueur reprend la rondelle le plus souvent
   if(isLift && !success && !_blowby && !_feintBeat && !(_dir && _dir.autoFail)) penTry(checker, liftPenProb(pr), 'high');   // v692 : lift rate -> risque de baton eleve (apres le tirage, avant le resultat)
-  if(success){ if(checker){ checker.speed=0; checker.mom=0; } if(C){ C.speed=0; C.mom=0; } killContactRoutes(checker, C);   /* un contact qui CONNECTE tue l'elan des deux ; un contact rate laisse filer le porteur avec sa vitesse */ S._looseLoser=C.id;   /* le porteur depossede ne re-attrape pas sa propre rondelle par simple adjacence */ if(isBody){ var _out=bodyCheckOutcome(checker, C, cc, cr, _run, _hs, _hr); if(S.puckLoose) looseOffside(checker.team, cc);   /* Body Check Lab : rondelle par angle, recul plafonne (porteur + checkeur) */ document.getElementById('outcome').innerHTML=hitHead(_out.res, cName, carName); pushLog('<b>Body check</b>: '+cName+dpos(checker)+' hits '+carName+dpos(C)+'. '+hitLog(_out.res, cName, carName)); }
+  if(success){ if(checker){ checker.speed=0; checker.mom=0; } if(C){ C.speed=0; C.mom=0; } killContactRoutes(checker, C);   /* un contact qui CONNECTE tue l'elan des deux ; un contact rate laisse filer le porteur avec sa vitesse */ S._looseLoser=C.id;   /* le porteur depossede ne re-attrape pas sa propre rondelle par simple adjacence */ if(isBody){ var _out=bodyCheckOutcome(checker, C, cc, cr, _run, _hs, _hr); if(_out.fall) careerBadgeHit(checker, 'hit', 'Big hit! '+carName+' goes down and loses the puck.');   /* v786 : Big hitter : le porteur tombe ET perd la rondelle (fall / blast / onto) */ if(S.puckLoose) looseOffside(checker.team, cc);   /* Body Check Lab : rondelle par angle, recul plafonne (porteur + checkeur) */ document.getElementById('outcome').innerHTML=hitHead(_out.res, cName, carName); pushLog('<b>Body check</b>: '+cName+dpos(checker)+' hits '+carName+dpos(C)+'. '+hitLog(_out.res, cName, carName)); }
     else if(isLift){ S.puckOwner=checker.id; S.puckLoose=null; S.rcvPop=checker.id; careerTrack('steal', {id:checker.id}); document.getElementById('outcome').innerHTML='Stick lift! '+cName+' takes the puck from '+carName+'.'; pushLog('<b>Stick lift</b>: '+cName+dpos(checker)+' lifts the stick of '+carName+dpos(C)+' and takes the puck.'); }   // v648
     else { if(hasPerk(checker,'voleur')){ S.puckOwner=checker.id; document.getElementById('outcome').innerHTML='Steal! '+cName+' rips the puck away from '+carName+'.'; pushLog('<b>Steal</b>: '+cName+' steals the puck from '+carName+'.'); } else { placeLooseToward(cc,cr,checker.c,checker.r); looseOffside(checker.team, cc); document.getElementById('outcome').innerHTML='Poke check ! '+cName+' knocks the puck loose.'; pushLog('<b>Poke check</b> : '+cName+dpos(checker)+' knocks the puck off '+carName+dpos(C)+'.'+dcell(S.puckLoose.c,S.puckLoose.r)); } } }
   else if(_blowby){ if(C.team===HUMAN_TEAM) tipTrigger('blowby');   /* v460 */ if(S.tut) S.tut.blowby=(S.tut.blowby||0)+1;   /* v665 (ses choix : « on enleve l'action bonus partout », « garde l'action bonus seulement pour une feinte reussie ») : une mise en echec ratee ne donne plus d'echappee (v438) -- le plan continue */ document.getElementById('outcome').innerHTML=carName+' blows by '+cName+'!'; pushLog('<b>'+carName+'</b> blows by '+cName+dpos(checker)+' with speed — beaten flat.'); }
@@ -9023,12 +9029,13 @@ function onShotTarget(t){
   if(_line.blocker){ var _bk=_line.blocker;
     var _so=hasOrder(_bk.id,'sblock');
     var _bp=Math.min(0.50, 0.06+(_bk.def||3)*0.07);
-    if(_so){ _bp=Math.min(0.72, _bp+0.25); _so.used=true; pushLog('<b>'+_bk.name+'</b> drops into the lane to block the shot!'); }
+    if(_so){ _bp=sblockOdds(_bk); _so.used=true;   /* v786 : le meme % que la bulle (avec le badge Shot blocker) */ pushLog('<b>'+_bk.name+'</b> drops into the lane to block the shot!'); }
     if(tutLuck(_bp, sh.team!==HUMAN_TEAM)){   // v453 : etape guidee -> pas de bloc
       S.aiming=null; S.oneTimerActive=false; S.deflector=null;
       document.getElementById('shotOverlay').classList.remove('show');
       document.getElementById('outcome').innerHTML='SHOT BLOCKED by '+_bk.name+' !';
       pushLog('<b>Shot blocked</b>: '+_bk.name+' throws himself in front of the shot from '+shName+'.');
+      if(_so && Math.round(_bp*100)<50) careerBadgeHit(_bk, 'sblock', 'Shot blocker! '+_bk.name+' blocks it with a '+Math.round(_bp*100)+'% chance.');   // v786 : Shot blocker : un bloc ordonne sous 50 %
       matchEv('shot', {id:sh.id, target:t, res:'block', by:_bk.id, slap:_slap3});   // v447 ; v649 : slap
       checkFx('block', _bk.c, _bk.r);
       S.puckOwner=null; placeLooseNear(_bk.c, _bk.r);
@@ -16099,13 +16106,15 @@ var CAREER_BADGE={keys:['top', 'low', 'hole'], name:{top:'Top corner', low:'Low 
   targets:{top:['TL', 'TR'], low:['BL', 'BR'], hole:['5H']}, earn:10, bonus:5, step:1, per:10, max:15,
   // v785 (badges de passe et feinte) : 4 familles de plus, memes chiffres, memes places (partagees avec le tir). keys = les badges de TIR (cibles) ; all = tous.
   pass:['lpass', 'saucer', 'dangle'], ots:['ot:lc', 'ot:rc', 'ot:slot', 'ot:lp', 'ot:rp'], longMin:6,   // Long pass : une passe recue de 6 cases et plus (cheb, comme passCatchProb)
-  all:['top', 'low', 'hole', 'lpass', 'ot:lc', 'ot:rc', 'ot:slot', 'ot:lp', 'ot:rp', 'saucer', 'dangle'],
-  nm2:{lpass:'Long pass', 'ot:lc':'One-timer · Left circle', 'ot:rc':'One-timer · Right circle', 'ot:slot':'One-timer · Slot', 'ot:lp':'One-timer · Left point', 'ot:rp':'One-timer · Right point', saucer:'Saucer', dangle:'Dangler'},
+  phys:['hit', 'battle', 'sblock'],   // v786 : badges physiques (Big hitter, Corner battle, Shot blocker)
+  all:['top', 'low', 'hole', 'lpass', 'ot:lc', 'ot:rc', 'ot:slot', 'ot:lp', 'ot:rp', 'saucer', 'dangle', 'hit', 'battle', 'sblock'],
+  nm2:{lpass:'Long pass', 'ot:lc':'One-timer · Left circle', 'ot:rc':'One-timer · Right circle', 'ot:slot':'One-timer · Slot', 'ot:lp':'One-timer · Left point', 'ot:rp':'One-timer · Right point', saucer:'Saucer', dangle:'Dangler', hit:'Big hitter', battle:'Corner battle', sblock:'Shot blocker'},
   at:{'ot:lc':'the left circle', 'ot:rc':'the right circle', 'ot:slot':'the slot', 'ot:lp':'the left point', 'ot:rp':'the right point'},
-  ic2:{lpass:'➶', 'ot:lc':'🎯', 'ot:rc':'🎯', 'ot:slot':'🎯', 'ot:lp':'🎯', 'ot:rp':'🎯', saucer:'⤴', dangle:'〰'},
-  hint:{top:'a goal top corner opens it', low:'a goal low opens it', hole:'a five-hole goal opens it', lpass:'a pass of 6+ cells opens it', ot:'a one-timer goal there opens it', saucer:'over a player opens it', dangle:'beat the goalie or a blocker opens it'},
-  unit:{lpass:'passes of 6+ cells', saucer:'saucer passes', dangle:'dekes'},
-  gain:{lpass:'his passes of 6 cells and more', saucer:'his saucer passes', dangle:'his dekes'},
+  ic2:{lpass:'➶', 'ot:lc':'🎯', 'ot:rc':'🎯', 'ot:slot':'🎯', 'ot:lp':'🎯', 'ot:rp':'🎯', saucer:'⤴', dangle:'〰', hit:'💥', battle:'⚔️', sblock:'🛡️'},
+  hint:{top:'a goal top corner opens it', low:'a goal low opens it', hole:'a five-hole goal opens it', lpass:'a pass of 6+ cells opens it', ot:'a one-timer goal there opens it', saucer:'over a player opens it', dangle:'beat the goalie or a blocker opens it',
+    hit:'a hit that knocks the carrier down opens it', battle:'win a puck alone against 2 opens it', sblock:'a block under 50% opens it'},
+  unit:{lpass:'passes of 6+ cells', saucer:'saucer passes', dangle:'dekes', hit:'hits that knock the carrier down', battle:'battles won alone against 2', sblock:'blocks under 50%'},
+  gain:{lpass:'his passes of 6 cells and more', saucer:'his saucer passes', dangle:'his dekes', hit:'his checks', battle:'his battles for the puck', sblock:'his blocks'},
   otz:{dotD:3, dotDC:2, dotR:3, dotRC:1, slotR:1, pointCols:3, pointR:2},   // les 5 endroits (zone adverse, vus de l'attaquant) : cercle = colonnes du point de mise au jeu (NET+-3) +-2 et rangees CTR_R+-3 +-1 ; enclave = memes colonnes, CTR_R +-1 ; pointe = 3 colonnes depuis la ligne bleue, a 2 rangees ou plus du centre
   prac:{light:0.08, hard:0.2}, pracRef:80,   // la chance d'une reussite par jour de pratique : Light / Hard x (tir-30)/(80-30) (de 0,25 a 1,5)
   simShare:{top:0.35, low:0.40, hole:0.25},   // matchs simules : la cible d'un but (repartition fixe : tiree d'un melange de l'uid et d'un compteur, sans toucher au hasard du jeu)
@@ -16124,7 +16133,7 @@ function careerBadgeN(p, k){ var n=(p && p.bg && p.bg[k]) || 0, L=(CAREER_MATCH 
 function careerBadgeUsed(p){ return CAREER_BADGE.all.filter(function(k){ return careerBadgeN(p, k)>=1; }).length; }
 function careerBadgeIs(k){ return CAREER_BADGE.all.indexOf(k)>=0; }
 function careerBadgeName(k){ return CAREER_BADGE.name[k] || CAREER_BADGE.nm2[k] || k; }
-function careerBadgeStat(k){ return (k==='lpass' || k==='saucer') ? 'passe' : (k==='dangle' ? 'maniement' : 'tir'); }   // la stat de sa famille (pratique)
+function careerBadgeStat(k){ return (k==='lpass' || k==='saucer') ? 'passe' : (k==='dangle' ? 'maniement' : ((k==='hit' || k==='battle') ? 'physique' : (k==='sblock' ? 'defense' : 'tir'))); }   // v786 : physique / physique / defense   // la stat de sa famille (pratique)
 function careerBadgeOf(q, k){ if(!CAREER_MATCH || !q || (S && (S.so || S.tut))) return 0; var p=careerPieceP(q); return p ? careerBadgeState(p, k).bonus : 0; }   // v785 : le bonus (points de %) de ce joueur de match pour ce badge
 function careerOtSpot(sh){ if(!sh || !inOffZone(sh.team, sh.c)) return null;   // l'un des 5 endroits du One-timer, ou null
   var o=CAREER_BADGE.otz, colD=(sh.team==='A') ? (NET_A-sh.c) : (sh.c-NET_B), dr=Math.abs(sh.r-CTR_R), blue=(sh.team==='A') ? (sh.c-BLUE_A) : (BLUE_B-sh.c), L=(shooterWing(sh)==='L');
@@ -16144,12 +16153,15 @@ function careerBadgeState(p, k){   // {n, state : closed / open / earned / max, 
 function careerBadgeCan(p, k){ if(!p || careerIsGoalie(p) || !careerBadgeIs(k)) return false; var n=careerBadgeN(p, k);
   if(n>=careerBadgeMaxN()) return false; if(n>=1) return true; return careerBadgeUsed(p)<careerBadgePlaces(p); }
 function careerBadgeCanPractice(p, k){ return careerBadgeCan(p, k) && (k.indexOf('ot:')!==0 || careerBadgeN(p, k)>=1); }   // v785 : un endroit du One-timer ne s'ouvre pas en pratique
-function careerBadgeAdd(p, k, pend, how){   // +1 reussite (pend : dans le match en cours) ; renvoie le message (ou '')
+function careerBadgeAdd(p, k, pend, how, ctx){   // +1 reussite (pend : dans le match en cours) ; renvoie le message (ou '') ; v786 : ctx = le debut du message d'un badge physique (« Big hit! ... »)
   var b=CAREER_BADGE, n1=careerBadgeN(p, k)+1, sn=careerEsc(offSurname(p.name)), nm=careerBadgeName(k), np=(!b.where[k]);   // np : un badge de passe / feinte (v785)
   if(pend){ if(!CAREER_LOG.bg) CAREER_LOG.bg={}; var L=CAREER_LOG.bg[p.uid]||(CAREER_LOG.bg[p.uid]={}); L[k]=(L[k]||0)+1; }
   else { if(!p.bg) p.bg={}; p.bg[k]=(p.bg[k]||0)+1; }
   if(np){   // v785 : textes de l'apercu
     var ot=(k.indexOf('ot:')===0), at=b.at[k];
+    if(ctx && how!=='practice'){   // v786 : badges physiques : « Big hit! #17 goes down and loses the puck. Tremblay opens the Big hitter badge. » / « ... 2 of 10. »
+      if(n1===1) return '⭐ '+ctx+' '+sn+' opens the '+nm+' badge.';
+      if(n1<b.earn) return '⭐ '+ctx+' '+n1+' of '+b.earn+'.'; }
     if(n1===1) return ot ? '⭐ GOAL on a one-timer from '+at+'! '+sn+' opens the '+nm+' badge.' : '⭐ '+sn+' opens the '+nm+' badge (1 of '+b.earn+').';
     if(n1===b.earn) return '✅ '+sn+' earns the '+nm+' badge! +'+b.bonus+'% on '+(ot ? 'his one-timers from '+at : b.gain[k])+'.';
     if(n1>b.earn && (n1-b.earn)%b.per===0) return '⭐ '+sn+'\'s '+nm+' badge is now +'+careerBadgeState(p, k).bonus+'%.';
@@ -16161,9 +16173,9 @@ function careerBadgeAdd(p, k, pend, how){   // +1 reussite (pend : dans le match
   return how==='practice' ? '⭐ '+sn+' scores '+nm.toLowerCase()+' in practice. '+nm+': '+(n1<b.earn ? n1+' of '+b.earn+'.' : n1+' goals.') : ''; }
 function careerBadgeGoal(q, t){   // un but du match de carriere (joue) : la cible du tir ; ni la fusillade ni la partie rapide
   careerBadgeHit(q, careerBadgeKeyOf(t)); }
-function careerBadgeHit(q, k){   // v785 : une reussite du match joue (but, passe, feinte) pour le badge k ; ni la fusillade ni la lecon ni la partie rapide
+function careerBadgeHit(q, k, ctx){   // v785 : une reussite du match joue (but, passe, feinte) pour le badge k ; ni la fusillade ni la lecon ni la partie rapide ; v786 : ctx = le texte d'un badge physique
   if(!k || !CAREER_MATCH || !CAREER_LOG || !q || (S && (S.so || S.tut))) return; var p=careerPieceP(q);
-  if(!p || !careerBadgeCan(p, k)) return; var m=careerBadgeAdd(p, k, true, 'goal'); if(m) pushLog(m); }
+  if(!p || !careerBadgeCan(p, k)) return; var m=careerBadgeAdd(p, k, true, 'goal', ctx); if(m) pushLog(m); }
 function careerBadgeCommit(){   // la fin du match : les reussites passent dans les fiches (les deux equipes)
   if(!CAREER || !CAREER_MATCH || !CAREER_LOG || !CAREER_LOG.bg) return; var L=CAREER_LOG.bg; CAREER_LOG.bg={};
   Object.keys(L).forEach(function(u){ var p=careerPlayerByUid(CAREER.teams[CAREER_MATCH.my], +u) || careerPlayerByUid(CAREER.teams[CAREER_MATCH.opp], +u); if(!p) return;
@@ -16180,7 +16192,9 @@ function careerBadgeAi(p, day){   // l'IA : un bon tireur travaille parfois un b
 function careerBadgeAi2(p, day){   // v785 : l'IA : sans badge de tir a travailler, un bon passeur (passe >= aiTir) travaille Long pass ou Saucer, un bon manieur (maniement >= aiTir) Dangler ; meme tirage du jour que careerBadgeAi
   var b=CAREER_BADGE, k=careerBadgeAi(p, day); if(k) return k; if(careerIsGoalie(p) || careerBadgeHash(p.uid, day)>=b.aiProb) return null;
   var op=b.all.filter(function(x){ return careerBadgeN(p, x)>=1 && careerBadgeCan(p, x); }).sort(function(x, y){ return careerBadgeN(p, y)-careerBadgeN(p, x); }); if(op.length) return op[0];
-  if((p.tir||0)<b.aiTir){ var k1=((p.passe||0)>=b.aiTir && (p.passe||0)>=(p.maniement||0)) ? (p.uid%2 ? 'lpass' : 'saucer') : (((p.maniement||0)>=b.aiTir) ? 'dangle' : null); return (k1 && careerBadgeCan(p, k1)) ? k1 : null; }
+  if((p.tir||0)<b.aiTir){ var k1=((p.passe||0)>=b.aiTir && (p.passe||0)>=(p.maniement||0)) ? (p.uid%2 ? 'lpass' : 'saucer') : (((p.maniement||0)>=b.aiTir) ? 'dangle' : null);
+    if(!k1){ var ph=(p.physique||0), df=(p.defense||0); if(ph>=b.aiTir && ph>=df) k1=(p.uid%2 ? 'hit' : 'battle'); else if(df>=b.aiTir) k1='sblock'; }   // v786 : sans badge de tir / passe / feinte : un physique fort Big hitter ou Corner battle, un bon defenseur Shot blocker
+    return (k1 && careerBadgeCan(p, k1)) ? k1 : null; }
   return null; }
 function careerBadgePractice(p, k, kind, mine){ if(careerStatRand()<careerBadgePracticeChance(p, kind, k)){ var m=careerBadgeAdd(p, k, false, 'practice'); if(mine && m) CAREER_BGMSG.push(m); } }
 function careerBadgeSimGoal(sc, mine){   // un but d'un match simule : sa cible tiree d'une repartition fixe
@@ -16242,7 +16256,8 @@ function pracRender(){ var c=CAREER, el=document.getElementById('pracCard'); if(
           h+='<div class="ppick"><div class="plbl">STATS</div><div class="pkeys">'+keyBtns+'</div><div class="plbl">BADGES <span class="pplc">⭐ '+careerBadgeUsed(p)+' of '+careerBadgePlaces(p)+' places used</span></div>'
           +'<div class="plbl sub">SHOOTING</div>'+CAREER_BADGE.keys.map(bbtn).join('')
           +'<div class="plbl sub">PASS AND DEKE</div>'+['ot:lc', 'ot:rc', 'ot:slot', 'ot:lp', 'ot:rp', 'lpass', 'saucer', 'dangle'].map(bbtn).join('')
-          +'<div class="psub">His places come from his best potential. A badge replaces the stat practice.</div></div>'; } } });
+          +'<div class="plbl sub">PHYSICAL</div>'+CAREER_BADGE.phys.map(bbtn).join('')
+          +'<div class="psub">His places come from his overall potential. A badge replaces the stat practice.</div></div>'; } } });
     h+='<div class="psub" style="margin-top:8px">The bar: progress to the next point</div><button class="pbtn" id="pracWeekBtn" onclick="pracView(\'week\')">🏋️ Practice week</button><button class="pbtn sm" id="pracClose" onclick="pracClose()">Close</button>';
   } else {
     var wk=careerPracticeWeek(c), dow=careerPracticeDow(c, c.date), mon=c.date-dow;
