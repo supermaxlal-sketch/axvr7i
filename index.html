@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v782</title>
+<title>Deck 3D v783</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1635,7 +1635,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v782';
+var GAME_VERSION='v783';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -12698,11 +12698,17 @@ function ownEnsure(c){ Object.keys(c.teams||{}).forEach(function(k){ var T=c.tea
 var OWNG_X={ j0:60, win:1, loss:-1, streak:-3, streakN:4, month:28, mon:2, endOk:15, endMiss:-15, wkUp:1, wkRed:-1, talkMiss:-5, warn1:50, warn2:30, lowStars:2,
   res:{money:1/3}, wk:{money:2, cheap:2, winner:1/3},   // multiplicateurs par type (absent = 1) : les resultats / l'argent de la semaine
   pay:{money:0.90, cheap:0.80}, payLow:0.05, tix:0.85, tixLow:0.75, play:0.60, playLow:0.45, home:0.5, homeLow:0.4, youth:2, youthLow:1, youngAge:24, lead:4, leadLow:2, rivLow:2, redLow:28, profLow:0.10,   // « baisser » = un cran plus facile
-  m50:{money:'Coach, the numbers worry me. Fix it.', winner:'Coach, I do not like what I see. Start winning.', cheap:'Coach, you are costing me too much. Fix it.', meddler:'Coach, I am not happy. Remember what I asked.', good:'Coach, things are slipping. How can I help?', dreamer:'Coach, this is not the dream. Where is the team I believe in?'},
-  m30:{money:'Coach, this is serious. The money is not coming.', winner:'Coach, this is not acceptable. I want results now.', cheap:'Coach, this is a disaster for my wallet. Last warning.', meddler:'Coach, I am done being patient. Do it my way.', good:'Coach, I am worried. We have to turn this around.', dreamer:'Coach, my dream is slipping away. Please, do something.'},
+  gPlay:0.5, gRel:30, gRelPen:-1,   // v783 : ton DG (Coach only) : SON joueur dans la moitie des matchs ; Relation < 30 : -1 chaque lundi
+  m50:{builder:'Coach, I do not like our direction. Let us talk.', rush:'Coach, I am losing patience. I need results.', accountant:'Coach, the numbers are bad. Fix it.', money:'Coach, the numbers worry me. Fix it.', winner:'Coach, I do not like what I see. Start winning.', cheap:'Coach, you are costing me too much. Fix it.', meddler:'Coach, I am not happy. Remember what I asked.', good:'Coach, things are slipping. How can I help?', dreamer:'Coach, this is not the dream. Where is the team I believe in?'},
+  m30:{builder:'Coach, this is serious. We build nothing like this.', rush:'Coach, this is your last warning. Win or leave.', accountant:'Coach, I cannot defend these numbers. Last warning.', money:'Coach, this is serious. The money is not coming.', winner:'Coach, this is not acceptable. I want results now.', cheap:'Coach, this is a disaster for my wallet. Last warning.', meddler:'Coach, I am done being patient. Do it my way.', good:'Coach, I am worried. We have to turn this around.', dreamer:'Coach, my dream is slipping away. Please, do something.'},
   tail:{money:'Money first.', winner:'I want to win.', cheap:'Do not waste a dollar.', meddler:'And I will be watching.', good:'I trust you, Coach.', dreamer:'I believe in this team!'} };
 var OGUI={pick:false, tone:null};   // l'ecran du cellulaire : le choix de l'objectif (« This goal is not realistic »)
-function ogType(c){ var T=c.teams[c.my]; return (T && T.own) || ownOf(c.my); }
+// v783 : COACH ONLY : ton DG (T.gm.pers : builder | rush | accountant) remplace le proprio : memes c.og / ogChk / jauge, c.og.by = 'gm' ; ogType donne alors le type du DG (les tables du proprio n'ont pas ces cles : x 1)
+function ogGm(c){ return !!c && careerCoachOn(c) && !!c.teams[c.my] && !!c.teams[c.my].gm; }
+function ogType(c){ var T=c.teams[c.my]; if(ogGm(c)) return gtTy(c); return (T && T.own) || ownOf(c.my); }
+function ogWho(ty){ return OWN_X.gmN[ty] ? 'GM ('+OWN_X.gmN[ty]+')' : 'Owner ('+OWN_X.n[ty]+')'; }   // « GM (Builder) » / « Owner (Money only) »
+function ogTexto(c, t){ if(ogGm(c)) t='GM '+c.teams[c.my].gm.n+': '+t; finOwnerMsg(c, c.my, t); }   // le texto : de ton DG (Coach only) ou du proprio
+function ogOv(c, it){ if(ogGm(c)) it.gm=1; ovPush(c, it); }   // sa visite au bureau : du DG (gm:1) ou du proprio
 function ogRng(c, salt){ return careerRng((c.seed||20261008)+769+(c.season||1)*131+ownHash(c.my, 5)+salt); }   // stable : la saison et le club (jamais Math.random)
 function ogMul(tbl, ty){ return tbl[ty]!=null ? tbl[ty] : 1; }
 function ogCap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
@@ -12737,9 +12743,18 @@ function ogStart(c){   // les 3 objectifs de la saison (careerNew, careerNewSeas
   var og={s:c.season||1, g:g, j:old ? old.j : X.j0, talk:false, d0:c.date||0, ls:old ? (old.ls||0) : 0, rk0:rk0, n:n, dv:dv, b0:F ? F.b : 0, wb:F ? F.b : 0, rdd:0, pg:0, pp:0, hg:0, hw:0, tg:G.tot, th:G.home};
   var add=function(k, tgt){ g.push({k:k, tgt:tgt, st:'on', low:false}); };
   var frac=(rk0-1)/Math.max(1, n-1), cupR=frac<=1/3 ? 5 : (frac<=2/3 ? 4 : 3);   // la force : le tiers du haut vise la finale, le milieu la demie, le bas les quarts
-  c.og=og;
+  c.og=og; if(ogGm(c)) og.by='gm';   // v783 : Coach only : les objectifs de ton DG
   if(F){ var L=finLv(T, 0); og.tix0=Math.round(G.home*FIN_TIX[dv]*finWinF(c, K)*FIN_PRICEX[L]*FIN_FANX[L]); }   // les billets de ligue prevus au depart (la meme formule que finForecast)
-  if(ty==='money'){ add('profit', 0); add('tix', X.tix); add('pay', Math.round(X.pay.money*cap/1000)*1000); }
+  if(og.by==='gm'){   // v783 : jamais d'argent. builder : le rang attendu, les jeunes, SON jeune ; rush : 1 place mieux, la Coupe de la ligue, le rival ; accountant : le rang attendu, le gros contrat, la sante
+    if(ty==='rush'){ add('rank', Math.max(1, rk0-1)); add('cup', cupR); og.rv=o.ks[rk0>1 ? rk0-2 : 1]; add('rival', 0); }
+    else { add('rank', rk0);
+      if(ty==='builder'){ var yg0=T.skaters.filter(function(p){ return (p.age||99)<=X.youngAge; }); if(!yg0.length) yg0=T.skaters.slice().sort(function(a, b){ return (a.age||99)-(b.age||99); }).slice(0, 3);
+        og.yg=yg0.map(function(p){ return {u:p.uid, o:overall(p)}; }); add('youth', X.youth);
+        var py=T.skaters.filter(function(p){ return (p.age||99)<=22; }); if(!py.length) py=T.skaters.filter(function(p){ return (p.age||99)<=24; }); if(!py.length) py=T.skaters.slice().sort(function(a, b){ return (a.age||99)-(b.age||99); }).slice(0, 1);
+        py.sort(function(a, b){ return (faPot(b)-faPot(a)) || (a.uid-b.uid); }); og.pl={u:py[0].uid, n:py[0].name}; add('play', X.gPlay); }   // SON jeune : le meilleur potentiel (<= 22 ans, sinon <= 24)
+      else { var pg0=T.skaters.slice().sort(function(a, b){ return (finSalary(b)-finSalary(a)) || (a.uid-b.uid); })[0]; og.pl={u:pg0.uid, n:pg0.name}; add('play', X.gPlay);   // le gros contrat : ton joueur le mieux paye (patineurs)
+        add('home', X.home); } } }   // gagner plus de la moitie des matchs a domicile (son choix : la sante, on ne la controle pas)
+  else if(ty==='money'){ add('profit', 0); add('tix', X.tix); add('pay', Math.round(X.pay.money*cap/1000)*1000); }
   else if(ty==='winner'){ add('rank', Math.max(1, rk0-1)); add('cup', cupR); og.rv=o.ks[rk0>1 ? rk0-2 : 1]; add('rival', 0); }   // le rival : le club le plus proche au classement de depart (celui juste devant, sinon celui juste derriere)
   else if(ty==='cheap'){ add('pay', Math.round(X.pay.cheap*cap/1000)*1000); add('black', 0); add('rank', rk0); }
   else if(ty==='meddler'){ add('rank', rk0); var sk=T.skaters.slice().sort(function(a, b){ return (overall(b)-overall(a)) || (a.uid-b.uid); }), lo=Math.floor(sk.length*0.35), hi=Math.max(lo+1, Math.floor(sk.length*0.65)), p=sk[lo+Math.floor(R()*(hi-lo))];
@@ -12748,17 +12763,20 @@ function ogStart(c){   // les 3 objectifs de la saison (careerNew, careerNewSeas
     og.yg=yg.map(function(p){ return {u:p.uid, o:overall(p)}; }); add('youth', X.youth); add('black', 0); }
   else { add('dcup', 6); add('first', 1); if(dv>1) add('up', 2); else add('lead', X.lead); }   // Dreamer : une coupe, 1er, monter (en D1 : 1er avec de l'avance)
   g.forEach(function(x){ ogTexts(c, x); });
+  if(og.by==='gm'){ ovPush(c, {k:'start', y:'start', ty:ty, o:K, gm:1, b:['Welcome, Coach. Here are your goals for this season:'].concat(g.map(function(x, i){ return (i+1)+'. '+x.t+'.'; }))}); return; }   // v783 : ton DG te les donne en personne (3D : sa visite ; 2D : la carte) ; aucun texto du proprio
   var s3=g.map(function(x){ return x.s; });
   finOwnerMsg(c, K, 'Coach, here are my goals for this season: '+s3[0]+', '+s3[1]+', and '+s3[2]+'. '+X.tail[ty]);
   ovPush(c, {k:'start', y:'start', ty:ty, o:K, b:['Coach, welcome to a new season.'].concat(g.map(function(x){ return x.t+'.'; }), [OV_X.tail[ty] || OV_X.tail.good])}); }   // v774 : sa visite au bureau (3D) : bienvenue, les 3 objectifs, la fin selon son type
 function ogAdd(c, d){ var og=c.og; if(!og || !d) return; var o=og.j, n=Math.max(0, Math.min(100, Math.round((o+d)*1000)/1000)), ty=ogType(c); og.j=n;
-  if(o>=OWNG_X.warn1 && n<OWNG_X.warn1) finOwnerMsg(c, c.my, OWNG_X.m50[ty]);   // chaque passage sous 50, sous 30 : un texto
-  if(o>=OWNG_X.warn2 && n<OWNG_X.warn2) finOwnerMsg(c, c.my, OWNG_X.m30[ty]); }
+  if(o>=OWNG_X.warn1 && n<OWNG_X.warn1) ogTexto(c, OWNG_X.m50[ty]);   // chaque passage sous 50, sous 30 : un texto (v783 : Coach only : de ton DG)
+  if(o>=OWNG_X.warn2 && n<OWNG_X.warn2) ogTexto(c, OWNG_X.m30[ty]); }
 function ogRes(c, win){ if(c.job) return; var og=c.og, X=OWNG_X, m=ogMul(X.res, ogType(c));   // un match : +1 / -1, et -3 a la 4e defaite de suite (money : x 1/3)
   if(win){ og.ls=0; ogAdd(c, X.win*m); } else { og.ls=(og.ls||0)+1; ogAdd(c, X.loss*m); if(og.ls%X.streakN===0) ogAdd(c, X.streak*m); } }
 function ogGame(c, r){ var og=c.og; if(!og || c.job) return; var hm=(r.home===c.my), win=hm ? r.hs>r.as : r.as>r.hs, T=c.teams[c.my];   // un match de ligue de ton club (careerStep)
-  og.pg++; if(og.pl && T._played && T._played[og.pl.u]) og.pp++; if(hm){ og.hg++; if(win) og.hw++; } ogRes(c, win); }
-function ogWeek(c){ var og=c.og, F=c.teams[c.my].fin, X=OWNG_X; if(!og || !F || c.job) return; var m=ogMul(X.wk, ogType(c)), prev=og.wb==null ? F.b : og.wb;   // le lundi : le solde en hausse +1, dans le rouge -1
+  og.pg++; if(og.pl && T._played && T._played[og.pl.u]) og.pp++;
+  if(hm){ og.hg++; if(win) og.hw++; } ogRes(c, win); }
+function ogWeek(c){ var og=c.og, F=c.teams[c.my].fin, X=OWNG_X; if(og && !c.job && og.by==='gm'){ if(relGet(c, gtKey(c)).v<X.gRel) ogAdd(c, X.gRelPen); return; }   // v783 : ton DG : jamais d'argent ; ta Relation avec lui sous 30 : -1 chaque lundi
+  if(!og || !F || c.job) return; var m=ogMul(X.wk, ogType(c)), prev=og.wb==null ? F.b : og.wb;   // le lundi : le solde en hausse +1, dans le rouge -1
   if(F.b<0) ogAdd(c, X.wkRed*m); else if(F.b>prev) ogAdd(c, X.wkUp*m); og.wb=F.b; }
 function ogRankCk(c, tgt, fin){   // la place visee : 'ok' / 'miss' quand c'est sur, sinon 'on' / 'late' ; fin : le classement final
   var d=careerDivOf(c, c.my), st=careerStandings(c, d), i, me=null, rk=0;
@@ -12804,12 +12822,11 @@ function ogChk(c, g, fin){   // l'etat d'un objectif : 'ok' / 'miss' (sur), 'on'
     case 'tix': { if(!F) return 'on'; var L=finLv(T, 0), proj=F.tk+finHomeGames(c, K)*FIN_TIX[dv]*finWinF(c, K)*FIN_PRICEX[L]*FIN_FANX[L]; return fin ? (F.tk>=og.tix0*g.tgt ? 'ok' : 'miss') : (proj>=og.tix0*g.tgt ? 'on' : 'late'); }
     case 'black': if((og.rdd||0)>g.tgt) return 'miss'; if(fin) return 'ok'; return (F && (F.b<0 || finForecast(c, K)<0)) ? 'late' : 'on';
     case 'play': { var need=Math.ceil(g.tgt*og.tg-1e-9); if(fin) return og.pp>=need ? 'ok' : 'miss'; if(og.pp>=need) return 'ok'; if(og.pp+(og.tg-og.pg)<need) return 'miss'; return (og.pg<3 || og.pp>=g.tgt*og.pg) ? 'on' : 'late'; }
-    case 'home': { var nd=g.tgt===0.5 ? Math.floor(og.th/2)+1 : Math.ceil(g.tgt*og.th-1e-9); if(fin) return og.hw>=nd ? 'ok' : 'miss'; if(og.hw>=nd) return 'ok'; if(og.hw+(og.th-og.hg)<nd) return 'miss'; return (og.hg<3 || og.hw>=nd*og.hg/og.th) ? 'on' : 'late'; }
-    case 'youth': { var y=ogYoung(c); if(fin) return (y.n>0 && y.gain>=g.tgt) ? 'ok' : 'miss'; var pr=Math.min(1, og.pg/Math.max(1, og.tg)); return (pr>=0.3 && y.gain<g.tgt*pr) ? 'late' : 'on'; } }
+    case 'home': { var nd=g.tgt===0.5 ? Math.floor(og.th/2)+1 : Math.ceil(g.tgt*og.th-1e-9); if(fin) return og.hw>=nd ? 'ok' : 'miss'; if(og.hw>=nd) return 'ok'; if(og.hw+(og.th-og.hg)<nd) return 'miss'; return (og.hg<3 || og.hw>=nd*og.hg/og.th) ? 'on' : 'late'; }    case 'youth': { var y=ogYoung(c); if(fin) return (y.n>0 && y.gain>=g.tgt) ? 'ok' : 'miss'; var pr=Math.min(1, og.pg/Math.max(1, og.tg)); return (pr>=0.3 && y.gain<g.tgt*pr) ? 'late' : 'on'; } }
   return 'on'; }
 function ogEval(c){ var og=c.og; if(!og) return; og.g.forEach(function(g){ if(g.st==='ok' || g.st==='miss') return; g.st=ogChk(c, g, false); }); }   // ok / miss quand c'est sur : ne bouge plus
 function ogDay(c){   // la fin de chaque jour de la saison (careerStep) : les jours dans le rouge, les etats, le mois, le lundi
-  if(c.job) return; if(!c.og){ ogStart(c); return; } var og=c.og, F=c.teams[c.my].fin, X=OWNG_X; if(og.s!==(c.season||1)) return;
+  if(c.job) return; if(!c.og || (ogGm(c) && c.og.by!=='gm')){ ogStart(c); return; }   /* v783 : une carriere v782 (Coach only, objectifs du proprio) : ton DG les refait (la jauge continue) */ var og=c.og, F=c.teams[c.my].fin, X=OWNG_X; if(og.s!==(c.season||1)) return;
   if(F && F.b<0) og.rdd=(og.rdd||0)+1;
   ogEval(c);
   if(c.date>og.d0 && (c.date-og.d0)%X.month===0) og.g.forEach(function(g){ if(g.st==='late') ogAdd(c, -X.mon); else if(g.st==='on' || g.st==='ok') ogAdd(c, X.mon); });   // chaque mois : +2 par objectif en bonne voie / atteint, -2 en retard
@@ -12837,12 +12854,14 @@ function ogLower(c, g){   // « baisser » : un cran plus facile
 function ogReply(c, g, i){   // sa reponse a « This goal is not realistic » : selon son type (graine stable)
   var ty=ogType(c), X=OWNG_X, rr=ogRng(c, 4400+i)(), yes=false, text='', pen=0, old=g.s;
   var money=(ty==='money' && (g.k==='profit' || g.k==='tix' || g.k==='pay')) || (ty==='cheap' && (g.k==='pay' || g.k==='black'));
-  if(ty==='good') yes=true;
+  var gmT=(ty==='builder' || ty==='rush' || ty==='accountant');   // v783 : ton DG : builder et accountant 1 fois sur 2, rush 1 sur 4 (sinon « You are soft. » et -5), sinon « No. The goal stays. »
+  if(gmT){ yes=rr<(ty==='rush' ? 0.25 : 0.5); if(!yes){ if(ty==='rush'){ text='You are soft.'; pen=X.talkMiss; } else text='No. The goal stays.'; } }
+  else if(ty==='good') yes=true;
   else if(ty==='dreamer'){ yes=ogStars(c)<=X.lowStars; if(!yes){ text='No. I believe in this team.'; pen=X.talkMiss; } }
   else if(ty==='winner' || ty==='meddler'){ yes=rr<0.25; if(!yes){ text='You are soft. I want to '+old+'.'; pen=X.talkMiss; } }
   else if(!money) text='That is not your business, Coach.';
   else { yes=rr<0.5; if(!yes){ text='No. The numbers stay.'; pen=X.talkMiss; } }
-  if(yes){ ogLower(c, g); text=ty==='dreamer' ? 'Fine, Coach. A smaller dream: '+g.s+'.' : ((ty==='winner' || ty==='meddler') ? 'Fine. '+ogCap(g.s)+'. Do not disappoint me.' : (ty==='good' ? 'OK, Coach. Let us aim to '+g.s+'.' : 'OK, Coach. '+ogCap(g.s)+'.')); }
+  if(yes){ ogLower(c, g); text=gmT ? (ty==='rush' ? 'Fine. '+ogCap(g.s)+'. Do not disappoint me.' : 'OK, Coach. Let us aim to '+g.s+'.') : ty==='dreamer' ? 'Fine, Coach. A smaller dream: '+g.s+'.' : ((ty==='winner' || ty==='meddler') ? 'Fine. '+ogCap(g.s)+'. Do not disappoint me.' : (ty==='good' ? 'OK, Coach. Let us aim to '+g.s+'.' : 'OK, Coach. '+ogCap(g.s)+'.')); }
   return {text:text, pen:pen}; }
 function ogPush(c, text, me){ var M=(c.msgs=c.msgs||[]), m={d:c.date, s:c.season, t:text, r:1, me:me ? 1 : 0}; M.push(m); msgTrim(c); return m; }   // la conversation est ouverte : lu tout de suite
 function ogTalkOpen(){ var c=CAREER; if(!c || !c.og || c.og.talk || relNotNow(c, 'own:'+c.my)) return; OGUI.pick=true; OGUI.tone=null; agRefresh(); }
@@ -12851,13 +12870,15 @@ function ogToneOpen(i){ var c=CAREER, og=c && c.og, g=og && og.g[i]; if(!g || og
 function ogIntro(c){ if(!c || !c.og || c.job || !relNotNow(c, 'own:'+c.my)) return; var th=cellMsgs(c, 'owner'), last=th[th.length-1]; if(last && last.t==='Not now.') return; ogPush(c, 'Not now.', false).rx=1; }
 function ogPickGoal(i, tone){ var c=CAREER, og=c && c.og, g=og && og.g[i]; if(!g || og.talk || g.st==='ok') return; tone=REL_TONES.indexOf(tone)>=0 ? tone : 'neutral'; OGUI.pick=false; OGUI.tone=null; og.talk=true;
   ogPush(c, (tone==='mean' ? 'Be real. ' : '')+(tone==='nice' ? 'With respect, this' : 'This')+' goal is not realistic: '+g.s+'.', true); relTone(c, 'own:'+c.my, tone); var r=ogReply(c, g, i); ogPush(c, r.text, false); if(r.pen) ogAdd(c, r.pen); careerSave(); agRefresh(); }
-function ogOpen(){ var c=CAREER; if(!c || CELL.on) return; CELL.conv='owner'; OGUI.pick=false; OGUI.tone=null; cellOpen(true); }   // l'icone du proprio : sa conversation, sans l'ecran verrouille
+function ogOpen(){ var c=CAREER; if(!c || CELL.on) return; if(ogGm(c)){ gtOpen(null, 'goals'); return; }   /* v783 : Coach only : l'icone ouvre la visite de ton DG sur My goals */ CELL.conv='owner'; OGUI.pick=false; OGUI.tone=null; cellOpen(true); }   // l'icone du proprio : sa conversation, sans l'ecran verrouille
 function ogStTxt(st){ return st==='ok' ? '(done)' : (st==='miss' ? '(missed)' : (st==='late' ? '(behind)' : '(on track)')); }
 var OG_IC={on:'…', late:'!', ok:'✓', miss:'✗'};
 function ogCls(j){ return j>=60 ? 'og-g' : (j>=30 ? 'og-y' : 'og-r'); }   // l'icone : verte >= 60, jaune 30-59, rouge < 30
-function ogChipHtml(c, id){ var og=c.og; if(!og) return '';
-  return '<button class="ownchip '+ogCls(og.j)+'" id="'+id+'" onclick="ogOpen()"><span class="ownav"></span><span class="owntx"><b>Owner '+Math.round(og.j)+'</b><small>'+OWN_X.n[ogType(c)]+'</small></span></button>'; }
+function ogChipHtml(c, id){ var og=c.og; if(!og) return ''; var gm=ogGm(c);   // v783 : Coach only : « GM 60 » + son type
+  return '<button class="ownchip '+ogCls(og.j)+'" id="'+id+'" onclick="ogOpen()"><span class="ownav"></span><span class="owntx"><b>'+(gm ? 'GM ' : 'Owner ')+Math.round(og.j)+'</b><small>'+(gm ? OWN_X.gmN[ogType(c)] : OWN_X.n[ogType(c)])+'</small></span></button>'; }
 function ogSub(c){ return OWN_X.n[ogType(c)]+' · '+c.teams[c.my].city; }
+function trustBarHtml(c){ var og=c.og; if(!og) return ''; var v=Math.round(og.j);   // v783 : la barre TRUST de la bulle de ton DG
+  return '<div class="relbar" data-trust="1"><div class="relb"><i class="'+(v>=60 ? 'rel-g' : (v>=30 ? 'rel-y' : 'rel-r'))+'" style="width:'+Math.max(0, Math.min(100, v))+'%"></i></div><div class="relt"><span>TRUST</span><b>'+v+'</b></div></div>'; }
 function ogSig(c){ var og=c.og; return og ? [Math.round(og.j*10), og.g.map(function(g){ return g.st+(g.low ? 'l' : '')+g.tgt; }).join(''), og.talk ? 1 : 0, OGUI.pick ? 1 : 0, OGUI.tone==null ? '' : OGUI.tone].join(',') : ''; }
 function ogBoxHtml(c){ var og=c.og, E=careerEsc, cl=ogCls(og.j);   // sans 3D : TRUST, la barre, N / 100, les 3 objectifs
   return '<div class="ogbox" id="ogBox"><div class="ogt">TRUST</div><div class="ogbar"><i class="'+cl+'" style="width:'+Math.max(0, Math.min(100, og.j))+'%"></i></div><div class="ogn '+cl+'">'+Math.round(og.j)+' / 100</div>'+relBarHtml(c, 'own:'+c.my)
@@ -12902,8 +12923,8 @@ function ogDrawBtns(x, c, Z){   // le bas : « This goal is not realistic » (gr
 var JOB_X={ sal:{4:150000, 3:300000, 2:600000, 1:1200000}, own:{cheap:0.8, winner:1.2}, bonLo:0.10, bonHi:0.30, good:58, bad:45, yrs:[2, 3], keepJ:50, fireJ:20, fireFrom:2, fireMid:3,
   tj0:60, win:1, loss:-1, rk:15, rkMax:30, hireLo:3, hireHi:10, aiEnd:4, aiMid:2, aiMidAt:[0.35, 0.65], aiCut:60, wait:30, offMax:[2, 3], gap:[4, 9], news:12,
   apRec:0.7, apRel:0.3, ivW:0.3, fin:3, poolMax:30, poolMin:5,   // v773 : postuler : la note = 70 % bilan + 30 % relations ; l'entrevue = 30 % de la note finale ; 3 finalistes ; le bassin : 30 au plus, 5 au moins
-  fire:{money:'Coach, the numbers speak. You are done here.', winner:'Coach, I asked for wins. We are done.', cheap:'Coach, you cost too much for what you gave me. It is over.', meddler:'Coach, you did not do it my way. It is over.', good:'Coach, I am sorry. It did not work out. Thank you for your effort.', dreamer:'Coach, it is over. I wanted a cup, not excuses.'},
-  keep:{money:'Coach, you kept the books healthy. Here is a new contract.', winner:'Coach, you win. I want you to stay. Here is a new contract.', cheap:'Coach, you did not waste my money. Here is a new contract.', meddler:'Coach, you listened to me. Here is a new contract.', good:'Coach, I like what you do here. Here is a new contract.', dreamer:'Coach, you share my dream. Here is a new contract.'} };
+  fire:{builder:'Coach, I am sorry. We built nothing together. It is over.', rush:'Coach, I wanted wins and I got excuses. It is over.', accountant:'Coach, the numbers are bad. It is over.', money:'Coach, the numbers speak. You are done here.', winner:'Coach, I asked for wins. We are done.', cheap:'Coach, you cost too much for what you gave me. It is over.', meddler:'Coach, you did not do it my way. It is over.', good:'Coach, I am sorry. It did not work out. Thank you for your effort.', dreamer:'Coach, it is over. I wanted a cup, not excuses.'},
+  keep:{builder:'Coach, the young players are growing. Here is a new contract.', rush:'Coach, you give me wins. Here is a new contract.', accountant:'Coach, you kept the numbers good. Here is a new contract.', money:'Coach, you kept the books healthy. Here is a new contract.', winner:'Coach, you win. I want you to stay. Here is a new contract.', cheap:'Coach, you did not waste my money. Here is a new contract.', meddler:'Coach, you listened to me. Here is a new contract.', good:'Coach, I like what you do here. Here is a new contract.', dreamer:'Coach, you share my dream. Here is a new contract.'} };
 function jobMine(c, k){ return k===c.my && !c.job; }   // vrai : ce club est dirige par toi
 // v781 : COACH ONLY (c.role === 'coach') -- tu fais les lignes, les pratiques, les matchs ; ton DG (T.gm de ton club, l'ordi) fait le bureau : agents libres, contrats, echanges, prets, argent, comme pour un club de l'ordi (ofcMine : faux = le bureau de ce club est a l'ordi).
 // Tes ecrans du bureau (Free agents, Roster / contrat, Finances, Trade, Loans, Agents) s'ouvrent pour regarder : un toucher qui changerait quelque chose ne fait rien (careerCoachLock : « Your GM decides. »).
@@ -13013,7 +13034,8 @@ function jobOfferDay(c){ jobIvDay(c); }   // v773 : plus d'offre toute seule : u
 function jobDepart(c){ var K=c.my, T=c.teams[K], rc=jobRec(c); rc.s1=c.season||1; rc.d1=careerDivOf(c, K); jobPlAdd(c, T);   // ton club ne te garde plus : ton coach est mis de cote, le club engage un coach de l'ordi
   c.me.coach=T.coach; c.me.ct=null; if(T.coach) jobNews(c, T.city+' fires coach '+T.coach.name+'.'); delete c.interim; delete c.ihs; jobAiHire(c, K); }   // v779 : en interim Me il n'y a pas de coach ; l'interim s'efface
 function jobFire(c, why){ var K=c.my, ty=ogType(c), og=c.og, dv0=careerDivOf(c, K);   // renvoye : le texto du proprio (sauf si le contrat ne finit que), puis FIRED
-  if(why!=='expired'){ finOwnerMsg(c, K, JOB_X.fire[ty]); ovPush(c, {k:'end', y:'fire', ty:ty, o:K, b:[JOB_X.fire[ty]]}); }   // v774 : il vient te le dire en personne (au bureau 3D), puis FIRED
+  if(why!=='expired'){ ogTexto(c, JOB_X.fire[ty]); ogOv(c, {k:'end', y:'fire', ty:ty, o:K, b:[JOB_X.fire[ty]]}); }   /* v783 : Coach only : c'est ton DG qui te le dit */
+  else if(ogGm(c)) ogOv(c, {k:'end', y:'fire', ty:ty, o:K, b:['Coach, your contract ends. I do not keep you.']});   // v783 : fin de contrat sous 50 : ton DG vient aussi te le dire en personne (son choix)   // v774 : il vient te le dire en personne (au bureau 3D), puis FIRED
   jobDepart(c); c.job={st:'fired', why:why, from:K, ty:ty, j:og ? Math.round(og.j) : 0, dv:dv0, d:c.date, s:c.season||1}; }
 function jobGame(c, r){ if(c.job || !c.me) return; var rc=jobRec(c), hm=(r.home===c.my), win=hm ? r.hs>r.as : r.as>r.hs; rc.s1=c.season||1; if(win) rc.w++; else if(r.ot) rc.dp++; else rc.l++; }   // un match de ligue de ton club : ton bilan
 function jobEndSeason(c){ if(!c.me) return; var S=c.season||1; ctCoYear(c);   // v780 : le contrat du coach engage   // le bilan (careerEndSeason, apres ogSeasonEnd) : ton bilan, les clubs de l'ordi, ton renvoi ou ta fin de contrat
@@ -13025,7 +13047,7 @@ function jobEndSeason(c){ if(!c.me) return; var S=c.season||1; ctCoYear(c);   //
   var j=c.og ? c.og.j : JOB_X.tj0;
   if(S>=JOB_X.fireFrom && j<JOB_X.fireJ){ jobFire(c, 'end'); return; }
   if(c.me.ct){ c.me.ct.y--; if(c.me.ct.y<=0){
-    if(j>=JOB_X.keepJ){ var ty=ogType(c); finOwnerMsg(c, c.my, JOB_X.keep[ty]); ovPush(c, {k:'end', y:'keep', ty:ty, o:c.my, b:[JOB_X.keep[ty]]}); c.job={st:'contract', ct:{s:jobSalary(c, c.my, jobBonus(c)), y:jobYears(c, 20+S)}, d:c.date, s:S}; }
+    if(j>=JOB_X.keepJ){ var ty=ogType(c); ogTexto(c, JOB_X.keep[ty]); ogOv(c, {k:'end', y:'keep', ty:ty, o:c.my, b:[JOB_X.keep[ty]]}); c.job={st:'contract', ct:{s:jobSalary(c, c.my, jobBonus(c)), y:jobYears(c, 20+S)}, d:c.date, s:S, ty:ty}; }
     else jobFire(c, 'expired'); } } }
 function jobDay(c){ if(!c.me) return; var S=c.season||1;   // la fin de chaque jour (careerStep) : ton renvoi en cours de saison, les clubs de l'ordi, les offres, les engagements
   if(!c.job && c.phase==='regular' && S>=JOB_X.fireMid && c.og && c.og.s===S && c.og.j<=0) jobFire(c, 'mid');
@@ -13044,7 +13066,7 @@ function jobLook(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='fired') return;
   JBV.k=null; c.job={st:'jobless', since:c.date, off:null, seen:[], ap:[], iv:null, ivs:{}, ivi:[], from:j.from, dv:j.dv, n:0, max:JOB_X.offMax[R()<0.5 ? 0 : 1], days:0, nx:JOB_X.gap[0]+Math.floor(R()*(JOB_X.gap[1]-JOB_X.gap[0]+1)), ty:j.ty};
   careerSave(); careerGo('jobless'); }
 function jobLeave(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='contract') return; var R=jobRng(c, 971), dv=careerDivOf(c, c.my), from=c.my;   // « Leave the club » : le chomage, sans l'ecran FIRED
-  jobDepart(c); JBV.k=null; c.job={st:'jobless', since:c.date, off:null, seen:[], ap:[], iv:null, ivs:{}, ivi:[], from:from, dv:dv, n:0, max:JOB_X.offMax[R()<0.5 ? 0 : 1], days:0, nx:JOB_X.gap[0]+Math.floor(R()*(JOB_X.gap[1]-JOB_X.gap[0]+1)), ty:ogType(c)};
+  jobDepart(c); JBV.k=null; c.job={st:'jobless', since:c.date, off:null, seen:[], ap:[], iv:null, ivs:{}, ivi:[], from:from, dv:dv, n:0, max:JOB_X.offMax[R()<0.5 ? 0 : 1], days:0, nx:JOB_X.gap[0]+Math.floor(R()*(JOB_X.gap[1]-JOB_X.gap[0]+1)), ty:j.ty||ogType(c)};
   careerSave(); careerGo('jobless'); }
 function jobContractOk(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='contract') return; c.me.ct={s:j.ct.s, y:j.ct.y}; c.job=null; careerNextSeason(); }   // « Accept » : le contrat est prolonge, la saison suivante commence
 function jobWait(){ var c=CAREER, j=c && c.job; if(!j || j.st!=='jobless' || j.off || j.iv) return; var n=0;   // « Wait » : les jours passent tout seuls (careerStep, ton ancien club joue par l'ordi) jusqu'a une offre, une entrevue en attente ou 30 jours ; la fin de saison et la nouvelle saison passent aussi
@@ -13063,7 +13085,7 @@ function jobRetire(){ var c=CAREER, j=c && c.job; if(!j || (j.st!=='fired' && j.
   if(j.off && c.teams[j.off.k] && c.teams[j.off.k].vac) jobAiHire(c, j.off.k, jobRunnerUp(c, j.off.k, j.off.nx)); jobClose(c); c.job={st:'retired', from:j.from, d:c.date, s:c.season||1}; c.me.ct=null; careerSave(); careerGo('retired'); }
 function jobTime(c){ var t=jobTot(c), rc=jobRec(c); return {se:Math.max(1, rc.s1-rc.s0+1), w:rc.w, l:rc.l, dp:rc.dp, up:rc.up, d0:rc.d0, d1:rc.d1, go:rc.go, gt:rc.gt, all:t}; }
 function jobCard(t, body){ return '<div class="jbcard"><h4>'+t+'</h4>'+body+'</div>'; }
-function jobFiredHtml(c){ var j=c.job, E=careerEsc, T=c.teams[j.from], o=jobTime(c), q=j.why==='expired' ? 'Your contract ends. The owner does not keep you.' : 'Owner ('+OWN_X.n[j.ty]+'): <i>« '+E(JOB_X.fire[j.ty])+' »</i>';
+function jobFiredHtml(c){ var j=c.job, E=careerEsc, T=c.teams[j.from], o=jobTime(c), q=j.why==='expired' ? 'Your contract ends. '+(OWN_X.gmN[j.ty] ? 'Your GM' : 'The owner')+' does not keep you.' : ogWho(j.ty)+': <i>« '+E(JOB_X.fire[j.ty])+' »</i>';   // v783 : « GM (Builder) » quand c'est ton DG
   return '<div class="mtitle">FIRED</div><div class="msub">'+E(T.full)+' · Season '+j.s+' · '+careerDateTxt(c, j.d).slice(4)+'</div>'
     +'<div class="jbcard jbq">'+q+'</div>'
     +jobCard('Your time here', '<div>'+jobPlural(o.se, 'season')+' · '+o.w+'-'+o.l+'-'+o.dp+'</div><div>'+(o.up ? jobPlural(o.up, 'promotion')+(o.d0!==o.d1 ? ' (D'+o.d0+' → D'+o.d1+')' : '') : 'No promotion')+'</div><div>Goals: '+o.go+' of '+o.gt+' done</div><div>Trust at the end: '+j.j+' / 100</div>')
@@ -13140,12 +13162,12 @@ function ivPanelHtml(c){ var j=c.job, k=IVS.k, T=k && c.teams[k]; if(!T || !j) r
 function jobOfferHtml(c){ var j=c.job, o=j.off, T=c.teams[o.k], E=careerEsc, st=jobStars(c, o.k), rk=ogRankOf(c, o.k), d=careerDateOf(c, c.date); logoCss();
   return '<div class="mtitle">JOB OFFER</div><div class="msub">'+CAREER_MON[d.m-1].slice(0, 3)+' '+d.d+' — '+E(T.city)+' '+E(T.nick)+' want you.</div>'
     +'<div class="jbcard jbclub"><span class="clogo" style="'+logoStyle(T.logo)+'"></span><div><b>'+E(T.full)+'</b><div>Division '+T.div+' · '+'★★★★★'.slice(0, st)+'☆☆☆☆☆'.slice(0, 5-st)+' · '+careerOrd(rk.rk)+' of '+rk.n+'</div></div></div>'
-    +jobCard('Owner: '+OWN_X.n[o.ty], o.g.map(function(g){ return '<div class="jbgoal">• '+E(g)+'</div>'; }).join(''))
+    +jobCard(OWN_X.gmN[o.ty] ? 'GM: '+OWN_X.gmN[o.ty] : 'Owner: '+OWN_X.n[o.ty], o.g.map(function(g){ return '<div class="jbgoal">• '+E(g)+'</div>'; }).join(''))
     +jobCard('Your contract', '<div>'+finFmt(o.ct.s)+' a season · '+o.ct.y+' seasons</div><div class="jbdim">Paid by the club (not in the cap).</div>')
     +'<button class="mbtn play" id="jbAccept" onclick="jobAccept()">Accept</button><button class="mbtn jbred" id="jbRefuse" onclick="jobRefuse()">Refuse and wait</button>'; }
-function jobContractHtml(c){ var j=c.job, T=c.teams[c.my], E=careerEsc, ty=ogType(c);
+function jobContractHtml(c){ var j=c.job, T=c.teams[c.my], E=careerEsc, ty=(j.ty && JOB_X.keep[j.ty]) ? j.ty : ogType(c);   // v783 : j.ty = qui te prolonge (proprio ou ton DG)
   return '<div class="mtitle">CONTRACT</div><div class="msub">'+E(T.full)+' · Season '+(c.season||1)+'</div>'
-    +'<div class="jbcard jbq">Owner ('+OWN_X.n[ty]+'): <i>« '+E(JOB_X.keep[ty])+' »</i></div>'
+    +'<div class="jbcard jbq">'+ogWho(ty)+': <i>« '+E(JOB_X.keep[ty])+' »</i></div>'
     +jobCard('Your new contract', '<div>'+finFmt(j.ct.s)+' a season · '+j.ct.y+' seasons</div><div class="jbdim">Paid by the club (not in the cap).</div>')
     +'<button class="mbtn play" id="jbOk" onclick="jobContractOk()">Accept</button><button class="mbtn jbred" id="jbLeave" onclick="jobLeave()">Leave the club</button>'; }
 function jobRetiredHtml(c){ var t=jobTot(c), E=careerEsc, cl=(c.me.rec||[]).map(function(r){ var n=Math.max(1, r.s1-r.s0+1); return '<div>'+E(c.teams[r.k] ? c.teams[r.k].city : r.k)+' ('+jobPlural(n, 'season')+')</div>'; }).join(''), cp=[];
@@ -17115,15 +17137,16 @@ var OV_X={tail:{money:'Good luck, Coach.', winner:'Do not disappoint me.', cheap
 var OV={on:false, it:null, i:0, ph:'', entry:false, timer:0, mine:'', his:''};   // ph : walk (il marche) · cue (la camera va a lui) · say (une bulle) · tone (Your answer:) · mine (ta bulle) · his (sa reponse) · out (il sort)
 function ovList(c){ return (c && Array.isArray(c.ovq)) ? c.ovq : []; }
 function ovOk(x){ return !!x && typeof x==='object' && ['start', 'end', 'cg'].indexOf(x.k)>=0 && typeof x.y==='string' && Array.isArray(x.b) && x.b.length>0 && x.b.every(function(t){ return typeof t==='string'; }); }
-function ovPush(c, it){ if(!c || careerCoachOn(c) || !ovOk(it)) return;   /* v781 : Coach only : le proprio ne vient plus au bureau 3D (ses objectifs et le renvoi restent ; v783 : ton DG) */ c.ovq=ovList(c).filter(function(x){ return x.k!==it.k; }); c.ovq.push(it); }   // au plus un de chaque sorte : le dernier gagne
+function ovPush(c, it){ if(!c || (careerCoachOn(c) && !it.gm) || !ovOk(it)) return;   /* v781 : Coach only : le proprio ne vient plus au bureau 3D ; v783 : seul ton DG (it.gm) vient */ c.ovq=ovList(c).filter(function(x){ return x.k!==it.k; }); c.ovq.push(it); }   // au plus un de chaque sorte : le dernier gagne
 function ovPick(c){ var e=null, g=null, s=null; ovList(c).forEach(function(x){ if(x.k==='end') e=x; else if(x.k==='cg') g=x; else if(x.k==='start') s=x; });
   if(e) return e; if(OV.entry) return null; return g || s; }   // end > cg > start ; une visite par entree (sauf « end » : le renvoi / le contrat, tout de suite)
-function ovHold(c){ return !!(c && c.job && offActive() && ((OV.on && OV.it && OV.it.k==='end') || ovList(c).some(function(x){ return x.k==='end'; }))); }   // CONTRACT / FIRED attendent sa visite
+function ovHold(c){ return !!(c && c.job && offActive() && ((OV.on && OV.it && OV.it.k==='end') || (CT.on && CT.gm && CT.gm.v && CT.gm.v.k==='end') || ovList(c).some(function(x){ return x.k==='end'; }))); }   // CONTRACT / FIRED attendent sa visite
 function ovWatch(c){ if(!c || c.job) return; var S=c.season||1, C=c.cup, H=c.champ;   // ta coupe gagnee (chaque jour, careerStep) : une seule fois chacune (.ov)
   if(C && C.s===S && C.w===c.my && !C.ov){ C.ov=1; ovPush(c, {k:'cg', y:'cup', ty:ogType(c), o:c.my, b:['Coach, what a win! The whole city is proud.', 'League Cup. I will remember this.']}); }
   if(H && H.s===S && H.w===c.my && !H.ov){ H.ov=1; ovPush(c, {k:'cg', y:'cup', ty:ogType(c), o:c.my, b:['Coach, what a win! The whole city is proud.', 'Champions Cup. I will remember this.']}); } }
 function ovTry(){ var c=CAREER; if(!c || OV.on || CT.on || !OFF.on || OFF.at!=='hub' || CAREER_VIEW!=='hub' || CELL.on || OFF_MEET || OFF_WAITQ) return false;
-  var it=ovPick(c); if(!it) return ctVisitTry(c); ovStart(c, it); return true; }   // v778 : le proprio d'abord ; sinon ton coach, s'il a une idee en file (c.cq)
+  var it=ovPick(c); if(!it) return ctVisitTry(c); if(it.gm) return gvStart(c, it, true); ovStart(c, it); return true; }   // v783 : une visite de ton DG (gm:1) : sa discussion (gvStart)
+function ovTry2d(c, it){ if(!it || c.job || !gvC() || CT.on || OV.on || CELL.on || OFF_MEET || OFF_WAITQ) return false; return gvStart(c, it, false); }   // v783 : sans 3D : la carte de ton DG (les objectifs de la saison) ; une fin (renvoi / contrat) : rien, FIRED / CONTRACT suffisent   // v778 : le proprio d'abord ; sinon ton coach, s'il a une idee en file (c.cq)
 function ovStart(c, it){ c.ovq=ovList(c).filter(function(x){ return x!==it; });   // la visite commence : plus en file (un rechargement ne la refait pas)
   clearTimeout(OV.timer); OV.on=true; OV.it=it; OV.i=0; OV.ph='walk'; OV.entry=true; OV.mine=''; OV.his=''; careerSave();
   hj3dSend('owner', {s:'in'}); offGo('door', null);   // la camera a la porte : on le voit entrer
@@ -17279,7 +17302,7 @@ function ctOpen(){ var c=ctC(); if(!c || CT.on || OV.on || CELL.on || CAREER_VIE
   if(d3){ CT.ph='walk'; hj3dSend('owner', {s:'in', who:'coach'}); offGo('door', null); CT.tm=setTimeout(ctSeat, OV_X.walk); ctPaint(); }
   else{ CT.ph='topic'; careerGo('ctalk', true); } }
 function ctSeat(){ if(!CT.on || CT.ph!=='walk') return; clearTimeout(CT.tm); hj3dSend('owner', {s:'skip'});   // toucher l'ecran (ou son temps de marche) : il est assis ; la camera va a son visage
-  CT.ph='cue'; ctPaint(); offGo('owner', function(){ if(CT.on && CT.ph==='cue'){ CT.ph=CT.hc ? 'hcq' : (CT.gm ? 'gtopic' : (CT.vis ? 'vans' : 'topic')); ctPaint(); if(CT.gm && CT.gm.pre!=null){ var pu=CT.gm.pre; CT.gm.pre=null; gtAsk('sign', pu); } } }); }   // v782 : CT.gm = la visite de ton DG (Ask your GM : le joueur est deja choisi)
+  CT.ph='cue'; ctPaint(); offGo('owner', function(){ if(CT.on && CT.ph==='cue'){ CT.ph=CT.hc ? 'hcq' : (CT.gm ? (CT.gm.v ? 'gvsay' : (CT.gm.go==='goals' ? 'ggoals' : 'gtopic')) : (CT.vis ? 'vans' : 'topic')); ctPaint(); if(CT.gm && CT.gm.pre!=null){ var pu=CT.gm.pre; CT.gm.pre=null; gtAsk('sign', pu); } } }); }   // v782 : CT.gm = la visite de ton DG (Ask your GM : le joueur est deja choisi)
 function ctTap(){ if(CT.ph==='walk') ctSeat(); else if(CT.ph==='say') ctNext(); }
 function ctRefresh(){ if(CT.d3) ctPaint(); else careerRender(); }
 function ctModel(c){ var T=c.teams[c.my], P=CT.ph, m={who:ctCoachName(c), txt:'', lbl:'', b:[]}, B=function(id, t, on, cls){ m.b.push({id:id, t:t, on:on, cls:cls||''}); };
@@ -17302,10 +17325,10 @@ function ctBtnHtml(b){ return '<button class="mbtn'+(b.cls ? ' '+b.cls : '')+'" 
 function ctMod(c){ return CT.hc ? hcModel(c) : (CT.gm ? gtModel(c) : ctModel(c)); }   // v782 : la visite de ton DG a son propre modele et sa Relation gm:<club>
 function ctRelKey(c){ return CT.gm ? gtKey(c) : ctKey(c); }
 function ctPaint(){ var sy=document.getElementById('offSay'), bar=document.getElementById('offBar'), c=(CT.hc || CT.gm) ? CAREER : ctC(); if(!sy || !bar || !CT.on || !c) return; var m=ctMod(c);
-  sy.innerHTML=m.txt ? '<div class="who">'+careerEsc(m.who)+'</div>'+careerEsc(m.txt)+(m.norel ? '' : relBarHtml(c, ctRelKey(c))) : ''; sy.style.visibility=m.txt ? '' : 'hidden';
+  sy.innerHTML=m.txt ? '<div class="who">'+careerEsc(m.who)+'</div>'+careerEsc(m.txt).replace(/\n/g, '<br>')+(m.norel ? '' : relBarHtml(c, ctRelKey(c)))+(m.trust ? trustBarHtml(c) : '') : ''; sy.style.visibility=m.txt ? '' : 'hidden';
   bar.innerHTML=(m.lbl ? '<div class="ctlbl">'+m.lbl+'</div>' : '')+m.b.map(ctBtnHtml).join('');
   var oc=document.getElementById('offCell'); if(oc) oc.innerHTML=''; var oo=document.getElementById('offOwn'); if(oo) oo.innerHTML=''; }
-function ctHtml(c){ var m=ctMod(c), h='<div class="mtitle">💬 '+careerEsc(m.who)+'</div>'+(m.txt ? '<div class="msub ctsay">'+careerEsc(m.txt)+'</div>' : '')+(m.norel ? '' : relBarHtml(c, ctRelKey(c)))+(m.lbl ? '<div class="msub">'+m.lbl+'</div>' : ''), tones=m.b.filter(function(b){ return b.cls.indexOf('tone')===0; });
+function ctHtml(c){ var m=ctMod(c), h='<div class="mtitle">💬 '+careerEsc(m.who)+'</div>'+(m.txt ? '<div class="msub ctsay">'+careerEsc(m.txt).replace(/\n/g, '<br>')+'</div>' : '')+(m.norel ? '' : relBarHtml(c, ctRelKey(c)))+(m.trust ? trustBarHtml(c) : '')+(m.lbl ? '<div class="msub">'+m.lbl+'</div>' : ''), tones=m.b.filter(function(b){ return b.cls.indexOf('tone')===0; });
   m.b.filter(function(b){ return b.cls.indexOf('tone')!==0; }).forEach(function(b){ h+=ctBtnHtml(b); });
   if(tones.length) h+='<div class="tonerow">'+tones.map(ctBtnHtml).join('')+'</div>';
   return h; }
@@ -17433,17 +17456,21 @@ function gtTalkStart(c){ var L=(c.gtl=Array.isArray(c.gtl) ? c.gtl : []), n=L.fi
   if(n>=GT_X.talks){ var r=relGet(c, gtKey(c)); r.v=Math.max(0, r.v-GT_X.over); } L.push(c.date); while(L.length>10) L.shift(); careerSave(); }
 function gtSet(c, sub, arg){ var x={k:sub, due:c.date+GT_X.due}; if(sub==='need') x.pos=arg; else x.uid=arg; c.gmt=x; careerSave(); }   // une tache a la fois : la nouvelle remplace l'ancienne
 function gtOk(x){ return !!x && typeof x==='object' && typeof x.due==='number' && ((x.k==='need' && ['C', 'W', 'D', 'G'].indexOf(x.pos)>=0 && (x.thr===undefined || typeof x.thr==='number') && (x.have===undefined || Array.isArray(x.have))) || ((x.k==='sign' || x.k==='trade') && typeof x.uid==='number')); }
-function gtOpen(uid){ var c=gtC(); if(!c || CT.on || OV.on || CELL.on || OFF_MEET || OFF_WAITQ) return; if(uid!=null && !faFind(c, uid)) return; if(uid==null) uid=null;
+function gtOpen(uid, go){ var c=gtC(); if(!c || CT.on || OV.on || CELL.on || OFF_MEET || OFF_WAITQ) return; if(uid!=null && !faFind(c, uid)) return; if(uid==null) uid=null; go=(go==='goals') ? 'goals' : '';   // v783 : go = 'goals' : l'icone TRUST ouvre la visite sur My goals
   if(CAREER_VIEW!=='hub' && !(uid!=null && CAREER_VIEW==='fa')) return; var d3=offActive() && OFF.on; if(d3 && uid==null && OFF.at!=='hub') return;
   if(d3 && CAREER_VIEW!=='hub') careerGo('hub', true);   // « Ask your GM » depuis Free agents : il vient au bureau (retour au hub a la fin)
   gtTalkStart(c); clearTimeout(CT.tm);
-  CT.on=true; CT.d3=d3; CT.q=[]; CT.after=''; CT.sub=''; CT.arg=null; CT.ex=0; CT.used={}; CT.bonus=0; CT.kind=''; CT.sure=false; CT.his=''; CT.idea=null; CT.mine=''; CT.pg=0; CT.chance=0; CT.vis=null; CT.va=''; CT.hc=null; CT.gm={pre:uid, pg:0};
+  CT.on=true; CT.d3=d3; CT.q=[]; CT.after=''; CT.sub=''; CT.arg=null; CT.ex=0; CT.used={}; CT.bonus=0; CT.kind=''; CT.sure=false; CT.his=''; CT.idea=null; CT.mine=''; CT.pg=0; CT.chance=0; CT.vis=null; CT.va=''; CT.hc=null; CT.gm={pre:uid, pg:0, go:go};
   if(d3){ CT.ph='walk'; hj3dSend('owner', {s:'in', who:'coach', look:hcLook(c.teams[c.my].gm.n)}); offGo('door', null); CT.tm=setTimeout(ctSeat, OV_X.walk); ctPaint(); }
-  else { CT.ph='gtopic'; careerGo('ctalk', true); if(uid!=null){ CT.gm.pre=null; gtAsk('sign', uid); } } }
+  else { CT.ph=go ? 'ggoals' : 'gtopic'; careerGo('ctalk', true); if(uid!=null){ CT.gm.pre=null; gtAsk('sign', uid); } } }
 function gtModel(c){ var P=CT.ph, m={who:gtWho(c), txt:'', lbl:'', b:[]}, B=function(id, t, on, cls){ m.b.push({id:id, t:t, on:on, cls:cls||''}); };
   if(P==='walk') m.txt='*Knock knock*';
   else if(P==='gtopic'){ if(relNotNow(c, gtKey(c))){ m.txt='Not now.'; B('gtLeave', 'Leave', 'ctLeave()'); }
-    else { m.txt='You wanted to see me, Coach?'; m.lbl='Talk about:'; B('gtSubSign', 'Sign this player', "gtSub('sign')"); B('gtSubTrade', 'Trade this player', "gtSub('trade')"); B('gtSubNeed', 'I need a …', "gtSub('need')"); B('gtLeave', 'Leave', 'ctLeave()'); } }
+    else { m.txt='You wanted to see me, Coach?'; m.lbl='Talk about:'; B('gtSubSign', 'Sign this player', "gtSub('sign')"); B('gtSubTrade', 'Trade this player', "gtSub('trade')"); B('gtSubNeed', 'I need a …', "gtSub('need')"); B('gtSubGoals', 'My goals', "gtSub('goals')"); B('gtLeave', 'Leave', 'ctLeave()'); } }
+  else if(P==='gvsay'){ m.txt=CT.gm.v.b.join('\n'); m.trust=1; m.norel=1; m.lbl='Say it:'; REL_TONES.forEach(function(t){ B('gvTone'+REL_NAME[t], REL_NAME[t], "gvTone('"+t+"')", 'tone '+t); }); }   // v783 : la visite de ton DG (objectifs, renvoi, contrat) : ses mots + TRUST, puis Mean / Neutral / Nice
+  else if(P==='ggoals'){ var og=c.og; m.trust=1; m.norel=1; m.txt='Your goals:\n'+(og ? og.g.map(function(g){ return OG_IC[g.st]+' '+g.t+' '+ogStTxt(g.st); }).join('\n') : 'None yet.'); m.lbl='Your answer:';
+    m.b.push({id:'gtNotReal', t:'This goal is not realistic', on:'gtGoalOpen()', cls:'full', dis:!og || og.talk || relNotNow(c, gtKey(c))}); B('gtBack', '‹ Back', 'gtBack()'); }   // v783 : My goals : … en bonne voie, ! en retard, ✓ atteint
+  else if(P==='gpick'){ var og2=c.og; m.trust=1; m.norel=1; m.txt='Which goal?'; if(og2) og2.g.forEach(function(g, i){ if(g.st!=='ok') B('gtG'+i, careerEsc(ogCap(g.s)), 'gtGoal('+i+')', 'full'); }); B('gtBack', '‹ Back', 'gtBack()'); }
   else if(P==='glist'){ var L=gtList(c), pg=Math.max(0, Math.min(CT.gm.pg, Math.max(0, Math.ceil(L.length/GT_X.page)-1))); m.txt='Which player?';
     L.slice(pg*GT_X.page, pg*GT_X.page+GT_X.page).forEach(function(p){ B('gtP'+p.uid, careerEsc(gtLbl(p)), 'gtPlayer('+p.uid+')'); });
     if(L.length>GT_X.page) B('gtMore', 'More ▸', 'gtMore()'); B('gtBack', '‹ Back', 'gtBack()'); }
@@ -17453,10 +17480,11 @@ function gtModel(c){ var P=CT.ph, m={who:gtWho(c), txt:'', lbl:'', b:[]}, B=func
   else if(P==='gidea'){ m.txt=CT.idea.t; B('gtAccept', 'Accept', 'gtIdeaAns(1)', 'play'); B('gtNo', 'No', 'gtIdeaAns(0)'); }
   else if(P==='gtone'){ m.who='COACH'; m.txt=CT.mine; m.lbl='Say it:'; REL_TONES.forEach(function(t){ B('gtTone'+REL_NAME[t], REL_NAME[t], "gtTone('"+t+"')", 'tone '+t); }); }
   return m; }
-function gtSub(s){ var c=gtC(); if(!c || !CT.on || !CT.gm || CT.ph!=='gtopic' || ['sign', 'trade', 'need'].indexOf(s)<0) return; CT.sub=s;
+function gtSub(s){ var c=gtC(); if(!c || !CT.on || !CT.gm || CT.ph!=='gtopic' || ['sign', 'trade', 'need', 'goals'].indexOf(s)<0) return; CT.sub=s;
+  if(s==='goals'){ CT.ph='ggoals'; ctRefresh(); return; }   // v783 : My goals
   if(!faOpen(c)){ CT.q=[{who:'his', t:GT_X.closed}]; CT.after='out'; CT.ph='say'; }   // la fenetre est fermee (le plus simple : il le dit et part)
   else if(s==='need') CT.ph='gpos'; else { CT.gm.pg=0; CT.ph='glist'; } ctRefresh(); }
-function gtBack(){ if(CT.on && CT.gm && (CT.ph==='glist' || CT.ph==='gpos')){ CT.ph='gtopic'; ctRefresh(); } }
+function gtBack(){ if(CT.on && CT.gm && (CT.ph==='glist' || CT.ph==='gpos' || CT.ph==='ggoals')){ CT.ph='gtopic'; ctRefresh(); } else if(CT.on && CT.gm && CT.ph==='gpick'){ CT.ph='ggoals'; ctRefresh(); } }
 function gtMore(){ var c=gtC(); if(!c || !CT.gm || CT.ph!=='glist') return; var pages=Math.max(1, Math.ceil(gtList(c).length/GT_X.page)); CT.gm.pg=(CT.gm.pg+1)%pages; ctRefresh(); }
 function gtPlayer(uid){ if(CT.on && CT.gm && CT.ph==='glist') gtAsk(CT.sub, uid); }
 function gtPos(g){ if(CT.on && CT.gm && CT.ph==='gpos' && GT_X.pn[g]) gtAsk('need', g); }
@@ -17481,6 +17509,24 @@ function gtTone(t){ var c=gtC(); if(!c || !CT.on || !CT.gm || CT.ph!=='gtone' ||
   else if(CT.ex<1){ CT.ex=1; CT.his=GT_X.second[ty]; CT.ph='gans'; }   // 2e replique de lui, ta 2e reponse
   else { CT.q=[{who:'his', t:GT_X.refuse}]; CT.after='out'; CT.ph='say'; }
   careerSave(); ctRefresh(); }
+// ===== v783 : TON DG TE DONNE TES OBJECTIFS ET PEUT TE RENVOYER (Coach only ; docs/PROJECT-NOTES.md « Decision — v783 », apercus v783-apercu-1.jpg / -2.jpg) =====
+// Ses objectifs / sa jauge TRUST / son renvoi : c.og (by:'gm'), ogChk, ogDay... du proprio, avec le DG comme auteur (ogGm, ogType = son type). Ses visites (start | end : fire / keep) arrivent par c.ovq (it.gm = 1) :
+// 3D = ovTry -> gvStart (la discussion de la v782 : bulle GM <NOM> + TRUST, Say it: Mean / Neutral / Nice, relTone gm:<club>, sa reponse, il sort ; FIRED / CONTRACT APRES, ovHold) ; 2D = ovTry2d (la carte, objectifs seulement).
+// Dans la visite 💬 GM : 4e sujet My goals (ggoals : … ! ✓ + etat + TRUST) -> This goal is not realistic (1 fois par saison : gpick -> gtGoal -> ogReply).
+function gvC(){ var c=CAREER; return (c && c.role==='coach' && c.teams[c.my] && c.teams[c.my].gm) ? c : null; }   // comme gtC, mais aussi renvoye / fin de contrat (c.job est pose : sa visite de fin)
+function gvStart(c, it, d3){ var T=c.teams[c.my]; c.ovq=ovList(c).filter(function(x){ return x!==it; }); if(!gvC() || !T.gm) return false;
+  clearTimeout(CT.tm); CT.on=true; CT.d3=d3; CT.q=[]; CT.after=''; CT.sub=''; CT.arg=null; CT.ex=0; CT.used={}; CT.bonus=0; CT.kind=''; CT.sure=false; CT.his=''; CT.idea=null; CT.mine=''; CT.pg=0; CT.chance=0; CT.vis=null; CT.va=''; CT.hc=null; CT.gm={pre:null, pg:0, go:'', v:it};
+  careerSave();
+  if(d3){ OV.entry=true; CT.ph='walk'; hj3dSend('owner', {s:'in', who:'coach', look:hcLook(T.gm.n)}); offGo('door', null); CT.tm=setTimeout(ctSeat, OV_X.walk); ctPaint(); }
+  else { CT.ph='gvsay'; careerGo('ctalk', true); }
+  return true; }
+function gvTone(t){ var c=gvC(); if(!c || !CT.on || !CT.gm || !CT.gm.v || CT.ph!=='gvsay' || REL_TONES.indexOf(t)<0) return; var it=CT.gm.v, key=gtKey(c), ty=relGet(c, key).t;
+  var mine=OV_X.ans[ovAnsKey(it)][REL_TONES.indexOf(t)]; relTone(c, key, t);
+  CT.q=[{who:'me', t:mine}, {who:'his', t:relNotNow(c, key) ? 'Not now.' : REL_HIM[ty][t]}]; CT.after='out'; CT.ph='say'; careerSave(); ctRefresh(); }   // ta bulle, sa reponse courte (selon son type cache), puis il sort
+function gtGoalOpen(){ var c=gtC(), og=c && c.og; if(!c || !og || !CT.on || !CT.gm || CT.ph!=='ggoals' || og.talk || relNotNow(c, gtKey(c))) return; CT.ph='gpick'; ctRefresh(); }
+function gtGoal(i){ var c=gtC(), og=c && c.og, g=og && og.g[i]; if(!c || !CT.on || !CT.gm || CT.ph!=='gpick' || !g || og.talk || g.st==='ok') return;
+  og.talk=true; var old=g.s, r=ogReply(c, g, i); if(r.pen) ogAdd(c, r.pen);   // sa reponse selon son type (ogReply) ; « You are soft. » = TRUST -5
+  CT.q=[{who:'me', t:'This goal is not realistic: '+old+'.'}, {who:'his', t:r.text}]; CT.after='out'; CT.ph='say'; careerSave(); ctRefresh(); }
 // chaque jour (careerStep) : sa tache. Sign : l'offre a l'agent libre (c.fao, decidee au marche du lundi) ; Trade : un echange avec un club de l'ordi ; Need : un agent libre meilleur que ton pire regulier, sinon un echange. Reussi : « GM <nom>: Done. ... » ; a due : « GM <nom>: I tried. »
 function gtRoom(c, p){ var T=c.teams[c.my]; if(p.arret100!=null || p.pos==='G') return faGoalies(T).length<FA_MAX_G; if(T.skaters.length<FA_MAX_SK) return true;
   var reg=ctRegs(T), v=T.skaters.filter(function(q){ return reg.indexOf(q)<0 && !q.ln; }).sort(function(a, b){ return finRating(a)-finRating(b) || (a.uid-b.uid); })[0]; if(!v) return false; faRelease(c, T, v); return true; }   // l'effectif est plein : il libere le moins utile (hors des reguliers)
@@ -18039,7 +18085,7 @@ function cellDrawLock(x, c){   // l'ecran verrouille : la date en gros, la notif
   x.textAlign='center'; x.fillStyle='#9fb0c6'; x.font='bold 28px '+OFF_SANS; x.fillText(n+' new message'+(n===1 ? '' : 's'), CELL_W/2, U.notif.y+U.notif.h+52);
   x.fillStyle='rgba(255,255,255,0.7)'; x.fillRect(U.home.x+30, U.home.y+14, U.home.w-60, 8); }
 function cellDrawMsgs(x, c){   // Messages : l'en-tete (Back, l'avatar, Owner), les bulles du proprio, la plus recente en bas ; ▲ ▼ quand il y en a plus
-  x.fillStyle='#0d1117'; x.fillRect(0, 0, CELL_W, CELL_H); cellStatus(x, c); var U=CELL_UI, M=cellMsgs(c, CELL.conv), cv=cellConv(CELL.conv), Z=(CELL.zn=[]), og=(CELL.conv==='owner' && c.og) ? c.og : null;   // v769 : og = TRUST + les 3 objectifs en haut, « This goal is not realistic » en bas (zones touchables : CELL.zn)
+  x.fillStyle='#0d1117'; x.fillRect(0, 0, CELL_W, CELL_H); cellStatus(x, c); var U=CELL_UI, M=cellMsgs(c, CELL.conv), cv=cellConv(CELL.conv), Z=(CELL.zn=[]), og=(CELL.conv==='owner' && c.og && !ogGm(c)) ? c.og : null;   // v769 : og = TRUST + les 3 objectifs en haut, « This goal is not realistic » en bas (zones touchables : CELL.zn)
   x.fillStyle='#161d27'; x.fillRect(0, 54, CELL_W, 90); x.fillStyle='#26303d'; x.fillRect(0, 144, CELL_W, 3);
   offRR(x, U.back, '#2a6df0'); x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold 32px '+OFF_SANS; x.fillText('‹ Back', U.back.x+U.back.w/2, U.back.y+U.back.h/2+11);
   cellAvatar(x, 232, 99, 28); x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 36px '+OFF_SANS; x.fillText(cv.n, 276, 100); x.fillStyle='#8fa0b5'; x.font='bold 20px '+OFF_SANS; x.fillText(og ? ogSub(c) : cv.sub, 276, 126, 230);
@@ -18174,7 +18220,7 @@ function cellPanelShow(){   // sans 3D : le panneau Messages en HTML (le meme co
   if(CELL.conv==='iv'){ p.innerHTML=ivPanelHtml(c); var l3=document.getElementById('cellList'); if(l3) l3.scrollTop=l3.scrollHeight; return; }   /* v773 : l'entrevue (chomage, 2D : le panneau ; pas de dessin 3D) */
   cellReadNow(c); if(CELL.conv==='gms'){ p.innerHTML=gmsPanelHtml(c); var l2=document.getElementById('cellList'); if(l2 && GMS.scr==='chat') l2.scrollTop=l2.scrollHeight; return; }   /* v740 : l'onglet GMs */
   if(CELL.conv==='agents'){ p.innerHTML=agPanelHtml(c); var l1=document.getElementById('cellList'); if(l1 && AGS.scr==='chat') l1.scrollTop=l1.scrollHeight; return; }   /* v739 : l'onglet Agents : la liste, la conversation, l'offre */
-  var M=cellMsgs(c, CELL.conv), cv=cellConv(CELL.conv), ow=(CELL.conv==='owner' && c.og);   // v769 : ow = le proprio : TRUST + les 3 objectifs en haut, le bouton en bas
+  var M=cellMsgs(c, CELL.conv), cv=cellConv(CELL.conv), ow=(CELL.conv==='owner' && c.og && !ogGm(c));   // v769 : ow = le proprio : TRUST + les 3 objectifs en haut, le bouton en bas
   p.innerHTML='<div class="cellhd"><button class="mbtn sm" id="cellBack" onclick="cellClose()">‹ Back</button><span class="cellav"></span><b>'+cv.n+'</b><small>'+careerEsc(ow ? ogSub(c) : cv.sub)+'</small></div>'
     +'<div class="celltabs">'+CELL_CONVS.map(function(cc){ var un=cellUnread(c, cc.k); return '<button class="mbtn sm'+(cc.k===CELL.conv ? ' on' : '')+'" data-conv="'+cc.k+'" onclick="cellSwitch(\''+cc.k+'\')">'+cc.n+(un ? ' ('+un+')' : '')+'</button>'; }).join('')+'</div>'
     +(ow ? ogBoxHtml(c) : '')
@@ -18402,7 +18448,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
   if(!inPrac && v==='ctalk' && (!c || !CT.on || CT.d3 || !(CT.hc || CT.gm || ctC()))){ v='hub'; CAREER_VIEW='hub'; }   // v777 : la discussion 2D n'existe que pendant la discussion
   if(!inPrac && c && c.job && (v==='fired' || v==='contract' || v==='jobless' || v==='joboffer' || v==='retired')){ var jv=jobView(c); if(jv!==v){ v=jv; CAREER_VIEW=jv; } if(OFF.on) offLeave(); }   // v771 : ces ecrans sont en 2D ; le bureau 3D se ferme
   if(!inPrac && v==='hub' && c) cupAutoOpen(c);   // v710 : un tirage est du : son ecran s'ouvre une fois
-  if(!inPrac && v==='hub' && c && ovList(c).length && !offActive()) c.ovq=[];   // v774 : sans 3D (2D, ou la 3D ne repond pas) : pas de visite, les textos suffisent
+  if(!inPrac && v==='hub' && c && ovList(c).length && !offActive()){ var gv0=ovList(c).filter(function(x){ return x.gm && x.k==='start'; })[0]; c.ovq=[]; if(gv0 && ovTry2d(c, gv0)) return; }   // v774 : sans 3D (2D, ou la 3D ne repond pas) : pas de visite, les textos suffisent ; v783 : sauf les objectifs de ton DG (la carte)
   if(!inPrac && v==='hub' && c && c.cq){ if(!ctC()) delete c.cq; else if(!offActive() && !CT.on && !OV.on && !CELL.on && !OFF_MEET && !OFF_WAITQ){ ctVisit2d(c); return; } }   // v778 : son idee : sans 3D, la carte de discussion s'ouvre au hub
   if(!inPrac && OFF.on && !offActive()) offLeave();   // v608 : la 3D est tombee -> les ecrans d'aujourd'hui
   if(!inPrac && (v==='hub' || v==='report') && c && (c.teams[c.my].coach || c.interim==='me') && offActive()) offEnter();   // v612 : apres le match, le bureau s'ouvre sur la feuille de match   // v608 : le hub de carriere = le bureau du coach
