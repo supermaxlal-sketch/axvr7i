@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v783</title>
+<title>Deck 3D v784</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1635,7 +1635,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v783';
+var GAME_VERSION='v784';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -13862,7 +13862,8 @@ function careerNew(myKey, role, seed){   // une carriere neuve : les 40 equipes,
   if(!c.teams[myKey]) return null;
   c.role=(role==='gm' || role==='coach') ? role : 'both'; c.seed=((role==='gm' || role==='coach') && seed) ? seed : 1+Math.floor(careerRand()*1e9); c.nw=1; careerUpgrade(c);   // v781 : role 'coach' (sa graine : les noms des DG de la liste) ; v768 : le role (seul 'both' existe) ; les archetypes viennent de careerUpgrade (v24 -> v25)   // v718 : nw = une carriere neuve (la courbe des notes recalcule ses places de badge)   // v484 : age, plafonds, experience
   if(c.role==='coach'){ c.fm='ai'; delete c.fq; }   // v781 : Coach only : ton DG gere l'argent
-  careerNewSchedules(c); ogStart(c); return careerLbs(c);   // v769 : les 3 objectifs du proprio de la saison 1 (et son texto)   // v656 : le poids, des la creation
+  careerNewSchedules(c); if(c.role==='gm') ctStart(c);   // v784 : GM only : ton coach du debut a un contrat deja commence
+  ogStart(c); return careerLbs(c);   // v769 : les 3 objectifs du proprio de la saison 1 (et son texto)   // v656 : le poids, des la creation
 }
 function careerRoundRobin(keys, cycles){   // methode du cercle : n-1 rondes de n/2 matchs, `cycles` cycles (v707 : 2 en D1/D2, 3 en D3/D4) ; recoit celle qui a le moins recu, puis la paire alterne
   var n=keys.length, rounds=[], home={}, last={};
@@ -14153,8 +14154,8 @@ function careerSimSide(c, key, vs){   // une equipe : ses habilles (ni blesses n
 // v778 : le STYLE dans le simulateur (l'ordi n'en avait aucun ici : petit effet simple, SIM_STYLE = [attaque, defense] en %) : seulement TON equipe en GM only, quand ton coach tient parole ce jour-la (T.coach.req.style.nx.ok)
 var SIM_STYLE={press:[0.05, -0.05], trap:[-0.03, 0.03], safe:[-0.05, 0.05], balanced:null};
 function careerSimStyle(c, key, T){ if(!c || key!==c.my) return null; var f=null;
-  if(careerGmOn(c)){ var co=T.coach, r=co && co.req && co.req.style; f=(r && r.nx && r.nx.ok && SIM_STYLE[r.v]) ? SIM_STYLE[r.v] : null; }
-  var b=(T.fb && T.fb.v>0) ? CT_X.simBoost : 0;   // v779 : le boost du renvoi (+8) : +3 % en attaque ET en defense, cumule avec le style ; l'aime (-1) : rien
+  var pan=0; if(careerGmOn(c)){ var co=T.coach, r=co && co.req && co.req.style; f=(r && r.nx && r.nx.ok && SIM_STYLE[r.v]) ? SIM_STYLE[r.v] : null; if(co && co.ct && co.ct.nn && ctStreak(c)>=CT_R.loss) pan=CT_R.panic; }   // v784 : son stress : 3 defaites de suite = -3 % attaque et defense, jusqu'a la prochaine victoire
+  var b=((T.fb && T.fb.v>0) ? CT_X.simBoost : 0)-pan;   // v779 : le boost du renvoi (+8) : +3 % en attaque ET en defense, cumule avec le style ; l'aime (-1) : rien
   return b ? (f ? [f[0]+b, f[1]+b] : [b, b]) : f; }
 function careerSimRateS(S, u){ var r=careerSimRate(u), f=S && S.sty; return f ? {a:r.a*(1+f[0]), d:r.d*(1+f[1])} : r; }   // l'attaque et la defense d'un cinq, avec le style de son equipe
 function careerSimUnit(S, i){   // les cinq sur la glace a la presence i : un trio (la ligne de la presence) + une paire (decalee d'une presence)
@@ -17192,7 +17193,7 @@ var CT_X={keep:0.60, keepRel:0.004, ins:15, tryB:25, insRel:2, over:3, talks:2, 
   second:{oldschool:'Still no. That is how we do it here.', developer:'Still no, but I am listening. Try again.', players:'I understand you. But my answer is the same.', tactician:'The numbers say no. Do you have something new?', hothead:'I said no! Do not push me.'},
   fireOwn:5, boost:8, boostN:5, liked:-1, likedN:3, asstMinus:10, simBoost:0.03, hireMsg:'Hire a coach.', hireLoss:3, hireLast:5, hireNeed:3, contract:[2, 3],   // v779 : le renvoi : proprio -5, moral +8 x 5 matchs (aime : -1 x 3), l'assistant = moyenne - 10, l'interim : 3 defaites sur 5 -> texto, puis -3 par lundi
   bye:{oldschool:'You will regret this.', developer:'The kids needed more time.', players:'Tell the boys I am proud of them.', tactician:'You will not find a better system.', hothead:'Fine! I never liked this place!'}};   // sa phrase en partant, selon son caractere
-var CT={on:false, d3:false, ph:'', q:[], after:'', sub:'', arg:null, ex:0, used:{}, bonus:0, kind:'', sure:false, his:'', idea:null, mine:'', pg:0, tm:0, chance:0, vis:null, va:'', hc:null};   // v780 : hc = l'entrevue d'un candidat coach (phases hcq · hcw) ; ph : walk · cue · topic · plist · slist · say · ans · idea · tone · out ; v778 : vans (Your answer: Yes / Not now / No de sa visite) ; vis = son idee, va = ta reponse
+var CT={on:false, d3:false, ph:'', q:[], after:'', sub:'', arg:null, ex:0, used:{}, bonus:0, kind:'', sure:false, his:'', idea:null, mine:'', pg:0, tm:0, chance:0, vis:null, va:'', hc:null, dn:0, free:false};   // v784 : dn = la duree choisie (1-5) pour un contrat, free = « Yes, you are out » ; v780 : hc = l'entrevue d'un candidat coach (phases hcq · hcw) ; ph : walk · cue · topic · plist · slist · say · ans · idea · tone · out ; v778 : vans (Your answer: Yes / Not now / No de sa visite) ; vis = son idee, va = ta reponse
 var CT_SUBS=['play', 'age', 'style', 'bench'];
 function ctC(){ var c=CAREER; return (c && careerGmOn(c) && c.teams[c.my] && c.teams[c.my].coach) ? c : null; }
 function ctKey(c){ return 'co:'+c.my; }
@@ -17250,18 +17251,20 @@ function ctEnsure(c){ if(c.ctl!==undefined){ if(Array.isArray(c.ctl)) c.ctl=c.ct
   if(c.gmt!==undefined && !gtOk(c.gmt)) delete c.gmt; if(c.gtl!==undefined){ if(Array.isArray(c.gtl)) c.gtl=c.gtl.filter(function(d){ return typeof d==='number'; }); else delete c.gtl; }   // v782 : la tache de ton DG, tes visites : seulement des elements lisibles
   if(c.hcw!==undefined && typeof c.hcw!=='number') delete c.hcw;   // v780 : la semaine des entrevues ; le profil / caractere / competences fixes des candidats ; le contrat du coach engage
   (c.cpool||[]).forEach(function(x){ if(x.pf!==undefined && !COACH_PROFILES[x.pf]) delete x.pf; if(x.pe!==undefined && OWN_X.coach.indexOf(x.pe)<0) delete x.pe; if(x.sk!==undefined && !(Array.isArray(x.sk) && x.sk.length===4 && x.sk.every(function(v){ return typeof v==='number'; }))) delete x.sk; if(x.lv!==undefined && !(x.lv>=1)) delete x.lv; });
-  Object.keys(c.teams).forEach(function(k){ var co=c.teams[k].coach; if(co && co.ct!==undefined && !(co.ct && typeof co.ct==='object' && co.ct.s>0 && co.ct.y>=0)) delete co.ct; });
+  Object.keys(c.teams).forEach(function(k){ var co=c.teams[k].coach; if(co && co.ct!==undefined && !(co.ct && typeof co.ct==='object' && co.ct.s>0 && co.ct.y>=0)) delete co.ct;
+    if(co && co.ct){ if(co.ct.nx!==undefined && !(co.ct.nx && typeof co.ct.nx==='object' && co.ct.nx.s>0 && co.ct.nx.y>=1 && co.ct.nx.y<=5)) delete co.ct.nx; if(co.ct.nn!==undefined && co.ct.nn!==1) delete co.ct.nn; } });   // v784 : son nouveau contrat (nx) et son stress (nn) : seulement des elements lisibles
+  if(c.cq!==undefined && !ctIdeaOk(c.cq)) delete c.cq; if(c.role==='gm' && !c.job){ var oc=c.teams[c.my] && c.teams[c.my].coach; if(oc && !oc.interim){ if(!oc.ct) ctStart(c); else if(oc.ct.y===0 && !(c.cq && c.cq.k==='out')){ oc.ct.y=1; ctRenewAsk(c); } } }   // v784 : une vieille carriere : un coach sans contrat le recoit ; y = 0 (regle v780) = sa derniere saison
   if(c.ihs!==undefined && c.ihs!==1) delete c.ihs; if(c.ast!==undefined && typeof c.ast!=='number') delete c.ast;
   if(c.interim!==undefined){ var my=c.teams[c.my]; if(c.role!=='gm' || (c.interim!=='me' && c.interim!=='asst') || (c.interim==='asst' && !(my.coach && my.coach.interim))) { delete c.interim; delete c.ihs; } else if(c.interim==='me') my.coach=null; } }
-function ctIdeaOk(x){ return !!x && typeof x==='object' && ['need', 'trade', 'young'].indexOf(x.k)>=0 && typeof x.t==='string' && x.t.length>0; }
+function ctIdeaOk(x){ return !!x && typeof x==='object' && ['need', 'trade', 'young', 'renew', 'out'].indexOf(x.k)>=0 && typeof x.t==='string' && x.t.length>0; }
 function ctPromOk(x){ return !!x && typeof x==='object' && ['need', 'trade'].indexOf(x.k)>=0 && typeof x.due==='number' && (x.k==='need' ? (typeof x.g==='string' && typeof x.thr==='number' && Array.isArray(x.have)) : typeof x.uid==='number'); }
 function ctRetOk(x){ return !!x && typeof x==='object' && typeof x.at==='number' && ctIdeaOk(x.it); }
 // avant chaque match : le tirage (une fois par jour de match) puis la consigne appliquee aux lignes ; sinon il fait a sa tete. v778 : sous 30 de Relation il boude : -30 points sur sa chance
 function ctKeepP(rel){ return Math.max(0, CT_X.keep+rel*CT_X.keepRel-(rel<CT_X.sulk ? CT_X.sulkPen : 0)); }
 function ctSulk(c){ return !!c && careerGmOn(c) && relGet(c, ctKey(c)).v<CT_X.sulk; }
-function ctApply(c, T){ var co=T.coach; if(!co || !co.req) return; var key=c.season+'/'+c.date, rel=relGet(c, ctKey(c)).v, pl=co.req.play, ag=co.req.age, bn=co.req.bench;
-  CT_SUBS.forEach(function(s){ var r=co.req[s]; if(r && (!r.nx || r.nx.k!==key)) r.nx={k:key, ok:Math.random()<ctKeepP(rel)}; });   // tire une fois par jour (les lignes sont refaites a chaque affichage)
-  if(ag && ag.nx.ok) ctReorder(T, ag.v);
+function ctApply(c, T){ var co=T.coach; if(!co) return; var stress=!!(co.ct && co.ct.nn); if(!co.req && !stress) return; var rq=co.req||{}; var key=c.season+'/'+c.date, rel=relGet(c, ctKey(c)).v, pl=rq.play, ag=rq.age, bn=rq.bench;
+  CT_SUBS.forEach(function(s){ var r=rq[s]; if(r && (!r.nx || r.nx.k!==key)) r.nx={k:key, ok:Math.random()<ctKeepP(rel)}; });   // tire une fois par jour (les lignes sont refaites a chaque affichage)
+  if(ag && ag.nx.ok) ctReorder(T, ag.v); else if(stress && !ag) ctReorder(T, 'win');   // v784 : Not now a son renouvellement = il stresse : moins de jeunes (comme Win now), sauf si tu lui as demande Young players / Win now
   if(pl && pl.nx.ok) ctPlayIn(T, pl.uid);
   if(bn && bn.nx.ok) ctBenchOut(T, bn.uid);   // v778 : un jeune « pas pret » : aux gradins
   careerLinesFix(T); careerLinesSync(T); }
@@ -17298,7 +17301,7 @@ function ctReqHtml(c){ var L=ctReqLines(c); return L.length ? '<div class="ctreq
 function ctOpen(){ var c=ctC(); if(!c || CT.on || OV.on || CELL.on || CAREER_VIEW!=='hub' || OFF_MEET || OFF_WAITQ) return;
   var d3=offActive() && OFF.on; if(d3 && OFF.at!=='hub') return;
   careerGmPrep(c, null); ctTalkStart(c); clearTimeout(CT.tm);
-  CT.on=true; CT.d3=d3; CT.q=[]; CT.after=''; CT.sub=''; CT.arg=null; CT.ex=0; CT.used={}; CT.bonus=0; CT.kind=''; CT.sure=false; CT.his=''; CT.idea=null; CT.mine=''; CT.pg=0; CT.chance=0; CT.vis=null; CT.va=''; CT.hc=null; CT.gm=null;
+  CT.on=true; CT.d3=d3; CT.q=[]; CT.after=''; CT.sub=''; CT.arg=null; CT.ex=0; CT.used={}; CT.bonus=0; CT.kind=''; CT.sure=false; CT.his=''; CT.idea=null; CT.mine=''; CT.pg=0; CT.chance=0; CT.vis=null; CT.va=''; CT.hc=null; CT.gm=null; CT.dn=0; CT.free=false;
   if(d3){ CT.ph='walk'; hj3dSend('owner', {s:'in', who:'coach'}); offGo('door', null); CT.tm=setTimeout(ctSeat, OV_X.walk); ctPaint(); }
   else{ CT.ph='topic'; careerGo('ctalk', true); } }
 function ctSeat(){ if(!CT.on || CT.ph!=='walk') return; clearTimeout(CT.tm); hj3dSend('owner', {s:'skip'});   // toucher l'ecran (ou son temps de marche) : il est assis ; la camera va a son visage
@@ -17308,7 +17311,7 @@ function ctRefresh(){ if(CT.d3) ctPaint(); else careerRender(); }
 function ctModel(c){ var T=c.teams[c.my], P=CT.ph, m={who:ctCoachName(c), txt:'', lbl:'', b:[]}, B=function(id, t, on, cls){ m.b.push({id:id, t:t, on:on, cls:cls||''}); };
   if(P==='walk') m.txt='*Knock knock*';
   else if(P==='topic'){ if(relNotNow(c, ctKey(c))){ m.txt='Not now.'; B('ctSubFire', '❌ Fire', "ctSub('fire')", 'fire'); B('ctLeave', 'Leave', 'ctLeave()'); }
-    else { m.txt='You wanted to see me, GM?'; m.lbl='Talk about:'; B('ctSubPlay', 'Play a player', "ctSub('play')"); B('ctSubYoung', 'Young players', "ctSub('young')"); B('ctSubWin', 'Win now', "ctSub('win')"); B('ctSubStyle', 'Style', "ctSub('style')"); B('ctSubFire', '❌ Fire', "ctSub('fire')", 'fire'); B('ctLeave', 'Leave', 'ctLeave()'); } }
+    else { m.txt='You wanted to see me, GM?'; m.lbl='Talk about:'; B('ctSubPlay', 'Play a player', "ctSub('play')"); B('ctSubYoung', 'Young players', "ctSub('young')"); B('ctSubWin', 'Win now', "ctSub('win')"); B('ctSubStyle', 'Style', "ctSub('style')"); if(ctLastYear(T.coach)) B('ctSubContract', 'Contract', "ctSub('contract')"); B('ctSubFire', '❌ Fire', "ctSub('fire')", 'fire'); B('ctLeave', 'Leave', 'ctLeave()'); } }
   else if(P==='sure'){ var ic=!!T.coach.interim; m.who='GM'; m.txt='Fire '+(ic ? '' : 'Coach ')+T.coach.name+'?'+(ic ? '' : ' His salary is paid until the end of his contract.'); B('ctFireYes', '❌ Yes, fire him', 'ctFire()', 'fire'); B('ctFireNo', 'No', 'ctFireNo()'); }   // v779 : la confirmation
   else if(P==='who'){ m.who='GM'; m.norel=1; m.txt='Who coaches now?'; B('ctMe', '🧑‍💼 Me<small>You coach the games.</small>', "ctPick('me')", 'play full'); B('ctAsst', '📋 Assistant<small>Weak coach. Watch or Sim.</small>', "ctPick('asst')", 'full'); }   // v779 : il est parti (pas de barre Relation) ; 2 boutons pleine largeur, un sous l'autre, Me en jaune
   else if(P==='plist'){ var L=ctPlayers(c), pg=Math.max(0, Math.min(CT.pg, Math.max(0, Math.ceil(L.length/CT_X.page)-1))); m.txt='Which player?';
@@ -17318,6 +17321,10 @@ function ctModel(c){ var T=c.teams[c.my], P=CT.ph, m={who:ctCoachName(c), txt:''
   else if(P==='say'){ var q=CT.q[0]||{who:'his', t:''}; if(q.who==='me') m.who='GM'; m.txt=q.t; B('ctNext', '▸', 'ctNext()', 'play'); }
   else if(P==='ans'){ m.txt=CT.his; m.lbl='Your answer:'; B('ctIns', '💪 Insist', "ctAnswer('ins')"); if(!CT.used.lis) B('ctLis', '👂 Listen', "ctAnswer('lis')"); B('ctTry', '🤝 Try '+CT_X.trial+' games', "ctAnswer('try')"); }
   else if(P==='idea'){ m.txt=CT.idea.t; B('ctAccept', 'Accept', 'ctIdeaAns(1)', 'play'); B('ctNo', 'No', 'ctIdeaAns(0)'); }
+  else if(P==='vans' && CT.vis.k==='renew'){ m.txt=CT.vis.t; m.lbl='Your answer:'; ctDurBtns(c, B); B('ctNotNow', '⏳ Not now', 'ctNotNow()'); }   // v784 : sa derniere saison : 1 a 5 saisons ou Not now
+  else if(P==='vans' && CT.vis.k==='out'){ m.txt=CT.vis.t; m.lbl='Your answer:'; B('ctONew', 'No, here is a new contract', 'ctOutNo()', 'full'); B('ctOOut', 'Yes, you are out', 'ctOutYes()', 'full fire'); }   // v784 : la fin sans contrat
+  else if(P==='vdur'){ m.txt=CT.vis.t; m.lbl='Your answer:'; ctDurBtns(c, B); }
+  else if(P==='cdur'){ m.txt='I would like a new contract, GM.'; m.lbl='Your answer:'; ctDurBtns(c, B); B('ctBack', '‹ Back', 'ctBack()'); }   // v784 : le sujet Contract
   else if(P==='vans'){ m.txt=CT.vis.t; m.lbl='Your answer:'; B('ctVYes', '✅ Yes', "ctVisAns('yes')"); B('ctVLater', '⏳ Not now', "ctVisAns('later')"); B('ctVNo', '❌ No', "ctVisAns('no')"); }   // v778 : sa visite avec une idee
   else if(P==='tone'){ m.who='GM'; m.txt=CT.mine; m.lbl='Say it:'; REL_TONES.forEach(function(t){ B('ctTone'+REL_NAME[t], REL_NAME[t], "ctTone('"+t+"')", 'tone '+t); }); }
   return m; }
@@ -17332,7 +17339,7 @@ function ctHtml(c){ var m=ctMod(c), h='<div class="mtitle">💬 '+careerEsc(m.wh
   m.b.filter(function(b){ return b.cls.indexOf('tone')!==0; }).forEach(function(b){ h+=ctBtnHtml(b); });
   if(tones.length) h+='<div class="tonerow">'+tones.map(ctBtnHtml).join('')+'</div>';
   return h; }
-function ctSub(s){ var c=ctC(); if(!c || !CT.on || CT.ph!=='topic') return; if(s==='play'){ CT.pg=0; CT.ph='plist'; } else if(s==='style') CT.ph='slist'; else if(s==='fire') CT.ph='sure'; else if(s==='young' || s==='win') return ctAsk('age', s); ctRefresh(); }
+function ctSub(s){ var c=ctC(); if(!c || !CT.on || CT.ph!=='topic') return; if(s==='play'){ CT.pg=0; CT.ph='plist'; } else if(s==='style') CT.ph='slist'; else if(s==='fire') CT.ph='sure'; else if(s==='contract'){ if(!ctLastYear(c.teams[c.my].coach)) return; CT.ph='cdur'; } else if(s==='young' || s==='win') return ctAsk('age', s); ctRefresh(); }
 // ===== v779 : TU RENVOIES TON COACH, L'INTERIM (GM only ; docs/PROJECT-NOTES.md « Decision — v779 ») =====
 // ❌ Fire (5e sujet) -> la confirmation (bulle GM) -> Yes : sa phrase (CT_X.bye selon son caractere), il se leve et sort, puis « Who coaches now? » Me / Assistant. RIEN n'est fait avant ce choix (un
 // rechargement entre-temps ne renvoie personne). ctFireDo(c, 'me'|'asst') : son salaire continue chaque lundi jusqu'a la fin de son contrat (T.exco = [{name, sal, w : lundis restants}]),
@@ -17342,7 +17349,7 @@ function ctSub(s){ var c=ctC(); if(!c || !CT.on || CT.ph!=='topic') return; if(s
 function ctFire(){ var c=ctC(); if(!c || !CT.on || CT.ph!=='sure') return; var co=c.teams[c.my].coach, pers=CT_X.bye[co.pers] ? co.pers : 'players'; CT.q=[{who:'his', t:CT_X.bye[pers]}]; CT.after='fired'; CT.ph='say'; ctRefresh(); }
 function ctFireNo(){ if(CT.on && CT.ph==='sure'){ CT.ph='topic'; ctRefresh(); } }
 function ctFiredLeave(){ if(!CT.on) return; clearTimeout(CT.tm); if(CT.d3){ CT.ph='out'; ctPaint(); hj3dSend('owner', {s:'out'}); offGo('door', function(){ if(CT.on && CT.ph==='out'){ CT.ph='who'; ctPaint(); } }, '', 9000); } else { CT.ph='who'; ctRefresh(); } }   // il sort ; a la porte : Who coaches now?
-function ctPick(how){ var c=ctC(); if(!c || !CT.on || CT.ph!=='who' || (how!=='me' && how!=='asst')) return; ctFireDo(c, how); ctEnd(); }
+function ctPick(how){ var c=ctC(); if(!c || !CT.on || CT.ph!=='who' || (how!=='me' && how!=='asst')) return; ctFireDo(c, how, CT.free); ctEnd(); }
 function ctWon(c){ var n=0, w=0; (c.results||[]).forEach(function(r){ if(!r || !r.mine) return; n++; if(((r.home===c.my) ? r.hs : r.as)>((r.home===c.my) ? r.as : r.hs)) w++; }); return {n:n, w:w}; }   // les matchs de ligue de la saison : joues, gagnes
 function ctAssistant(c){ var T=c.teams[c.my], k, s=0, n=0; c.ast=(c.ast||0)+1; var R=jobRng(c, 990+c.ast);
   Object.keys(c.teams).forEach(function(x){ var co=c.teams[x].coach; if(x!==c.my && co){ s+=careerCoachNote(co); n++; } });
@@ -17350,12 +17357,15 @@ function ctAssistant(c){ var T=c.teams[c.my], k, s=0, n=0; c.ast=(c.ast||0)+1; v
   COACH_SKILLS.forEach(function(x){ have+=co[x]; }); var d=want-have, sg=d<0 ? -1 : 1, q=Math.floor(Math.abs(d)/4), r=Math.abs(d)%4;
   COACH_SKILLS.forEach(function(x, i){ co[x]=Math.max(1, co[x]+sg*(q+(i<r ? 1 : 0))); });
   co.name='Assistant '+co.name; co.interim=true; co.pers=coachPersOf(c.my); void k; return co; }
-function ctFireDo(c, how){ if(!c || c.role!=='gm' || c.job || (how!=='me' && how!=='asst')) return; var T=c.teams[c.my], co=T.coach;
+function ctFireDo(c, how, free){ if(!c || c.role!=='gm' || c.job || (how!=='me' && how!=='asst')) return; var T=c.teams[c.my], co=T.coach;   // v784 : free = son contrat est fini (« Yes, you are out ») : ni salaire apres, ni boost, ni CONFIANCE -5
   if(co && !co.interim){   // un vrai coach : tout ce que le renvoi coute et donne
     var liked=(co.pers==='players' && ctWon(c).n>=1 && ctWon(c).w*2>ctWon(c).n), N=finDays(c), yrs=CT_X.contract[jobRng(c, 991)()<0.5 ? 0 : 1];
-    jobPoolAdd(c, c.my); T.exco=(T.exco||[]).concat([{name:co.name, sal:jobSalary(c, c.my, 0), w:finWeeksLeft(c)+(yrs-1)*Math.floor(N/FA_WEEK)}]);   // le salaire : le reste de la saison + les saisons du contrat
-    if(c.og && !c.job) ogAdd(c, -CT_X.fireOwn);
-    T.fb=liked ? {v:CT_X.liked, n:CT_X.likedN} : {v:CT_X.boost, n:CT_X.boostN}; trNewsPush(c, 'The players react to the coach change.'); delete c.cq; }
+    jobPoolAdd(c, c.my);
+    if(free){ jobNews(c, T.city+' lets coach '+co.name+' go.'); }
+    else{ T.exco=(T.exco||[]).concat([{name:co.name, sal:jobSalary(c, c.my, 0), w:finWeeksLeft(c)+(yrs-1)*Math.floor(N/FA_WEEK)}]);   // le salaire : le reste de la saison + les saisons du contrat
+      if(c.og && !c.job) ogAdd(c, -CT_X.fireOwn);
+      T.fb=liked ? {v:CT_X.liked, n:CT_X.likedN} : {v:CT_X.boost, n:CT_X.boostN}; trNewsPush(c, 'The players react to the coach change.'); }
+    delete c.cq; }
   if(how==='me'){ T.coach=null; c.interim='me'; } else { T.coach=ctAssistant(c); T.cs=c.season||1; c.interim='asst'; }
   careerSave(); }
 function ctExcoPay(c, F, N){ var T=c.teams[c.my]; if(!T.exco || !T.exco.length) return;   // chaque lundi : le salaire du coach renvoye (hors du tien), jusqu'a la fin de son contrat
@@ -17365,7 +17375,7 @@ function ctInterimDay(c){ if(!c || c.job || !c.interim || c.role!=='gm') return;
   if(!c.ihs){ var L=[], i; for(i=(c.results||[]).length-1;i>=0 && L.length<CT_X.hireLast;i--){ var r=c.results[i]; if(r && r.mine) L.push(((r.home===c.my) ? r.hs : r.as)<((r.home===c.my) ? r.as : r.hs)); }
     if(L.filter(Boolean).length>=CT_X.hireNeed){ c.ihs=1; finOwnerMsg(c, c.my, CT_X.hireMsg); careerSave(); } }
   if(c.ihs && c.date%FA_WEEK===2 && c.og) ogAdd(c, -CT_X.hireLoss); }
-function ctBack(){ if(CT.on && (CT.ph==='plist' || CT.ph==='slist')){ CT.ph='topic'; ctRefresh(); } }
+function ctBack(){ if(CT.on && (CT.ph==='plist' || CT.ph==='slist' || CT.ph==='cdur')){ CT.ph='topic'; ctRefresh(); } }
 function ctMore(){ var c=ctC(); if(!c || CT.ph!=='plist') return; var pages=Math.max(1, Math.ceil(ctPlayers(c).length/CT_X.page)); CT.pg=(CT.pg+1)%pages; ctRefresh(); }
 function ctPlayer(uid){ if(CT.on && CT.ph==='plist') ctAsk('play', uid); }
 function ctSty(k){ if(CT.on && CT.ph==='slist' && AI_STYLES[k]) ctAsk('style', k); }
@@ -17382,7 +17392,7 @@ function ctAnswer(k){ var c=ctC(); if(!c || !CT.on || CT.ph!=='ans') return; CT.
 function ctIdeaAns(yes){ var c=ctC(); if(!c || !CT.on || CT.ph!=='idea') return; CT.bonus=0;
   if(yes){ CT.arg=CT.idea.arg; CT.sure=true; CT.mine='👂 OK, your idea'; } else CT.mine='👂 No, thanks';   // Accept : sa consigne a lui devient la consigne, oui sur
   CT.ph='tone'; ctRefresh(); }
-function ctTone(t){ var c=ctC(); if(!c || !CT.on || CT.ph!=='tone' || REL_TONES.indexOf(t)<0) return; if(CT.vis) return ctVisTone(t); var key=ctKey(c), r=relGet(c, key);
+function ctTone(t){ var c=ctC(); if(!c || !CT.on || CT.ph!=='tone' || REL_TONES.indexOf(t)<0) return; if(CT.dn || CT.va==='nn') return ctRenTone(t); if(CT.vis) return ctVisTone(t); var key=ctKey(c), r=relGet(c, key);
   relTone(c, key, t); if(CT.kind==='ins') r.v=Math.max(0, r.v-CT_X.insRel);   // Insist : sa Relation -2 de plus, en plus du ton
   CT.chance=ctChance(c, CT.sub, CT.arg, CT.bonus, t);
   var ok=CT.sure || Math.random()*100<CT.chance;
@@ -17391,7 +17401,7 @@ function ctTone(t){ var c=ctC(); if(!c || !CT.on || CT.ph!=='tone' || REL_TONES.
   else { CT.q=[{who:'his', t:'No.'}]; CT.after='out'; CT.ph='say'; }
   careerSave(); ctRefresh(); }
 function ctLeave(){ if(!CT.on) return; clearTimeout(CT.tm); if(CT.d3){ CT.ph='out'; ctPaint(); hj3dSend('owner', {s:'out'}); offGo('door', ctEnd, '', 9000); } else ctEnd(); }   // il se leve et sort ; on revient a la porte quand il est parti
-function ctEnd(){ if(!CT.on) return; clearTimeout(CT.tm); CT.on=false; CT.ph=''; CT.vis=null; CT.va=''; CT.hc=null; CT.gm=null; var sy=document.getElementById('offSay'); if(sy) sy.style.visibility=''; careerSave(); if(CAREER) careerGo('hub', true); }
+function ctEnd(){ if(!CT.on) return; clearTimeout(CT.tm); CT.on=false; CT.ph=''; CT.vis=null; CT.va=''; CT.hc=null; CT.gm=null; CT.dn=0; CT.free=false; var sy=document.getElementById('offSay'); if(sy) sy.style.visibility=''; careerSave(); if(CAREER) careerGo('hub', true); }
 // ===== v782 : TU VAS VOIR TON DG (Coach only ; docs/PROJECT-NOTES.md « Decision — v782 », apercus v782-apercu-1.jpg / -2.jpg) =====
 // Miroir de la v777 : bouton 💬 GM (bureau 3D #offGm, hub 2D #careerGmTalk) et « Ask your GM » dans Free agents (#offAskGm 3D, [data-ask] 2D). 3D : la meme visite (owner {who:'coach', look:<graine de son nom>}) ; 2D : la carte ctalk.
 // Sujets : Sign this player (un agent libre) / Trade this player (un des tiens) / I need a ... (C W D G). Sa replique = les vrais chiffres (age, prix, marge sous le plafond, budget) + son type (T.gm.pers : builder |
@@ -17618,7 +17628,32 @@ function hcHire(name){ var c=CAREER; if(!c || !hcShow(c)) return; var ent=null, 
 function hcHirePick(i){ if(!CT.on || !CT.hc || CT.ph!=='hcw' || i<0 || i>=CT.hc.L.length) return; hcHire(CT.hc.L[i].x.n); CT.ph='out'; ctLeave(); }
 function hcNot(){ if(!CT.on || !CT.hc || CT.ph!=='hcw') return; ctLeave(); }
 function ctCoPay(c, F, N){ var co=c.teams[c.my].coach; if(!co || !co.ct || !(co.ct.s>0)) return; var w=Math.round(co.ct.s*7/N); F.b-=w; F.cs=(F.cs||0)+w; }   // chaque lundi : le salaire du coach engage (v780), hors du tien
-function ctCoYear(c){ var co=c.teams[c.my] && c.teams[c.my].coach; if(c.job || !co || !co.ct) return; co.ct.y=Math.max(0, co.ct.y-1); }   // chaque fin de saison : un an de moins a son contrat ; a 0 il reste, paye au meme salaire (pas de renouvellement pour l'instant)
+// ===== v784 : TU RENOUVELLES TON COACH (GM only ; docs/PROJECT-NOTES.md « Decision — v784 », apercus v784-apercu-1.jpg / -2.jpg) =====
+// co.ct = {s, y, nx?, nn?} : y = les saisons qui restent (la saison en cours comptee). Au debut de sa derniere saison (y = 1) il vient (c.cq {k:'renew'}) : 1 a 5 saisons au prix de ctSal, ou Not now (stress :
+// co.ct.nn = 1). Signe : co.ct.nx = {s, y:N} qui remplace le contrat a la fin de la saison (la saison en cours garde l'ancien salaire). Quand y tombe a 0 sans nx : c.cq {k:'out'} (« I guess ... I'm out? » + le bilan) :
+// No = un nouveau contrat tout de suite ({s, y:N}) ; Yes = il part (ctFireDo free : ni salaire apres, ni boost, ni -5), Who coaches now?, Hire a coach (v780). Toutes les valeurs sont dans CT_R.
+var CT_R={adjHi:0.2, adjLo:-0.2, starHi:4, starLo:2, dur:{1:0.10, 2:0, 3:-0.05, 4:-0.10, 5:-0.15}, startMin:1, startMax:3, nnRel:-5, loss:3, panic:0.03,
+  ask:'GM, this is the last season of my contract. I want a new one.', out:'I guess since I don\'t have a new contract, that means I\'m out?', thanks:'Thank you, GM.', nn:'Then I will show you.', want:'I would like a new contract, GM.'};
+function ctLastYear(co){ return !!co && !!co.ct && co.ct.y===1 && !co.ct.nx; }
+function ctSal(c, n){ var co=c.teams[c.my].coach, st=hcStars(careerCoachNote(co)), adj=st>=CT_R.starHi ? CT_R.adjHi : (st<=CT_R.starLo ? CT_R.adjLo : 0), b=jobSalary(c, c.my, adj); return n ? Math.round(b*(1+CT_R.dur[n])/5000)*5000 : b; }   // arrondi a 5000 : a 10000, 3 et 4 saisons tombaient au meme prix en D4   // n = 0 : le salaire normal (le coach du debut) ; 1 a 5 : par saison selon la duree
+function ctStart(c){ var co=c.teams[c.my] && c.teams[c.my].coach; if(!co || co.interim || co.ct) return false; co.ct={s:ctSal(c, 0), y:CT_R.startMin+Math.floor(jobRng(c, 984)()*(CT_R.startMax-CT_R.startMin+1))}; if(co.ct.y===1) ctRenewAsk(c); return true; }
+function ctRenewAsk(c){ c.cq={k:'renew', t:CT_R.ask}; }
+function ctOutAsk(c){ var w=0, l=0, o=0; (c.results||[]).forEach(function(r){ if(!r || !r.mine) return; var a=(r.home===c.my) ? r.hs : r.as, b=(r.home===c.my) ? r.as : r.hs; if(a>b) w++; else if(r.ot) o++; else l++; });
+  c.cq={k:'out', t:CT_R.out+'\nWe went '+w+'-'+l+'-'+o+' this season.'}; }
+function ctCoYear(c){ var co=c.teams[c.my] && c.teams[c.my].coach; if(c.job || c.role!=='gm' || !co || co.interim || !co.ct) return; var ct=co.ct;   // chaque fin de saison : un an de moins a son contrat
+  ct.y=Math.max(0, ct.y-1);
+  if(ct.y<=0){ if(ct.nx){ co.ct={s:ct.nx.s, y:ct.nx.y}; return; } ctOutAsk(c); }   // un nouveau contrat signe prend le relais ; sinon il vient te demander (la regle v780 « il reste » n'existe plus)
+  else if(ct.y===1 && !ct.nx) ctRenewAsk(c); }
+function ctDurBtns(c, B){ [1, 2, 3, 4, 5].forEach(function(n){ B('ctDur'+n, n+' season'+(n===1 ? '' : 's')+' · $'+ctSal(c, n).toLocaleString('en-US'), 'ctDurGo('+n+')', 'full'); }); }
+function ctDurGo(n){ var c=ctC(); if(!c || !CT.on || !(n>=1 && n<=5)) return; var ok=(CT.ph==='cdur') || (CT.ph==='vdur') || (CT.ph==='vans' && CT.vis && CT.vis.k==='renew'); if(!ok) return;
+  CT.dn=n; CT.va=''; CT.mine='✍ '+n+' season'+(n===1 ? '' : 's')+' · $'+ctSal(c, n).toLocaleString('en-US'); CT.ph='tone'; ctRefresh(); }
+function ctNotNow(){ var c=ctC(); if(!c || !CT.on || CT.ph!=='vans' || !CT.vis || CT.vis.k!=='renew') return; CT.dn=0; CT.va='nn'; CT.mine='⏳ Not now'; CT.ph='tone'; ctRefresh(); }
+function ctOutNo(){ if(!ctC() || !CT.on || CT.ph!=='vans' || !CT.vis || CT.vis.k!=='out') return; CT.ph='vdur'; ctRefresh(); }
+function ctOutYes(){ var c=ctC(); if(!c || !CT.on || CT.ph!=='vans' || !CT.vis || CT.vis.k!=='out') return; var co=c.teams[c.my].coach, pers=CT_X.bye[co.pers] ? co.pers : 'players'; CT.free=true; CT.q=[{who:'his', t:CT_X.bye[pers]}]; CT.after='fired'; CT.ph='say'; ctRefresh(); }
+function ctRenTone(t){ var c=ctC(), key=ctKey(c), co=c.teams[c.my].coach, his; relTone(c, key, t);
+  if(CT.dn){ var s=ctSal(c, CT.dn); if(co.ct.y<=0) co.ct={s:s, y:CT.dn}; else { co.ct.nx={s:s, y:CT.dn}; delete co.ct.nn; } his=CT_R.thanks; }   // y = 0 (sa fin) : le contrat commence tout de suite ; sinon : a la saison suivante
+  else { if(!co.ct.nn){ co.ct.nn=1; ctRel(c, CT_R.nnRel); } his=CT_R.nn; }   // Not now : le stress (Relation -5, une seule fois)
+  CT.dn=0; CT.va=''; CT.q=[{who:'his', t:his}]; CT.after='out'; CT.ph='say'; careerSave(); ctRefresh(); }
 // ===== v778 : SES IDEES (GM only ; docs/PROJECT-NOTES.md « Decision — v778 ») =====
 // Chaque lundi (careerStep -> ctWeek) : 15 % (+15 par serie de 3 defaites, +10 si un regulier est blesse plus de 14 jours) ; au plus 1 visite par semaine. L'idee attend dans c.cq jusqu'a ta prochaine
 // entree au bureau 3D (ovTry ; le proprio passe avant) ou, sans 3D, jusqu'au hub (careerRender : la carte ctalk). Trois sortes : need (un poste faible / un regulier blesse), trade (un joueur qu'il n'aime pas),
@@ -17669,7 +17704,7 @@ function ctDay(c){ if(c) ctInterimDay(c); if(!c || !careerGmOn(c)) return; var T
   else ok=!T.skaters.some(function(p){ return p.uid===pr.uid; });
   if(ok){ ctRel(c, CT_X.ok); trNewsPush(c, 'Coach '+co.name+': Thanks.'); delete co.prom; careerSave(); }
   else if(c.date>=pr.due){ ctRel(c, CT_X.bad); trNewsPush(c, 'Coach '+co.name+': You did not do it.'); delete co.prom; careerSave(); } }
-function ctVisitReset(it, d3){ clearTimeout(CT.tm); CT.on=true; CT.d3=d3; CT.q=[]; CT.after=''; CT.sub=''; CT.arg=null; CT.ex=0; CT.used={}; CT.bonus=0; CT.kind=''; CT.sure=false; CT.his=''; CT.idea=null; CT.mine=''; CT.pg=0; CT.chance=0; CT.vis=it; CT.va=''; CT.gm=null; }
+function ctVisitReset(it, d3){ clearTimeout(CT.tm); CT.on=true; CT.d3=d3; CT.q=[]; CT.after=''; CT.sub=''; CT.arg=null; CT.ex=0; CT.used={}; CT.bonus=0; CT.kind=''; CT.sure=false; CT.his=''; CT.idea=null; CT.mine=''; CT.pg=0; CT.chance=0; CT.vis=it; CT.va=''; CT.gm=null; CT.dn=0; CT.free=false; }
 function ctVisitTry(c){ if(!c || !c.cq) return false; if(!ctC()){ delete c.cq; return false; } if(CT.on || OV.on || OV.entry) return false; ctVisitGo(c); return true; }   // 3D : appelee par ovTry (le proprio d'abord, une visite par entree)
 function ctVisitGo(c){ var it=c.cq; delete c.cq; OV.entry=true; ctVisitReset(it, true); CT.ph='walk'; careerSave(); hj3dSend('owner', {s:'in', who:'coach'}); offGo('door', null); CT.tm=setTimeout(ctSeat, OV_X.walk); ctPaint(); }
 function ctVisit2d(c){ var it=c.cq; delete c.cq; ctVisitReset(it, false); CT.ph='vans'; careerSave(); careerGo('ctalk', true); }   // sans 3D : la meme discussion dans la carte
