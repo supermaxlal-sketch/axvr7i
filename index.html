@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v790</title>
+<title>Deck 3D v791</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -462,6 +462,8 @@ html.vdesk .offcell{right:calc((100% - 100vw) / 2);}   /* v737 relu : sur l'ordi
 .relbar{display:block;margin-top:4px;} .relb{height:10px;border-radius:5px;background:#26303d;overflow:hidden;} .relb i{display:block;height:100%;} .relb i.rel-g{background:#2f9e57;} .relb i.rel-y{background:#c9a43a;} .relb i.rel-r{background:#b5473b;} .relt{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#8fa0b5;} .relt b{font-weight:700;}
 .cellpanel>.relbar{padding:4px 14px 0;}
 .offbar .ctlbl{grid-column:1/-1;font-family:'PxDisplay',monospace;font-size:12px;letter-spacing:.06em;color:#b9cde3;text-transform:uppercase;} .offbar .mbtn.tone{grid-column:span 1;color:#fff;} .ctreq{margin-top:5px;font-size:12px;font-weight:700;color:#ffd23e;} .ctsay{font-size:15px;color:#f2f7fd;} .offsay .relbar{margin-top:6px;}   /* v777 : ton coach au bureau */
+.camptitle{color:#ffd23e;} .camphd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 6px;} .camphd span{background:#243247;border-radius:10px;padding:6px 10px;font-weight:800;font-size:13px;color:#dbe7f7;} .camphd b{background:#243247;border-radius:10px;padding:6px 10px;font-size:13px;color:#ffd23e;}   /* v791 : le rapport du camp */
+.camprow{display:flex;gap:10px;align-items:center;background:#1b2a44;border-radius:12px;padding:8px 10px;margin:5px 0;} .camprow .campic{flex:0 0 38px;height:38px;border-radius:9px;background:#243247;display:flex;align-items:center;justify-content:center;font-size:20px;} .camprow b{display:block;font-size:15px;color:#fff;} .camprow small{display:block;font-size:13px;color:#9db2cc;margin-top:2px;} .camprow.campbig{background:#33151a;border:2px solid #c0504d;} .camprow.campgray b,.camprow.campgray small{color:#6f7f95;}
 .agbtns{display:flex;flex-direction:column;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#0d1117;border-top:2px solid #26303d;} .agbtns .mbtn{margin:0;min-height:48px;font-size:16px;} .agbtns .mbtn.play{background:#2e7d4f;border:2px solid #4fc27d;}
 .agbox{border:2px solid #3a4658;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;font-weight:700;} .agsal{display:flex;align-items:center;gap:10px;} .agsal span{flex:1;} .agsal b{font-size:22px;min-width:84px;text-align:center;} .agbox small{color:#8fa0b5;} .agyrs{display:flex;gap:8px;} .agyrs .mbtn{flex:1;margin:0;min-height:44px;} .agyrs .mbtn.on{background:#2a6df0;color:#fff;} .agpm{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;} .agpm input{width:26px;height:26px;}
 #careerOverlay.office{background:transparent;}
@@ -1635,7 +1637,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v790';
+var GAME_VERSION='v791';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -12992,6 +12994,8 @@ function jobEnsure(c){   // une carriere lue (careerCheck) : un etat abime ne la
   if(c.eos!==undefined){ var _e=c.eos, _num=function(a){ return Array.isArray(a) && a.every(function(u){ return typeof u==='number'; }); };   // v788 : la file des rencontres de fin de saison : seulement une file lisible (une v787 n'en a pas : rien n'est ajoute)
     if(!_e || typeof _e!=='object' || typeof _e.y!=='number' || !_num(_e.q) || typeof _e.i!=='number' || _e.i<0 || _e.i>_e.q.length) delete c.eos;
     else{ ['ag', 'gm'].forEach(function(f){ if(_e[f]!==undefined && !_num(_e[f])) delete _e[f]; }); if(_e.ph!=='sum') delete _e.ph; } }
+  if(c.ret!==undefined && !Array.isArray(c.ret)) delete c.ret;   // v791 : les retraites de la saison, et le rapport du camp (une v790 n'en a pas : rien n'est ajoute)
+  if(c.camp!==undefined){ var _k=c.camp; if(!_k || typeof _k!=='object' || typeof _k.y!=='number' || !Array.isArray(_k.mine) || !Array.isArray(_k.ret) || typeof _k.fa!=='number') delete c.camp; }
   ctEnsure(c);   // v777 : les consignes du coach et la liste de tes discussions : seulement des elements lisibles (une v776 n'en a pas : rien n'est ajoute)
   Object.keys(c.teams).forEach(function(k){ if(c.teams[k].tj==null) c.teams[k].tj=JOB_X.tj0; }); }
 function jobNews(c, t){ trNewsPush(c, t); var L=(c.jn=c.jn||[]); L.unshift({t:t, d:c.date, s:c.season}); if(L.length>JOB_X.news) L.length=JOB_X.news; }
@@ -14294,13 +14298,13 @@ function faPot(p){ if(!p.cap) return faRating(p); if(p.pos==='G') return Math.ro
 function faFind(c, uid){ for(var i=0;i<(c.fa||[]).length;i++) if(c.fa[i].uid===uid) return c.fa[i]; return null; }
 function faUsedNames(c){ var u={}; Object.keys(c.teams).forEach(function(k){ var T=c.teams[k]; T.skaters.concat(faGoalies(T)).forEach(function(p){ u[p.name]=1; }); }); (c.fa||[]).forEach(function(p){ u[p.name]=1; }); return u; }
 function faLabel(name, labs){ var lab=name.slice(0, 2).toUpperCase(); for(var i=2;labs[lab] && i<name.length;i++) lab=(name[0]+name[i]).toUpperCase(); for(var j=1;labs[lab] && j<10;j++) lab=name[0].toUpperCase()+j; return lab; }
-function faMake(c, R, kind){   // un joueur de la banque, calque sur une equipe au hasard de la ligue
-  var keys=Object.keys(c.teams).sort(), T=c.teams[keys[Math.floor(R()*keys.length)]], uid=++c.uid, used=faUsedNames(c);
+function faMake(c, R, kind, T0, pos0){   // un joueur de la banque, calque sur une equipe au hasard de la ligue (v791 : T0 = une equipe precise, pos0 = un poste F / D : le meme tirage, rien d'autre ne bouge)
+  var keys=Object.keys(c.teams).sort(), T=c.teams[keys[Math.floor(R()*keys.length)]], uid=++c.uid, used=faUsedNames(c); if(T0) T=T0;
   var nm=FA_NAMES.filter(function(x){ return !used[x]; }), name=nm.length ? nm[Math.floor(R()*nm.length)] : ('Free '+uid);
   if(kind==='goalie'){ var G=T.goalie2||T.goalie;
     var g={name:name, label:faLabel(name, {}), pos:'G', arret100:Math.max(40, G.arret100-1-Math.round(R()*5)), couverture100:Math.max(40, G.couverture100-1-Math.round(R()*5)), size:G.size, cm:G.cm, hand:R()<0.5?'G':'D', uid:uid, en:100, inj:null, rust:0, seq:null, rest:false, mor:0};
     careerAgePlayer(g, R, true); g.fa=kind; ctWho(g, R); return g; }
-  var pos=R()<0.6 ? 'F' : 'D', same=T.skaters.filter(function(q){ return q.pos===pos; }).sort(function(a, b){ return overall(a)-overall(b); });
+  var pos=R()<0.6 ? 'F' : 'D'; if(pos0) pos=pos0; var same=T.skaters.filter(function(q){ return q.pos===pos; }).sort(function(a, b){ return overall(a)-overall(b); });
   var b=(kind==='vet' ? same[Math.floor(same.length*0.5)] : same[0]) || T.skaters[0], drop=kind==='vet' ? 0 : (kind==='young' ? 5 : 2);
   var p={name:name, label:faLabel(name, {}), pos:pos, archetype:b.archetype, perk:null, size:b.size, cm:b.cm, hand:R()<0.5?'G':'D', uid:uid, en:100, inj:null, rust:0, seq:null, rest:false, mor:0};
   CAREER_PK.forEach(function(k){ p[k]=Math.max(25, (b[k]||40)-drop-Math.round(R()*4)); });
@@ -17328,17 +17332,20 @@ function eosGames(c){ var n=0; careerStandings(c, careerDivOf(c, c.my)).forEach(
 function eosOrder(T){ var seen={}, q=[]; function add(u){ if(u!=null && !seen[u] && careerPlayerByUid(T, u)){ seen[u]=1; q.push(u); } }
   if(T.lines && T.lines.s){ for(var i=0;i<3;i++) (T.lines.s[i]||[]).forEach(add); add(T.lines.x); }
   add(T.goalie && T.goalie.uid); add(T.goalie2 && T.goalie2.uid); T.skaters.forEach(function(p){ add(p.uid); }); return q; }
-function eosMake(c){ var T=c.teams[c.my], g=eosGames(c);   // la file ; les promesses de temps de glace de CETTE saison sont jugees ici (la moitie des matchs de ligue)
+function eosMake(c){ rtDraw(c); var T=c.teams[c.my], g=eosGames(c);   // v791 : la saison finie : la retraite de toute la ligue se tire ici (une fois) ; la file ; les promesses de temps de glace de CETTE saison sont jugees ici (la moitie des matchs de ligue)
   finPlayers(T).forEach(function(p){ if(p.mp && p.mp.s===c.season){ var gp=(p.ss && p.ss.gp)||0; p.sm=(p.sm||0)+(gp>=Math.ceil(g*EOS_X.half-1e-9) ? EOS_X.kept : EOS_X.broke); delete p.mp; } });
   c.eos={y:c.season, q:eosOrder(T), i:0}; return c.eos; }
 function eosPending(c){ if(!eosOn(c)) return false; if(!c.eos || c.eos.y!==c.season) eosMake(c); return c.eos.i<c.eos.q.length; }
 function eosCur(c){ var T=c.teams[c.my]; while(c.eos && c.eos.i<c.eos.q.length){ var p=careerPlayerByUid(T, c.eos.q[c.eos.i]); if(p) return p; c.eos.i++; } return null; }   // un joueur parti entre-temps : on passe
 function eosWork(c){ return !careerGmOn(c); }   // GM only : ton coach de l'ordi fait le devoir
+function eosSumOk(c, p){ return eosWork(c) && !(p && p.rt); }   // v791 : pas de devoir d'ete pour un partant (retraite)
 function eosPl(n, w){ return n+' '+w+(n===1 ? '' : 's'); }
 function eosBilan(p){ var s=p.ss||{}, gp=s.gp||0;
   if(careerIsGoalie(p)) return 'Coach, my season: '+eosPl(gp, 'game')+', '+eosPl(s.w||0, 'win')+', '+careerSvTxt(s)+' save percentage.';
   return 'Coach, my season: '+eosPl(gp, 'game')+', '+eosPl(s.g||0, 'goal')+', '+eosPl(s.a||0, 'assist')+'.'; }
-function eosDemand(c, p){ var g=eosGames(c), gp=(p.ss && p.ss.gp)||0, co=careerCoachOn(c);   // la 1re qui s'applique : trade, contrat, peu joue (un gardien : jamais), merci
+function eosDemand(c, p){ var g=eosGames(c), gp=(p.ss && p.ss.gp)||0, co=careerCoachOn(c);   // la 1re qui s'applique : retraite (v791), trade, contrat, peu joue (un gardien : jamais), merci
+  if(p.rt==='d') return {k:'retire', l:'He has decided:', t:'I made my decision. I am retiring. Thank you for everything.', b:[['eosBye', '👋 Thank you, good luck', 'bye']]};
+  if(p.rt) return {k:'retire', l:'Your answer:', t:'I am '+p.age+' now. I think it is time. I am thinking about retiring...', b:[['eosOne', '🙏 One more year?', 'one'], ['eosBye', '👋 Thank you, good luck', 'bye']]};
   if((p.mor||0)<=EOS_X.mad) return {k:'trade', t:'I want a trade.', b:[['eosOk', '✅ OK', 'ok'], ['eosNo', '✋ No', 'no']]};
   if(p.ct && p.ct.y===1 && !p.ct.nx) return {k:'contract', t:'My contract ends. I want a new one.', b:[['eosAgent', co ? '📞 Ask your GM' : '📞 Talk to my agent', 'agent'], ['eosNotNow', '⏳ Not now', 'later']]};
   if(!careerIsGoalie(p) && g>0 && gp<g*EOS_X.half) return {k:'ice', t:'I want more ice time next season.', b:[['eosPromise', '🤝 Promise', 'promise'], ['eosNo', '✋ No', 'no']]};
@@ -17349,8 +17356,8 @@ function eosModel(c){ var m={who:'', txt:'', lbl:'', b:[]}, P=EOS.ph, p=(P==='ou
   var nm=offSurname(p.name).toUpperCase()+' · '+(c.eos.i+1)+' OF '+c.eos.q.length;
   if(P==='walk' || P==='cue'){ m.who=nm; m.txt=(P==='walk') ? '*Knock knock*' : ''; }
   else if(P==='bil'){ var d=eosDemand(c, p); m.who=nm; m.txt=eosBilan(p)+'\n'+d.t;
-    if(d.k==='thanks') B('eosNext', '▸', 'eosNext()', 'play'); else { m.lbl='Your answer:'; d.b.forEach(function(x){ B(x[0], x[1], "eosAnswer('"+x[2]+"')"); }); } B('eosSkip', '⏭ Skip all', 'eosSkipAll()'); }
-  else if(P==='tone'){ m.who='COACH'; m.txt=EOS.mine; m.lbl='Say it:'; REL_TONES.forEach(function(t){ B('eosTone'+REL_NAME[t], REL_NAME[t], "eosTone('"+t+"')", 'tone '+t); }); B('eosSkip', '⏭ Skip all', 'eosSkipAll()'); }
+    if(d.k==='thanks') B('eosNext', '▸', 'eosNext()', 'play'); else { m.lbl=d.l||'Your answer:'; d.b.forEach(function(x){ B(x[0], x[1], "eosAnswer('"+x[2]+"')"); }); } B('eosSkip', '⏭ Skip all', 'eosSkipAll()'); }
+  else if(P==='tone'){ m.who=EOS.pw ? nm : 'COACH'; m.txt=EOS.mine; m.lbl='Say it:'; REL_TONES.forEach(function(t){ B('eosTone'+REL_NAME[t], REL_NAME[t], "eosTone('"+t+"')", 'tone '+t); }); B('eosSkip', '⏭ Skip all', 'eosSkipAll()'); }
   else if(P==='sum'){ m.who=nm; m.txt='OK, Coach. What should I work on this summer?'; m.lbl='Summer work:';
     (careerIsGoalie(p) ? CAREER_GATTRS : CAREER_ATTRS).forEach(function(k){ B('eosS_'+k, EOS_X.nm[k], "eosPick('"+k+"')"); });
     eosBadgeKeys(p).forEach(function(k){ var s=careerBadgeState(p, k); B('eosS_bg_'+k.replace(':', '_'), '⭐ Badge: '+careerBadgeName(k)+' ('+(s.bonus>0 ? careerBadgeSg(k)+s.bonus+'%' : s.n+' of '+CAREER_BADGE.earn)+')', "eosPick('bg:"+k+"')"); });
@@ -17369,18 +17376,25 @@ function eosTry(c){ if(EOS.on || !eosPending(c)) return false; eosStart(c); retu
 function eosStart(c){ var p=eosCur(c); if(!p){ eosEnd(); return; } var d3=offActive() && OFF.on, T=c.teams[c.my];
   clearTimeout(EOS.tm); EOS.on=true; EOS.d3=d3; EOS.mine='';
   if(d3){ EOS.ph='walk'; if(!p.look) rosterLooks(T.skaters.concat([T.goalie], T.goalie2 ? [T.goalie2] : []), c.my); offVisit('in', p, true); offGo('door', null); EOS.tm=setTimeout(eosSeat, EOS_X.walk); eosPaint(); }
-  else{ EOS.ph=c.eos.ph || 'bil'; if(EOS.ph==='sum' && !eosWork(c)){ eosLeave(false); return; } careerGo('eos', true); } }
+  else{ EOS.ph=c.eos.ph || 'bil'; if(EOS.ph==='sum' && !eosSumOk(c, p)){ eosLeave(false); return; } careerGo('eos', true); } }
 function eosTap(){ if(EOS.ph==='walk') eosSeat(); }   // toucher l'ecran pendant sa marche : il est assis
 function eosSeat(){ if(!EOS.on || EOS.ph!=='walk') return; clearTimeout(EOS.tm); offVisit('skip'); EOS.ph='cue'; eosPaint();
-  offGo('owner', function(){ if(!EOS.on || EOS.ph!=='cue') return; var c=CAREER; EOS.ph=(c && c.eos && c.eos.ph) || 'bil'; if(EOS.ph==='sum' && !eosWork(c)){ eosLeave(false); return; } eosPaint(); }); }
+  offGo('owner', function(){ if(!EOS.on || EOS.ph!=='cue') return; var c=CAREER; EOS.ph=(c && c.eos && c.eos.ph) || 'bil'; if(EOS.ph==='sum' && !eosSumOk(c, c && eosCur(c))){ eosLeave(false); return; } eosPaint(); }); }
 function eosAnswer(k){ var c=CAREER, p=(c && EOS.on && EOS.ph==='bil') ? eosCur(c) : null; if(!p) return; var co=careerCoachOn(c);
+  if(k==='one' || k==='bye'){   // v791 : sa retraite ; One more year : sa chance (50 % + Relation + 10), reussi = il reste 1 saison au meme salaire, rate = il part
+    if(!p.rt) return; EOS.pw=(k==='one');
+    if(k==='bye') EOS.mine='Thank you for everything. Good luck.';
+    else if(careerStatRand()*100<rtOneChance(c, p)){ delete p.rt; delete p.rtn; if(!p.ct) p.ct=ctNew(c, p); p.ct.y=2; EOS.mine='OK, Coach. One more year.'; }
+    else{ p.rtn=1; EOS.mine='Sorry, Coach. My mind is made up.'; }
+    EOS.ph='tone'; c.eos.ph='sum'; careerSave(); eosRefresh(); return; }
+  EOS.pw=false;
   if(k==='ok') p.tw=c.season;   // sur ta liste d'echanges (un drapeau : l'echange reste a faire)
   else if(k==='no') p.sm=(p.sm||0)+EOS_X.no;
   else if(k==='agent'){ var f=co ? 'gm' : 'ag'; c.eos[f]=(c.eos[f]||[]).concat([p.uid]); }   // l'appel de l'agent s'ouvre a la fin de la file ; Coach only : ton DG est prevenu
   else if(k==='promise') p.mp={s:c.season+1};
   EOS.mine=EOS_X.say[(k==='agent' && co) ? 'gm' : k]; EOS.ph='tone'; c.eos.ph='sum'; careerSave(); eosRefresh(); }
 function eosTone(t){ var c=CAREER, p=(c && EOS.on && EOS.ph==='tone') ? eosCur(c) : null; if(!p || REL_TONES.indexOf(t)<0) return; relTone(c, 'p:'+p.uid, t);
-  if(eosWork(c)){ EOS.ph='sum'; careerSave(); eosRefresh(); } else eosLeave(false); }
+  if(eosSumOk(c, p)){ EOS.ph='sum'; careerSave(); eosRefresh(); } else eosLeave(false); }
 function eosNext(){ var c=CAREER; if(!c || !EOS.on || EOS.ph!=='bil') return; c.eos.ph='sum'; if(eosWork(c)){ EOS.ph='sum'; careerSave(); eosRefresh(); } else eosLeave(false); }
 function eosPick(k){ var c=CAREER, p=(c && EOS.on && EOS.ph==='sum') ? eosCur(c) : null; if(!p) return; p.sw=k; eosLeave(false); }
 function eosSkipAll(){ if(EOS.on && EOS.ph!=='out' && EOS.ph!=='walk' && EOS.ph!=='cue') eosLeave(true); }
@@ -17396,9 +17410,87 @@ function eosSummer(c){ if(!c || !c.teams[c.my]) return; var T=c.teams[c.my], gm=
     var k=p.sw; delete p.sw; if(typeof k!=='string') return; var sn=careerEsc(offSurname(p.name));
     if(k.indexOf('bg:')===0){ var b=k.slice(3); if(careerBadgeIs(b) && careerBadgeCanPractice(p, b)){ for(var i=0;i<EOS_X.tries;i++) careerBadgePractice(p, b, 'H', true); CAREER_BGMSG.push(sn+': summer work, '+careerBadgeName(b)+'.'); } return; }
     if(all.indexOf(k)<0 || p[k]==null) return;
-    var d=p.age<=EOS_X.young ? EOS_X.plus[0] : (p.age<=EOS_X.mid ? EOS_X.plus[1] : EOS_X.plus[2]), top=(p.cap && p.cap[k]!=null) ? p.cap[k] : 99, n=Math.max(0, Math.min(d, top-p[k]));
+    var ag=(p.age||26)-1, d=ag<=EOS_X.young ? EOS_X.plus[0] : (ag<=EOS_X.mid ? EOS_X.plus[1] : EOS_X.plus[2]), top=(p.cap && p.cap[k]!=null) ? p.cap[k] : 99, n=Math.max(0, Math.min(d, top-p[k]));
     if(n>0){ p[k]+=n; CAREER_BGMSG.push(sn+': summer work, +'+n+' '+EOS_X.nm[k]+'.'); } });
   delete c.eos; }
+// ===== v791 : VIEILLIR, LES BAISSES ET LES RETRAITES (docs/PROJECT-NOTES.md « Decision — v791 », apercus v791-apercu-1/2/3.jpg) =====
+// Saison finie (1re rencontre, eosMake -> rtDraw ; sinon careerNewSeason) : chaque joueur de la ligue tire sa retraite selon son age ACTUEL (RT_X.sk : patineur 35 ans 10 % ... 42+ 100 % ; gardien : meme echelle, 1 an plus tard) ;
+// hasard deterministe (graine + saison + uid), une fois (c.rtY). p.rt = 'd' (decide) ou 'h' (hesitant : seulement tes joueurs, moitie / moitie). A la rencontre (eosDemand) : « One more year? » = 50 % + (Relation - 50) x 0,4 + 10 si ton equipe a fini
+// dans la 1re moitie de sa division ; reussi : p.rt efface, contrat 1 saison au meme salaire (p.ct.y = 2 : la nouvelle saison le ramene a 1) ; rate : p.rtn = 1, il part. Skip all : les hesitants partent.
+// Nouvelle saison (careerNewSeason) : rtSeason (les partants quittent clubs et lignes -> c.ret ; age +1 pour TOUS, agents libres compris ; les baisses, jamais Shot / Pass / Handling ; autant de nouveaux agents libres de 20-24 ans que de retraites ;
+// c.camp = le rapport du camp), puis ctSeasonEnd, puis rtSign (les clubs de l'ordi qui ont perdu un joueur en signent un ; ton club : jamais bloque : gardien, 9 A, 6 D, 16 habilles). Valeurs de depart dans RT_X.
+var RT_X={sk:[0.10, 0.20, 0.30, 0.45, 0.60, 0.75, 0.90], from:35, all:42, gShift:1, one:{base:50, rel:0.4, top:10},
+  drop:{lo:33, hi:35, g:35, floor:30},
+  big:{sk:{38:0.4, 39:0.6, 40:0.8}, g:{39:0.4, 40:0.6, 41:0.8}, amt:[5, 8]},
+  mid:{vitesse:[1, 2], reaction:[1, 2], physique:[1, 1], forme:[1, 1], defense:[0, 0], pressure:[0, 0]},
+  old:{vitesse:[2, 4], reaction:[2, 4], physique:[1, 2], forme:[1, 2], defense:[0, 1], pressure:[0, 1]},
+  gold:{arret100:[1, 3], couverture100:[1, 3]}, young:[20, 24], shown:1};
+function rtChance(p){ var g=careerIsGoalie(p), a=((p && p.age) || 0)-(g ? RT_X.gShift : 0); if(a<RT_X.from) return 0; if(a>=RT_X.all) return 1; return RT_X.sk[a-RT_X.from]; }
+function rtDraw(c){ if(!c || !c.teams || c.rtY===c.season) return; var s=c.season||1;
+  Object.keys(c.teams).sort().forEach(function(k){ var mine=(k===c.my);
+    finPlayers(c.teams[k]).forEach(function(p){ var ch=rtChance(p); if(ch<=0) return; var R=careerRng((c.seed||20261008)+791+s*1009+(p.uid||0)*31);
+      if(R()<ch) p.rt=mine ? (R()<0.5 ? 'd' : 'h') : 'd'; }); });
+  c.rtY=s; }
+function rtOneChance(c, p){ var v=relGet(c, 'p:'+p.uid).v, top=false, st=careerStandings(c, careerDivOf(c, c.my));
+  st.forEach(function(r, i){ if(r.key===c.my) top=(i<st.length/2); });
+  return Math.max(0, Math.min(100, RT_X.one.base+(v-50)*RT_X.one.rel+(top ? RT_X.one.top : 0))); }
+function rtRand(a, b){ return a+Math.floor(careerStatRand()*(b-a+1)); }
+function rtAgeDrop(p, o){ var g=careerIsGoalie(p), a=p.age||0, X=RT_X, plan=null, big=false, keys=[], rec=[], add={};   // la baisse d'un joueur (son age NOUVEAU) : [[note, points]], et grosse baisse ou non
+  if(g){ if(a>=X.drop.g){ plan=X.gold; keys=['arret100', 'couverture100']; } }
+  else if(a>=X.drop.hi){ plan=X.old; keys=['vitesse', 'reaction', 'physique', 'forme', 'defense', 'pressure']; }
+  else if(a>=X.drop.lo){ plan=X.mid; keys=['vitesse', 'reaction', 'physique', 'forme', 'defense', 'pressure']; }
+  if(!plan) return {d:rec, big:false};
+  keys.forEach(function(k){ add[k]=rtRand(plan[k][0], plan[k][1]); });
+  var tb=g ? X.big.g : X.big.sk, lo=g ? 39 : 38, hi=g ? 41 : 40, ch=(a>=lo) ? tb[Math.min(a, hi)] : 0;
+  if((o && o.big) || (ch>0 && careerStatRand()<ch)){ big=true; keys.forEach(function(k){ add[k]+=rtRand(X.big.amt[0], X.big.amt[1]); }); }
+  keys.forEach(function(k){ if(p[k]==null) return; var old=p[k], nw=old>X.drop.floor ? Math.max(X.drop.floor, old-add[k]) : old, d=old-nw;   // jamais sous 30 ; deja sous 30 : rien
+    if(d>0){ p[k]=nw; if(p.cap && p.cap[k]!=null) p.cap[k]=Math.max(nw, p.cap[k]-d); rec.push([k, d]); } });   // le potentiel baisse du meme nombre, jamais sous la note
+  return {d:rec, big:big}; }
+function rtYoung(p, R){ p.age=RT_X.young[0]+Math.floor(R()*(RT_X.young[1]-RT_X.young[0]+1)); var t=0.3+0.7*R();
+  (careerIsGoalie(p) ? CAREER_GATTRS : CAREER_ATTRS).forEach(function(k){ if(p[k]==null || !p.cap) return; p.cap[k]=Math.min(99, Math.max(p[k], Math.round(p[k]+careerMargin(p.age, R)*t))); }); }
+function rtCount(T){ return {F:T.skaters.filter(function(p){ return p.pos==='F'; }).length, D:T.skaters.filter(function(p){ return p.pos==='D'; }).length, G:faGoalies(T).length}; }
+function rtSeason(c){ if(!c || !c.teams) return null;   // (le tirage est deja fait : careerNewSeason appelle rtDraw AVANT c.season++) ; avant ctSeasonEnd : les partants sortent, l'age +1, les baisses, les remplacants (agents libres) ; rend les trous par club pour rtSign
+  var keys=Object.keys(c.teams).sort(), ret=[], lost={}, news=[], R=careerRng((c.seed||20261008)+7911+(c.season||1)*977), yOld=(c.season||1)-1, camp={y:c.season, mine:[], ret:[], fa:0}, E=careerEsc;
+  keys.forEach(function(k){ var T=c.teams[k], mine=(k===c.my), out=finPlayers(T).filter(function(p){ return !!p.rt; });
+    out.forEach(function(p){ var g=careerIsGoalie(p), pos=g ? 'G' : p.pos; ret.push({n:p.name, a:p.age, k:k, y:yOld, mine:mine, omy:!!p.rtn}); news.push({k:k, g:g, pos:pos}); if(!lost[k]) lost[k]={F:0, D:0, G:0, b:rtCount(T)}; lost[k][pos]++;
+      if(p===T.goalie){ T.goalie=T.goalie2||null; T.goalie2=null; T.gStart=1; } else if(p===T.goalie2){ T.goalie2=null; T.gStart=1; }
+      else{ if(T.lines) careerLinesOut(T, p.uid); T.skaters=T.skaters.filter(function(q){ return q!==p; }); }
+      chDrop(T, p.uid); }); });
+  var all=[]; keys.forEach(function(k){ finPlayers(c.teams[k]).forEach(function(p){ all.push([p, k]); }); }); (c.fa||[]).forEach(function(p){ all.push([p, null]); });
+  all.forEach(function(e){ var p=e[0]; p.age=(p.age||26)+1; var r=rtAgeDrop(p); if(e[1]===c.my && (r.d.length || r.big)) camp.mine.push({n:offSurname(p.name), a:p.age, g:careerIsGoalie(p), d:r.d, big:r.big}); });   // l'age +1 pour tous, puis la baisse (age nouveau)
+  if(!c.fa) c.fa=[];
+  news.forEach(function(w){ var div=careerDivOf(c, w.k), cands=(c.divs[div]||[]).filter(function(x){ return c.teams[x] && (!w.g || c.teams[x].goalie); }); if(!cands.length) cands=keys.filter(function(x){ return !w.g || c.teams[x].goalie; }); if(!cands.length) return;
+    var T0=c.teams[cands[Math.floor(R()*cands.length)]], q=faMake(c, R, w.g ? 'goalie' : 'depth', T0, w.g ? null : w.pos); rtYoung(q, R); c.fa.push(q); camp.fa++; });   // les nouveaux : 20-24 ans, calques sur la division du club qui a perdu le joueur
+  keys.forEach(function(k){ var T=c.teams[k]; if(T.goalie) return; var best=null; c.fa.forEach(function(q){ if(!careerIsGoalie(q)) return; if(!best || finSalF(q)<finSalF(best)) best=q; });   // un club sans gardien : le moins cher des nouveaux gardiens, tout de suite (il ne manque jamais)
+    if(best) faJoin(c, T, best, 'goalie'); });
+  keys.forEach(function(k){ var T=c.teams[k]; if(T.lines && lost[k]){ careerLinesFix(T); careerLinesSync(T); } }); CAREER_LFREE=[];
+  c.ret=ret; camp.ret=ret.map(function(e){ return {n:e.n, a:e.a, k:e.k, y:e.y, mine:e.mine, omy:e.omy}; }); c.camp=camp; return lost; }
+function rtSign(c, lost){ if(!c || !lost) return; var keys=Object.keys(lost).sort();   // apres ctSeasonEnd : un club de l'ordi qui a perdu un joueur en signe un tout de suite : le meilleur qui rentre sous son plafond (sinon personne : le plafond d'abord) ; ton club : jamais bloque
+  keys.forEach(function(k){ var T=c.teams[k], L=lost[k]; if(k===c.my) return;
+    ['G', 'F', 'D'].forEach(function(pos){ for(var i=0;i<L[pos];i++){ if(rtCount(T)[pos]>=L.b[pos] || (pos==='G' ? faGoalies(T).length>=FA_MAX_G : T.skaters.length>=FA_MAX_SK)) break;   // le contrat fini + ctRefill ont peut-etre deja rempli le trou
+      var best=null, cap=finCapOf(c, k); (c.fa||[]).forEach(function(q){ if((pos==='G') !== careerIsGoalie(q)) return; if(pos!=='G' && q.pos!==pos) return; if(finCapPay(T)+finSalF(q)>cap || !finStarOk(c, k, [], [q])) return; if(!best || faRating(q)>faRating(best)) best=q; });
+      if(!best) break; faJoin(c, T, best, pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); } });
+    if(T.lines){ careerLinesFix(T); careerLinesSync(T); } CAREER_LFREE=[]; });
+  var Tm=c.teams[c.my]; if(!lost[c.my] || !Tm) return; var names=[], n=0, need=function(){ var F=Tm.skaters.filter(function(p){ return p.pos==='F'; }).length, D=Tm.skaters.filter(function(p){ return p.pos==='D'; }).length;
+    return !Tm.goalie ? 'G' : (F<9 ? 'F' : (D<6 ? 'D' : (Tm.skaters.length<DRESS_N ? (F<=D ? 'F' : 'D') : null))); }, pos;   // ton club : assez pour un match (un gardien, 9 A, 6 D, 16 habilles) -- le moins cher des agents libres, plafond ou non
+  while((pos=need()) && n++<40){ var best=null; (c.fa||[]).forEach(function(q){ if((pos==='G') !== careerIsGoalie(q)) return; if(pos!=='G' && q.pos!==pos) return; if(!best || finSalF(q)<finSalF(best)) best=q; });
+    if(!best){ var R=careerRng((c.seed||20261008)+7912+n+(c.season||1)*13); best=faMake(c, R, pos==='G' ? 'goalie' : 'depth', null, pos==='G' ? null : pos); rtYoung(best, R); c.fa.push(best); }
+    names.push(best.name); faJoin(c, Tm, best, pos==='G' ? (Tm.goalie ? 'goalie2' : 'goalie') : undefined); }
+  if(names.length){ if(Tm.lines){ careerLinesFix(Tm); careerLinesSync(Tm); } CAREER_LFREE=[]; finAgentMsg(c, 'Not enough players after the retirements: '+names.join(', ')+' signed so the team can play.'); } }
+function campPending(c){ return !!c && !c.job && !!c.camp && !!c.teams && !!c.teams[c.my]; }   // le rapport du camp attend (1re entree de la nouvelle saison, avant le proprio / le DG)
+function campHtml(c){ var E=careerEsc, K=c.camp, M=EOS_X.nm, others=K.ret.filter(function(e){ return !e.mine; }).sort(function(a, b){ return b.a-a.a; }), mine=K.ret.filter(function(e){ return e.mine; }), N=K.ret.length,
+    row=function(ic, t, s, cls){ return '<div class="camprow'+(cls ? ' '+cls : '')+'"><span class="campic">'+ic+'</span><span><b>'+t+'</b><small>'+s+'</small></span></div>'; },
+    h='<div class="mtitle camptitle">🏕️ TRAINING CAMP REPORT</div><div class="msub">Season '+K.y+' · what changed this summer</div><div class="camphd"><span>YOUR PLAYERS</span><b>everyone is 1 year older</b></div>';
+  if(!K.mine.length) h+='<div class="msub">No player lost anything this summer.</div>';
+  else{ K.mine.forEach(function(e){ h+=row(e.big ? '💥' : (e.g ? '🧤' : '📉'), E(e.n)+' · '+e.a+(e.big ? ' · big drop' : '')+(e.g ? ' (G)' : ''), e.d.map(function(x){ return M[x[0]]+' −'+x[1]; }).join(' · '), e.big ? 'campbig' : ''); });
+    h+=row('💪', 'Shot, Pass, Handling', 'never go down', 'campgray'); }
+  h+='<div class="camphd"><span>LEAGUE RETIREMENTS</span><b>'+N+' player'+(N===1 ? '' : 's')+'</b></div>';
+  mine.forEach(function(e){ h+=row('👋', E(offSurname(e.n))+' · '+e.a+' · your team', e.omy ? 'stays one more year? He said no.' : 'He retired. Thank you, Coach.'); });
+  var fa='new free agents on the market: '+K.fa;
+  if(others.length){ var o=others[0], rest=others.length-1; h+=row('👋', E(offSurname(o.n))+' · '+o.a+' · '+E(c.teams[o.k] ? champCity(c, o.k)+' (D'+careerDivOf(c, o.k)+')' : o.k), (rest>0 ? 'and '+rest+' more · ' : '')+fa); }
+  else if(N>0) h+=row('🆕', fa, ''); else h+='<div class="msub">'+fa+'</div>';
+  return h+'<button class="mbtn play" id="campClose" onclick="campClose()">Close</button>'; }
+function campClose(){ var c=CAREER; if(!c) return; delete c.camp; careerSave(); careerGo('hub'); }   // une seule fois : le rapport est efface (le proprio / le DG viennent ensuite)
 // ===== v777 : TU APPELLES TON COACH ET TU EN DISCUTES (GM only ; docs/PROJECT-NOTES.md « Decision — v777-v779 », apercus v777-apercu-1/2.jpg) =====
 // Bouton Coach (bureau 3D + hub 2D). 3D : le coach entre comme le proprio v774 (message owner {who:'coach'}, son look du banc, pas de ventre), s'assoit, bulles en haut, boutons en bas.
 // 2D : la meme discussion dans la carte (vue 'ctalk'). Sujets : Play a player / Young players / Win now / Style. Sa replique = les faits + son type (T.coach.prof + T.coach.pers) ;
@@ -18704,6 +18796,8 @@ function careerImportFile(inp){ var f=inp.files && inp.files[0]; if(!f) return; 
 function careerImportPaste(){ var t=document.getElementById('careerPaste'); careerImport(t ? t.value : ''); }
 function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee dans #pracPlayer (par-dessus PLAYER FOCUS), sans toucher au bureau
   var el=document.getElementById(inPrac ? 'pracPlayer' : 'careerCard'); if(!el) return; var v=inPrac ? 'player' : CAREER_VIEW, c=CAREER, h='';
+  if(!inPrac && v==='hub' && c && campPending(c)){ v='camp'; CAREER_VIEW='camp'; }   /* v791 : le rapport du camp, 1re entree de la nouvelle saison (avant le proprio / le DG) */
+  if(!inPrac && v==='camp' && !(c && campPending(c))){ v='hub'; CAREER_VIEW='hub'; }
   if(!inPrac && v==='ctalk' && (!c || !CT.on || CT.d3 || !(CT.hc || CT.gm || ctC()))){ v='hub'; CAREER_VIEW='hub'; }   // v777 : la discussion 2D n'existe que pendant la discussion
   if(!inPrac && c && c.job && (v==='fired' || v==='contract' || v==='jobless' || v==='joboffer' || v==='retired')){ var jv=jobView(c); if(jv!==v){ v=jv; CAREER_VIEW=jv; } if(OFF.on) offLeave(); }   // v771 : ces ecrans sont en 2D ; le bureau 3D se ferme
   if(!inPrac && v==='hub' && c) cupAutoOpen(c);   // v710 : un tirage est du : son ecran s'ouvre une fois
@@ -18751,6 +18845,8 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
       +'<div class="msub">&nbsp;</div><div class="msub">Money: who manages it for '+careerEsc(c.teams[c.my].nick)+'?</div>'
       +'<button class="mbtn play" data-money="ai" onclick="finChoose(\'ai\')">The computer manages it</button><button class="mbtn" data-money="me" onclick="finChoose(\'me\')">I manage it</button>'
       +'<div class="msub">You can change this at any time in Stats, Finances.</div>';
+  } else if(v==='camp'){
+    h+=campHtml(c);   // v791 : le rapport du camp d'entrainement
   } else if(v==='eos'){
     h+=eosHtml(c);   // v788 : un joueur de fin de saison (sans 3D)
   } else if(v==='ctalk'){
@@ -19118,6 +19214,7 @@ function careerImportText(txt){ var o=null; try{ o=JSON.parse(txt); }catch(e){ r
 function careerFileName(){ var d=new Date(), pad=function(n){ return (n<10?'0':'')+n; };
   return 'hockey-career-'+(CAREER?CAREER.my.toLowerCase():'x')+'-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.json'; }
 function careerNewSeason(c){   // les nouvelles divisions, un nouveau calendrier, les memes joueurs
+  rtDraw(c);   // v791 : la retraite de la saison finie (deja tiree a la 1re rencontre : rien de plus) ; AVANT c.season++
   var _up=[], _dn={};   // v734 : la montee (la prime) et la descente (le parachute : la moitie de la difference de tele)
   if(c.next && c.me && !c.job && c.next.up.indexOf(c.my)>=0) jobRec(c).up++;   // v771 : une montee de plus a ton bilan
   if(c.next){ c.next.up.forEach(function(k){ c.teams[k].div--; _up.push(k); }); c.next.down.forEach(function(k){ _dn[k]=FIN_TV[c.teams[k].div]; c.teams[k].div++; }); c.next=null; }
@@ -19128,7 +19225,8 @@ function careerNewSeason(c){   // les nouvelles divisions, un nouveau calendrier
   _up.forEach(function(k){ finPrize(c, k, FIN_UP); });   // v734 : la prime de montee : 10 % de la tele de la nouvelle division
   c.season++; careerNewSchedules(c);
   c.gmo={}; Object.keys(c.teams).forEach(function(k){ var T=c.teams[k]; T.mt=0; if(T.gm){ T.gm.w=0; T.gm.co=null; } });   // v740 : une nouvelle saison : plus d'offre de DG ni de contre-offre, le moral d'equipe des echanges repart a 0
-  ctSeasonEnd(c);   // v738 : y-- ; les contrats finis : l'IA prolonge ou libere, son club : prolonge au prix demande s'il y a la place sous le plafond, sinon libre (un texto de l'agent chaque fois)
+  var _rl=rtSeason(c);   // v791 : les partants (retraite) quittent clubs et lignes, l'age +1 pour tous, les baisses, les remplacants (agents libres), le rapport du camp
+  ctSeasonEnd(c); rtSign(c, _rl);   // v791 : (rtSign : les clubs de l'ordi qui ont perdu un joueur en signent un ; ton club : jamais bloque) ; v738 : y-- ; les contrats finis : l'IA prolonge ou libere, son club : prolonge au prix demande s'il y a la place sous le plafond, sinon libre (un texto de l'agent chaque fois)
   Object.keys(c.teams).forEach(function(k){ var T=c.teams[k]; T.skaters.concat([T.goalie], T.goalie2?[T.goalie2]:[]).forEach(function(pl){ if(pl){ pl.mor=0; delete pl.ss; delete pl.ps; delete pl.sl; delete pl.sc; pl.cap100=100; pl.wear=0; pl.en=100; delete pl._sp; } }); });   // v709 : l'ete remet le plafond a 100 et l'energie pleine   // v556 : une nouvelle saison, un moral neuf ; v579 : les stats de la saison repartent a zero
   Object.keys(c.teams).forEach(function(k){ careerSpotsEnsure(c.teams[k]); });   // v626 : un nouveau recoit sa position
   (c.fa||[]).forEach(function(pl){ delete pl.ss; delete pl.ps; delete pl.sl; delete pl.sc; pl.cap100=100; pl.wear=0; pl.en=100; });   // v709 : aussi   // v579 : les agents libres aussi ; v580 : les series aussi
