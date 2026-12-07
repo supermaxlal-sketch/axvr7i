@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v789</title>
+<title>Deck 3D v790</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1635,7 +1635,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v789';
+var GAME_VERSION='v790';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -1701,14 +1701,14 @@ function lateWord(mode){ return mode==='shot' ? 'the shot is away' : (mode==='fe
 function defLateWho(seq, mode, p){ if(!seq || !seq.def || seq.defDone===seq.rank) return null;
   var m=seq.def[seq.rank], df=m ? byId(m.defId) : null; if(!m || !df || !df.onIce || m.role) return null;
   var n=(m.path ? m.path.length : cheb(df, {c:m.toC, r:m.toR}));
-  return (mode==='feint' ? n>feintReach(df, p) : n>=2) ? df : null; }
+  return (mode==='feint' ? n>feintReach(df, p) : n>=lateN(df)) ? df : null; }   // v790 : Reaction 85+ : 2 cases a patiner = a temps (3 : trop tard)
 function defLate(seq, mode, p){ return !!defLateWho(seq, mode, p); }
 // les marqueurs (le chasseur compris) qui suivent le porteur et doivent patiner trop pour etre colles a lui : [{defId, markedId}]
 function lateMarkers(seq, mode){ var out=[], car=S.puckOwner ? byId(S.puckOwner) : null; if(!seq || !car || !S.defOrders) return out;
   for(var i=0;i<S.defOrders.length;i++){ var o=S.defOrders[i]; if(o.order!=='mark' || o.used) continue;
     var mk=byId(o.defId), marked=markTargetOf(o); if(!mk || !marked || marked.id!==car.id || !mk.onIce || isDown(mk) || mk.team===car.team) continue;
     var n=cheb(mk, car)-1; if(n<=0) continue;
-    if(mode==='feint' ? n>feintReach(mk, car) : n>=2){ out.push({defId:mk.id, markedId:car.id}); pushLog('<b>'+mk.name+'</b> skates in — too late, '+lateWord(mode)+'.'); } }
+    if(mode==='feint' ? n>feintReach(mk, car) : n>=lateN(mk)){ out.push({defId:mk.id, markedId:car.id}); pushLog('<b>'+mk.name+'</b> skates in — too late, '+lateWord(mode)+'.'); } }
   return out; }
 function defStepOrLate(seq, car, mode){ var late=null, lm=mode ? lateMarkers(seq, mode) : [], dfl=mode ? defLateWho(seq, mode, S.puckOwner ? byId(S.puckOwner) : null) : (defLate(seq) ? true : null);
   if(dfl && dfl!==true) pushLog('<b>'+dfl.name+'</b> skates in — too late, '+lateWord(mode)+'.');
@@ -1726,6 +1726,7 @@ function reachTooLate(d){ if(d) pushLog('<b>'+d.name+'</b> reaches in — too la
 function passLate(seq, car){   // une passe seule : l'adversaire qui patine ce temps pour se coller au passeur arrive apres
   if(!car || !seq || !seq.def || seq.defDone===seq.rank) return false;
   var m=seq.def[seq.rank], df=m ? byId(m.defId) : null; if(!m || !df || !df.onIce || m.role || df.team===car.team || cheb(df, car)<=1) return false;
+  if(cheb(df, car)-1<lateN(df) && rxOf(df)>=PASS_VIG.rxFast) return false;   // v790 : Reaction 85+ : a 2 cases a patiner (ou moins) il arrive a temps, meme sur une passe seule
   var to=(m.path && m.path.length) ? m.path[m.path.length-1] : {c:m.toC, r:m.toR}; if(to.c==null || cheb(to, car)!==1 || (to.c===df.c && to.r===df.r)) return false;
   reachTooLate(df); return true; }
 function lateDefStep(seq){ if(!seq || seq._lateRank==null) return; var rk=seq.rank; seq.rank=seq._lateRank; seq._lateRank=null;
@@ -2363,6 +2364,14 @@ function souRecPlans(c){ return souCurve(c, SOU.rec, 2, 8); }          // combie
 function condHash(s){ var h=0; s=String(s||''); for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i)+7)|0; return (Math.abs(h)%11)-5; }   // -5..5
 function condStat(p){ if(!p || p.type==='g') return 0;   // depart : la moyenne Speed / Physical +- 5 (fixe par joueur), 20..95 comme la Pressure
   return Math.max(20, Math.min(95, Math.round(((p.vitesse||50)+(p.physique||50))/2 + condHash(p.uid||p.id)))); }
+// ===== v790 (son constat : « il n'y a pas assez de difference entre les divisions » ; docs/PROJECT-NOTES.md « Decision — v790 ») : la note REACTION (cle `reaction`, ⚡) =====
+// Patineurs seulement. Depart = la moyenne de ses 6 notes +- 6 (hasard FIXE sur son uid, comme lookRng), 40..99 ; potentiel = la moyenne de ses 6 potentiels +- 4, au moins la note.
+// Elle sert a : couper une passe (laneThreat, blockPassProb), la recevoir (passCatch), arriver a temps (lateN : 85+ = 2 cases a patiner). Pas dans l'overall. Sans note (vieux objet) : rxOf.
+function rxId(p){ return String(p && p.uid!=null ? p.uid : ((p && (p.id || p.name)) || '')); }
+function rxAvg(o){ var s=0, n=0; ['tir', 'passe', 'vitesse', 'physique', 'defense', 'maniement'].forEach(function(k){ if(o && typeof o[k]==='number'){ s+=o[k]; n++; } }); return n ? s/n : 60; }
+function rxStart(p){ return Math.max(40, Math.min(99, Math.round(rxAvg(p)+(lookRng('rx|'+rxId(p))()*2-1)*6))); }
+function rxCapOf(p){ var src=(p.cap && typeof p.cap.tir==='number') ? p.cap : p; return Math.max(typeof p.reaction==='number' ? p.reaction : 0, Math.min(99, Math.max(40, Math.round(rxAvg(src)+(lookRng('rxc|'+rxId(p))()*2-1)*4)))); }
+function rxOf(p){ if(p && typeof p.reaction==='number') return p.reaction; if(p && typeof p.passe==='number' && typeof p.defense==='number') return Math.round((p.passe+p.defense)/2); return 70; }   // sans note : la moyenne passe / defense, ou 70
 function souOn(q){ return !!q && q.type==='sk' && typeof S!=='undefined' && !!S && !S.tut && !S.so; }
 function souMaxOf(q){ if(!q || q.type!=='sk') return 100; if(q.uid && typeof CAREER_MATCH!=='undefined' && CAREER_MATCH) return Math.round(SOU.maxBase+SOU.maxPer*careerLiveEn(q)); return 100; }
 function souOf(q){ var mx=souMaxOf(q); if(!souOn(q)) return mx; var v=S.sou && S.sou[q.id]; if(v===undefined) return mx; return Math.max(0, Math.min(mx, v)); }
@@ -2394,6 +2403,7 @@ function deriveLegacy(p){
     if(typeof p.acceleration100!=='number') p.acceleration100 = Math.max(40, Math.min(92, Math.round((p.vitesse||60) + ((p.spd||4)-4)*6)));
     if(typeof p.pressure!=='number') p.pressure=pressureStat(p);   // v646 : la stat Pressure (sang-froid), calculee une fois
     if(typeof p.forme!=='number') p.forme=condStat(p);   // v716 : la stat Conditioning (moyenne Speed / Physical +- 5), calculee une fois ; PAS dans l'overall
+    if(typeof p.reaction!=='number') p.reaction=rxStart(p);   // v790 : la stat Reaction (moyenne des 6 notes +- 6), calculee une fois ; PAS dans l'overall
   } else if(p.type==='g'){
     if(typeof p.arret100==='number') p.arret = q(p.arret100);
   }
@@ -2439,7 +2449,7 @@ function notesApply(c, fresh){   // toute la ligue : patineurs, gardiens, joueur
   Object.keys(c.teams).sort().forEach(function(k){ (c.teams[k].skaters||[]).forEach(function(p){ var o=Math.round(notesRaw(p, p, false)*1e6)/1e6;
     if(o>best || (o===best && star && (p.uid||0)<(star.uid||0))){ best=o; star=p; } }); });
   Object.keys(c.teams).sort().forEach(function(k){ var T=c.teams[k];
-    (T.skaters||[]).forEach(function(p){ notesPlayer(p, false, p===star); if(fresh){ delete p.bp; careerBadgePlaces(p); if(typeof p.forme==='number') p.forme=Math.min(p.forme, condStat(p)); } });   // une carriere neuve : le Conditioning de depart suit la vitesse et le physique resserres (jamais au-dessus de son plafond)   // une carriere neuve : ses places de badge viennent du plafond deja resserre
+    (T.skaters||[]).forEach(function(p){ notesPlayer(p, false, p===star); if(fresh){ delete p.bp; careerBadgePlaces(p); if(typeof p.forme==='number') p.forme=Math.min(p.forme, condStat(p)); } if(typeof p.reaction==='number'){ p.reaction=Math.min(p.reaction, rxStart(p)); if(p.cap && typeof p.cap.reaction==='number') p.cap.reaction=Math.max(p.reaction, Math.min(p.cap.reaction, rxCapOf(p))); } });   /* v790 : la Reaction de depart suit les notes resserrees (neuve ou non : pas de Reaction avant la lecture d'une vieille carriere) */   // une carriere neuve : le Conditioning de depart suit la vitesse et le physique resserres (jamais au-dessus de son plafond)   // une carriere neuve : ses places de badge viennent du plafond deja resserre
     var hi=(T.skaters||[]).filter(function(p){ return p.cap && Math.round(notesRaw(p, p.cap, false))>=90; }).sort(function(a, b){ var sa=Math.round(notesRaw(a, a, false))>=90 ? 1 : 0, sb=Math.round(notesRaw(b, b, false))>=90 ? 1 : 0;   // ceux qui sont deja a 90+ gardent leur place d'abord
       return (sb-sa) || (notesRaw(b, b.cap, false)-notesRaw(a, a.cap, false)) || ((a.uid||0)-(b.uid||0)); });
     hi.slice(NOTES.teamMax).forEach(function(p){ notesScale(p, p.cap, NOTES_KEYS, false, 89.4, p); });   // les potentiels a 90+ sont repartis : au plus teamMax par equipe, les suivants restent a 89 (jamais sous leur stat)
@@ -2475,7 +2485,7 @@ function playerCardBig(p){
   var ovr=(p.type==='g') ? Math.round(((p.arret100||0)+(p.couverture100||0))/2) : overall(p);
   var bars=(p.type==='g')
     ? _bigBar('SAVE',p.arret100||0)+_bigBar('COV',p.couverture100||0)
-    : _bigBar('SHO',p.tir)+_bigBar('PAS',p.passe)+_bigBar('SPD',p.vitesse)+_bigBar('ACC',p.acceleration100||0)+_bigBar('PHY',p.physique)+_bigBar('DEF',p.defense)+_bigBar('HND',p.maniement)+_bigBar('PRS',p.pressure||0)+_bigBar('CND',p.forme||0)+_bigBar('FO',foRating(p));   // v553 ; v716 : le Conditioning
+    : _bigBar('SHO',p.tir)+_bigBar('PAS',p.passe)+_bigBar('SPD',p.vitesse)+_bigBar('ACC',p.acceleration100||0)+_bigBar('PHY',p.physique)+_bigBar('DEF',p.defense)+_bigBar('HND',p.maniement)+_bigBar('PRS',p.pressure||0)+_bigBar('CND',p.forme||0)+_bigBar('RCT',rxOf(p))+_bigBar('FO',foRating(p));   // v553 ; v716 : le Conditioning
   var pk=p.perk?('<span class="dcp-perk">'+PERK_INFO[p.perk].n+'</span>'):'';
   return '<div class="pcard '+p.team+'">'
     + '<div class="pcard-hd"><span class="pcard-ovr">'+ovr+'</span>'
@@ -3211,7 +3221,14 @@ function ddPassProb(p){ return 0.85 + 0.12*Math.max(0, Math.min(1, (n100(p.passe
 // (70 + 0,25 x Pass : 90 -> ~93 %, 80 -> 90, 60 -> 85, 50 -> ~82) ; la distance ne la fait plus descendre. Elle baisse sous ce plancher pour une raison qui se voit :
 // passeur de dos au jeu, receveur de dos, (la pression du passeur : passOdds / passRattle), souffle vide (souMul). Pas dans les lecons ni vers un gardien.
 // v717 (suite, son choix) : une passe COURTE et libre (5 cases ou moins) vaut 99 % ; le plancher selon Pass sert pour 6 cases et plus.
-var PASS_FREE={base:0.70, per:0.0025, min:0.60, max:0.95, short:0.99, shortMax:5};
+// v790 (la passe vive : « en division 1 les passes devraient etre rapides ») : plancher 55 + 0,45 x Pass (avant 70 + 0,25 x Pass ; Pass 89+ = le max 95) ; meme min / max.
+var PASS_FREE={base:0.55, per:0.0045, min:0.60, max:0.95, short:0.99, shortMax:5};
+// v790 : la PASSE VIVE (de la note Pass du PASSEUR, jamais de la division) et la Reaction : coupe -0,006 x (Pass - 75) + 0,003 x (Reaction du defenseur - 75) (laneThreat, blockPassProb) ;
+// reception +0,002 x (Reaction du receveur - 75) (passCatch) ; 3D : le vol de la rondelle dure / k, k = 0,85 + 0,40 x (Pass - 60) / 39 dans [0,85 ; 1,25] (passVigK, evenement puck : pk).
+var PASS_VIG={cut:0.006, rx:0.003, rcv:0.002, kBase:0.85, kPer:0.40/39, kMin:0.85, kMax:1.25, rxFast:85};
+function passVigPts(p){ return (p && typeof p.passe==='number') ? p.passe : 75; }   // un gardien (sans Pass) : neutre
+function passVigK(p){ return Math.max(PASS_VIG.kMin, Math.min(PASS_VIG.kMax, PASS_VIG.kBase+PASS_VIG.kPer*(passVigPts(p)-60))); }
+function lateN(df){ return rxOf(df)>=PASS_VIG.rxFast ? 3 : 2; }   // v790 : a combien de cases a patiner il arrive trop tard : 2 (comme v757), 3 s'il a 85+ de Reaction
 function passFreeFloor(p){ return Math.max(PASS_FREE.min, Math.min(PASS_FREE.max, PASS_FREE.base+PASS_FREE.per*n100(p.passe))); }
 function passFreeBase(p,t){ return (t && cheb(p,t)<=PASS_FREE.shortMax) ? PASS_FREE.short : passFreeFloor(p); }
 function passFree(p,t){ return !!(p && t && !S.tut && p.type==='sk' && t.type==='sk' && !laneThreat(p,t).def); }
@@ -3221,10 +3238,11 @@ function passCatch(p,t){
     var fl=passFreeBase(p,t);
     if(ddPass(p,t)) cc=Math.max(fl, ddPassProb(p));
     else { if(passFacingThr(p,t)<0) fl=Math.min(fl, passCatchProb(p,t)); cc=fl*(1-recvBackDrop(p,t)); } }
+  if(t && t.type==='sk'){ var _ra=PASS_VIG.rcv*(rxOf(t)-75); if(_ra>0) cc=Math.min(cc+_ra, Math.max(cc, PASS_FREE.short)); else if(_ra<0) cc=Math.max(0, cc+_ra); }   // v790 : un receveur vif la prend mieux (jamais au-dela de la borne d'avant)
   var _r=cc*souMul(p)*(brkNo(p) ? BRK_KICK.catchK : 1), _ce=chEff(p, t), _lb=careerBadgeLong(p, t)/100; if(_lb) _r=Math.min(1, _r+_lb);   /* v785 : Long pass (6 cases et plus) */ return _ce ? Math.max(0, Math.min(1, _r+_ce)) : _r; }   /* v744 : la chimie des deux (+-5 points de reception) */   /* v736 : la passe du patin, molle */   /* v716 : le souffle (dans le tirage aussi, v717) */   /* v683 : def a def -- jamais moins bien qu'avant (la passe courte reste a 100) */   // v628 : passe longue / passeur de dos -> passCatchProb ; sinon 100, ou 80 si le receveur est de dos
 function selfBankProb(p){ return Math.max(0.10, Math.min(0.90, 0.40 + 0.008*(n100(p&&p.passe)-60))); }   // passe a soi-meme par la bande
 function blockPassProb(def, passer){ if(!def||!passer) return 0;   // ordre « Block the pass »
-  return Math.max(0.05, Math.min(0.90, 0.55 + 0.006*(n100(def.defense)-n100(passer.passe)) + (hasPerk(def,'intercepteur')?0.20:0) - (hasPerk(passer,'passeur')?0.30:0) + 0.005*speechK(def.team, 'sys') + careerBadgeOf(def, 'sblock')/100)); }   // v504 ; v786 : Shot blocker (carriere seulement)
+  return Math.max(0.05, Math.min(0.90, 0.55 + 0.006*(n100(def.defense)-n100(passer.passe)) - PASS_VIG.cut*(passVigPts(passer)-75) + PASS_VIG.rx*(rxOf(def)-75) + (hasPerk(def,'intercepteur')?0.20:0) - (hasPerk(passer,'passeur')?0.30:0) + 0.005*speechK(def.team, 'sys') + careerBadgeOf(def, 'sblock')/100)); }   // v504 ; v786 : Shot blocker (carriere seulement)
 function redirectCleanProb(def, fromC){ return Math.max(0.05, Math.min(0.95, (redirectFacesPass(def, fromC) ? 0.90 : 0.45) + 0.003*(n100(def&&def.maniement)-60))); }   // deviation : face a la passe 90 / de dos 45 + maniement
 function redirectCleanThr(def, fromC){ return redirectCleanProb(def, fromC)*6; }   // compat « seuil /6 »   // /6 : bien oriente = cadre a coup sur ; dos a la passe = ~1/3 (un peu mieux si bon deviateur)
 function classifyMove(p, fc, fr, c, r){
@@ -4756,6 +4774,7 @@ function laneThreat(p,t){   // menace d'interception d'une passe p->t : seuil PU
   var pr=0.25 + 0.006*(n100(best.defense)-n100(p.passe)) + (bd<=0.35 ? 0.10 : (bd>0.6 ? -0.10 : 0))
          + (hasPerk(best,'intercepteur') ? 0.20 : 0) - (hasPerk(p,'passeur') ? 0.30 : 0);
   if(crowd>=2) pr=Math.max(pr+0.50, 0.80);   /* v642 : +50 (la base passe de 40 a 25 : le mur reste le meme) */ // DEUX adversaires (ou plus) dans le couloir : la passe ne passe presque jamais
+  else pr+=-PASS_VIG.cut*(passVigPts(p)-75) + PASS_VIG.rx*(rxOf(best)-75);   // v790 : la passe vive (sa Pass) et la Reaction du defenseur ; le mur de 2 reste inchange
   if(S._stratDef && S._stratDef.kind==='intercept' && best.team===S._stratDef.team) pr+=0.30;   // bonus strategie Trappe neutre
   pr+=0.005*speechK(best.team, 'sys')-0.005*speechK(p.team, 'con');   // v504 : « Stick to the system » (defense) / « Believe in yourselves » (passe)
   pr-=MOM_BONUS*momK(p.team) + MOR_BONUS*morK(p) + stPts(p, 'pass');   /* v559 : son etat */ // v554 : le momentum du passeur (moins d'interceptions) ; v555 : son moral
@@ -7694,6 +7713,7 @@ function doPass(p,targetId){
   if(presser){ S.lunge={id:presser.id, dx:(pc>presser.c?1:(pc<presser.c?-1:0)), dy:(pr>presser.r?1:(pr<presser.r?-1:0)), kind:pressed?'press':'hold'}; }
   sfx('pass');
   var _flow=S._routeFlow; S._routeFlow=null;   // v429 : vol = duree du patinage du receveur, pas de pause a la reception
+  var _px={pk:Math.round(passVigK(p)*1000)/1000};   // v790 : la passe vive : la 3D fait voler la rondelle / k (la 2D garde sa vitesse)
   var _stride=!!S._stridePass; S._stridePass=false;   // v419 : passe dans la course -> +STRIDE_BONUS % (chance de sauver une passe ratee)
   if(brkTry(p)){ brkPassFail(p, t, _flow); return; }   // v736 : le baton casse sur la passe
   var _rt=passRattle(p); if(_rt>0 && ttype==='sk' && Math.random()<_rt){ pressPassBad(p, t, passPressure(p), _flow); return; }   // v646 : sous la pression, la passe part mal
@@ -7718,9 +7738,9 @@ function doPass(p,targetId){
     if(intc.crowd>=2 && Math.random()<0.45){   // trafic dense : la rondelle est DEVIEE plus loin -> rondelle libre (melee) au lieu d'une interception propre
       // v441 : VRAIE PHYSIQUE -- la rondelle repart du baton du defenseur, de biais (30-65 deg), avec 45 % de la force de la passe
       var _dfv=rotVec(tc-pc, tr-pr, (Math.random()<0.5?-1:1)*(0.5+Math.random()*0.65)), _dfs=puckPath(ic, ir, _dfv.x, _dfv.y, 0.45*boardPower(PUCK_POW.passShort, PUCK_POW.passLong, cheb(p,t), 3, 8)), _dl=_dfs.rest;
-      flyPuckBoard(pc,pr,ic,ir,function(){ careerTrack('passint', {id:p.id, to:tid}); flyPuckPath(_dfs.pts, function(){ morPass(p, false); checkFx('blockpass', ic, ir); placeLooseNear(_dl.c,_dl.r); sfx('block'); document.getElementById('outcome').innerHTML='Deflected in traffic!'; pushLog('<b>Deflected pass</b>: '+dn+' tips '+pname+'\'s pass in traffic — the puck bounces away, loose.'); S.animating=false; render(); looseBall(dteam, null); }); }, _cutDur);
+      flyPuckBoard(pc,pr,ic,ir,function(){ careerTrack('passint', {id:p.id, to:tid}); flyPuckPath(_dfs.pts, function(){ morPass(p, false); checkFx('blockpass', ic, ir); placeLooseNear(_dl.c,_dl.r); sfx('block'); document.getElementById('outcome').innerHTML='Deflected in traffic!'; pushLog('<b>Deflected pass</b>: '+dn+' tips '+pname+'\'s pass in traffic — the puck bounces away, loose.'); S.animating=false; render(); looseBall(dteam, null); }); }, _cutDur, null, _px);
       return; }
-    flyPuckBoard(pc,pr,ic,ir,function(){ S.puckOwner=did; S.rcvPop=did; careerTrack('passint', {id:p.id, to:tid}); careerTrack('steal', {id:did}); morPass(p, false); armScramble(did,'pick'); checkFx('blockpass', ic, ir); document.getElementById('outcome').innerHTML='Interception by '+dn+' !'; pushLog('<b>Interception</b> : '+dn+' cuts off the pass from '+pname+'.'); gainPuck(dteam); }, _cutDur);
+    flyPuckBoard(pc,pr,ic,ir,function(){ S.puckOwner=did; S.rcvPop=did; careerTrack('passint', {id:p.id, to:tid}); careerTrack('steal', {id:did}); morPass(p, false); armScramble(did,'pick'); checkFx('blockpass', ic, ir); document.getElementById('outcome').innerHTML='Interception by '+dn+' !'; pushLog('<b>Interception</b> : '+dn+' cuts off the pass from '+pname+'.'); gainPuck(dteam); }, _cutDur, null, _px);
     return; }
   var _near=null;   // v584 : un adversaire a essaye de couper la passe et l'a ratee (le couloir ou l'ordre de bloc) : la 3D le montre
   [intc, blk].forEach(function(x){ if(x && x.def && !x.intercepted){ var dd=distToSeg(x.def.c, x.def.r, pc, pr, tc, tr).d; if(!_near || dd<_near.d) _near={id:x.def.id, d:dd}; } });
@@ -7791,7 +7811,7 @@ function doPass(p,targetId){
       if(S.planResume && S.planResume.v2seq){ var _s4=S.planResume.v2seq; S.planResume=null;
         if(_s4===S.currentSeq){ _s4.rank++; resolveSeq(_s4); } return; }
       looseBall(team, team==='A'?'B':'A');
-    });
+    }, false, _px);   // v790 : pk
     return;
   }
   var isRedir=(S.redirect && S.redirect===targetId && ttype==='sk'); S.redirect=null;
@@ -7844,7 +7864,7 @@ function doPass(p,targetId){
                 looseBall(team, team==='A'?'B':'A');
         }, TEMPO.beat);
       });
-    }, undefined, _near ? _near.id : null);   // v584
+    }, undefined, _near ? _near.id : null, _px);   // v584 ; v790 : pk
     return;
   }
   var offPass=(ttype==='sk' && !inOffZone(team,pc) && inOffZone(team,tc));
@@ -7876,7 +7896,7 @@ function doPass(p,targetId){
     }
     if(isOneTimer && canShootFrom(t)){ S.oneTimerActive=true; S.animating=false; autoOneTimer(tid); return; }
     render(); setTimeout(function(){ S.animating=false; spend(); }, _flow?40:TEMPO.slide);   // laisser voir le deplacement du receveur (relais) avant d'enchainer ; v429 : dans la course -> il enchaine
-  }, _flow?_flow.ms/1000:undefined, _near ? _near.id : null);   // v584 : near
+  }, _flow?_flow.ms/1000:undefined, _near ? _near.id : null, _px);   // v584 : near ; v790 : pk
 }
 
 function bankCalc(p,t){
@@ -9953,7 +9973,7 @@ function draftCardHtml(p, cls){ var role=draftRoleOf(p.id), sel=!!role;
     + '<div class="dcard-hd"><span class="dcp-ovr">'+overall(p)+'</span>'
       + '<span class="dcard-id"><span class="dcp-name">'+roleLbl+hd+p.name+'</span>'
       + '<span class="dcp-arch">'+sp+ai.e+' '+ai.n+'</span></span></div>'
-    + '<div class="dcard-bars">'+bar('SHO',p.tir)+bar('PAS',p.passe)+bar('SPD',p.vitesse)+bar('PHY',p.physique)+bar('DEF',p.defense)+bar('HND',p.maniement)+bar('PRS',p.pressure||0)+bar('CND',p.forme||0)+bar('FO',foRating(p))+'</div>'   // v553 : FO = les mises au jeu
+    + '<div class="dcard-bars">'+bar('SHO',p.tir)+bar('PAS',p.passe)+bar('SPD',p.vitesse)+bar('PHY',p.physique)+bar('DEF',p.defense)+bar('HND',p.maniement)+bar('PRS',p.pressure||0)+bar('CND',p.forme||0)+bar('RCT',rxOf(p))+bar('FO',foRating(p))+'</div>'   // v553 : FO = les mises au jeu
     + '<div class="dcard-ft"><span class="dcard-size">📏 '+p.size+' · '+cmToFtIn(p.cm)+'</span>'+pk+morTag(p)+stTag(p)+(CAREER_MATCH?careerDraftTag(p):'')+'</div>'
   + '</div>'; }
 function renderDraftCards(){
@@ -12658,7 +12678,7 @@ function careerSkin(arr){   // match de carriere : chaque joueur prend une place
       for(var i=0;i<slots.length;i++){ var q=slots[i], p=pl[i];
         if(!p){ q.vacant=true; q.onIce=false; q.name='—'; q.label='—'; q.uid=null; continue; }   // v489 : place vide -- un joueur du banc jouera 2 periodes
         q.name=p.name; q.label=p.label; q.tir=chIgScale(p.tir, p); q.passe=chIgScale(p.passe, p); q.vitesse=chIgScale(p.vitesse, p); q.physique=chIgScale(p.physique, p); q.defense=chIgScale(p.defense, p); q.maniement=chIgScale(p.maniement, p);   /* v744 : un arrivant (p.ig) joue a -5 % x p.ig, jamais en Play (play : pas de p.ig) */
-        q.size=p.size; q.cm=p.cm; q.lb=playerLb(p); q.hand=p.hand; q.archetype=p.archetype; q.perk=p.perk||null; q.perk2=p.perk2||null; q.uid=p.uid; q.spot=spotOf(p); q.look=p.look; q.pressure=(typeof p.pressure==='number') ? p.pressure : pressureStat(p);   /* v646 */ q.forme=(typeof p.forme==='number') ? p.forme : condStat(p);   /* v716 */ delete q.acceleration100; deriveLegacy(q); } });
+        q.size=p.size; q.cm=p.cm; q.lb=playerLb(p); q.hand=p.hand; q.archetype=p.archetype; q.perk=p.perk||null; q.perk2=p.perk2||null; q.uid=p.uid; q.spot=spotOf(p); q.look=p.look; q.pressure=(typeof p.pressure==='number') ? p.pressure : pressureStat(p);   /* v646 */ q.forme=(typeof p.forme==='number') ? p.forme : condStat(p);   /* v716 */ q.reaction=(typeof p.reaction==='number') ? p.reaction : rxStart(p);   /* v790 */ delete q.acceleration100; deriveLegacy(q); } });
     var g=arr.filter(function(q){ return q.team===team && q.type==='g'; })[0], G=play ? playGoalieOf(T) : careerGoalieOf(T);   // v489 : le gardien partant
     if(!play && typeof S!=='undefined' && S && S.gkChg && S.gkChg[team]){ var _gg=careerPlayerByUid(T, S.gkChg[team].to); if(_gg) G=_gg; }   // v691 : un gardien change en match reste en place (les pions sont refaits a chaque mise au jeu)
     if(g) applyGoalie(g, G); });
@@ -15609,13 +15629,14 @@ function champBracketHtml(c){ var C=c.champ, h='<div class="cupdraw"><div class=
     h+='<div class="cuptitle sm">Quarter-finals → Final</div>'+champTreeHtml(c)+'<div class="cupsub">One game. A tie goes to overtime until a goal (no shootout).</div>'; }
   return h+'</div>'; }
 // ---- v484 : PROGRESSION (spec docs/superpowers/specs/2026-10-08-carriere-2-progression-design.md) ----
-var CAREER_ATTRS=['tir','passe','vitesse','physique','defense','maniement','pressure','forme'],   /* v646 : + la Pressure (on peut y mettre des points) ; v716 : + le Conditioning (forme : se pratique, pas d'experience de match, hors de l'overall) */ CAREER_GATTRS=['arret100','couverture100'];
+var CAREER_ATTRS=['tir','passe','vitesse','physique','defense','maniement','pressure','forme','reaction'],   /* v790 : + la Reaction (se pratique, pas d'experience de match, hors de l'overall) */ /* v646 : + la Pressure (on peut y mettre des points) ; v716 : + le Conditioning (forme : se pratique, pas d'experience de match, hors de l'overall) */ CAREER_GATTRS=['arret100','couverture100'];
 function careerRng(seed){ var s=seed|0; return function(){ s=s+0x6D2B79F5|0; var t=Math.imul(s^s>>>15, 1|s); t=t+Math.imul(t^t>>>7, 61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function careerMargin(age, R){ var r=age<23?[8,25]:(age<28?[4,12]:(age<32?[1,6]:[0,3])); return r[0]+R()*(r[1]-r[0]); }
 function careerAgePlayer(p, R, goalie){   // age, talent, plafonds, position de la fourchette ; experience et niveau a zero
   var u=R(); p.age=u<0.25?19+Math.floor(R()*4):(u<0.6?23+Math.floor(R()*5):(u<0.85?28+Math.floor(R()*4):32+Math.floor(R()*4)));
-  var talent=0.3+0.7*R(); p.cap={}; p.capF={}; p.xp={}; if(!goalie){ p.pressure=pressureStat(p); if(typeof p.forme!=='number') p.forme=condStat(p); }   // v646 : sa Pressure (age + talent) ; v716 : son Conditioning
-  (goalie?CAREER_GATTRS:CAREER_ATTRS).forEach(function(k){ p.cap[k]=Math.min(99, Math.max(p[k], Math.round(p[k]+careerMargin(p.age, R)*talent))); p.capF[k]=Math.round(R()*100)/100; p.xp[k]=0; });
+  var talent=0.3+0.7*R(); p.cap={}; p.capF={}; p.xp={}; if(!goalie){ p.pressure=pressureStat(p); if(typeof p.forme!=='number') p.forme=condStat(p); if(typeof p.reaction!=='number') p.reaction=rxStart(p); }   // v646 : sa Pressure (age + talent) ; v716 : son Conditioning ; v790 : sa Reaction
+  (goalie?CAREER_GATTRS:CAREER_ATTRS).forEach(function(k){ if(k==='reaction') return; p.cap[k]=Math.min(99, Math.max(p[k], Math.round(p[k]+careerMargin(p.age, R)*talent))); p.capF[k]=Math.round(R()*100)/100; p.xp[k]=0; });
+  if(!goalie){ var rr=lookRng('rxa|'+rxId(p)); p.cap.reaction=Math.min(99, Math.max(p.reaction, Math.round(p.reaction+careerMargin(p.age, rr)*talent))); p.capF.reaction=Math.round(rr()*100)/100; p.xp.reaction=0; }   // v790 : la Reaction a son propre hasard (fixe sur l'uid) : la suite de tirages de la carriere (R) ne bouge pas
   p.lvl=1; p.txp=0; p.pts=0; p.perk2=p.perk2||null; p.perkPick=null; p.gp=0; p.st={gp:0, g:0, a:0}; p.mor=0;   /* v556 */
 }
 function careerPressureEnsure(c){ var R=careerRng((c.seed||20261008)+646);
@@ -15626,6 +15647,13 @@ function careerFormeEnsure(c){ var R=careerRng((c.seed||20261008)+716);   // v71
   var all=[]; Object.keys(c.teams).sort().forEach(function(k){ all=all.concat(c.teams[k].skaters); }); all=all.concat((c.fa||[]).filter(function(p){ return p && p.pos!=='G' && p.type!=='g'; }));
   all.forEach(function(p){ if(!p || typeof p.forme==='number') return; p.forme=condStat(p);
     if(p.cap){ p.cap.forme=Math.min(99, Math.max(p.forme, Math.round(p.forme+careerMargin(p.age||26, R)*(0.3+0.7*R())))); p.capF=p.capF||{}; p.capF.forme=Math.round(R()*100)/100; p.xp=p.xp||{}; p.xp.forme=0; } }); }
+function careerReactEnsure(c){ if(!c || c.rx===1 || !c.teams) return;   // v790 (SANS nouvelle version : un drapeau c.rx) : chaque patineur (ligue + joueurs autonomes) recoit sa Reaction UNE fois ; l'ordi aussi ; rien d'autre ne bouge
+  allSkatersOf(c).forEach(function(p){ if(!p) return;
+    if(typeof p.reaction!=='number') p.reaction=rxStart(p);   // la moyenne de ses notes +- 6
+    if(p.cap){ if(typeof p.cap.reaction!=='number') p.cap.reaction=rxCapOf(p); if(p.cap.reaction<p.reaction) p.cap.reaction=p.reaction;   // la moyenne de ses potentiels +- 4, au moins la note
+      p.capF=p.capF||{}; if(typeof p.capF.reaction!=='number') p.capF.reaction=Math.round(lookRng('rxf|'+rxId(p))()*100)/100; p.xp=p.xp||{}; if(typeof p.xp.reaction!=='number') p.xp.reaction=0; } });
+  c.rx=1; }
+function allSkatersOf(c){ var all=[]; Object.keys(c.teams).sort().forEach(function(k){ all=all.concat(c.teams[k].skaters||[]); }); return all.concat((c.fa||[]).filter(function(p){ return p && p.pos!=='G' && p.type!=='g' && !careerIsGoalie(p); })); }
 function careerUpgrade(c, keep13){   // v1 (v483) -> v2 : age, plafonds, experience pour tous les joueurs (graine de la carriere : reproductible)
   var wasNew=!!(c && c.nw);   // v734 : une carriere qu'on vient de creer (careerNew) : pas de question ici (careerPick la pose) ; une carriere deja commencee la recoit
   if(c && c.v===1){ c.seed=c.seed||20261008; var R=careerRng(c.seed);
@@ -15698,6 +15726,7 @@ function careerUpgrade(c, keep13){   // v1 (v483) -> v2 : age, plafonds, experie
   if(c) careerPressureEnsure(c);   // v646 : la stat Pressure (une carriere deja commencee la recoit ; rien d'autre ne bouge)
   if(c && c.v===27) jobEnsure(c);   // v771 : un etat de chomage / renvoi abime ne rend pas la carriere illisible
   if(c) careerFormeEnsure(c);   // v716 : la stat Conditioning
+  if(c) careerReactEnsure(c);   // v790 : la stat Reaction (c.rx)
   if(c) Object.keys(c.teams).forEach(function(k){ careerSpotsEnsure(c.teams[k]); });   // v626 : les positions (une carriere deja commencee les recoit ; ses lignes ne bougent pas)
   return c;
 }
@@ -15947,7 +15976,7 @@ function careerCapRange(p, k){   // la fourchette du depisteur : la vraie valeur
   return [lo, hi];
 }
 // l'experience : bareme des actions par categorie (points), age, cout du +1 selon la marge, niveaux, 2e atout au niveau 5
-var CAREER_XP={forme:{}, pressure:{pup:4}, tir:{sog:2, g:5}, passe:{pc:2, a:3}, maniement:{dk:4, dkf:1}, physique:{hit:4, bat:2}, defense:{stl:4}, vitesse:{cells:0.1, brk:3}, arret100:{sv:2}, couverture100:{svc:1}};
+var CAREER_XP={forme:{}, reaction:{}, pressure:{pup:4}, tir:{sog:2, g:5}, passe:{pc:2, a:3}, maniement:{dk:4, dkf:1}, physique:{hit:4, bat:2}, defense:{stl:4}, vitesse:{cells:0.1, brk:3}, arret100:{sv:2}, couverture100:{svc:1}};
 function careerAgeMul(age){ return age<23?1.5:(age<28?1.2:(age<32?1:0.7)); }
 // v723 (ses choix : « la progression apres le potentiel ») : une stat monte au-dela de son potentiel p.cap (qui ne change pas), jusqu'a min(99, cap + max), mul fois plus lentement :
 // un +1 au-dela coute mul x 45 = 135 d'experience de match, mul x 22 = 66 de pratique. Au sommet (cap + max, ou 99) l'experience est jetee comme avant. Valeurs de depart.
@@ -16093,7 +16122,7 @@ function careerRestCap(p){   // la nuit d'un jour sans depense : le plafond rega
 // Valeurs de depart, faciles a changer. MESURE (files/619-pratiques.mjs, saison complete simulee) : voir le rapport de la v713.
 var CAREER_PRACTICE={light:{xp:1, fat:0.2}, hard:{xp:2.5, fat:0.8}, cost:22, week:'LHLLRRR'};
 var PRAC_DAYS=['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], PRAC_UI={view:'week', pick:null, card:false};
-var PRAC_SKILL={tir:['🎯', 'Shot'], passe:['🏒', 'Pass'], vitesse:['⛸️', 'Speed'], physique:['💪', 'Physical'], defense:['🛡️', 'Defense'], maniement:['🪄', 'Handling'], pressure:['🧊', 'Pressure'], forme:['🫁', 'Conditioning'], arret100:['🧤', 'Saves'], couverture100:['🥅', 'Positioning']};
+var PRAC_SKILL={tir:['🎯', 'Shot'], passe:['🏒', 'Pass'], vitesse:['⛸️', 'Speed'], physique:['💪', 'Physical'], defense:['🛡️', 'Defense'], maniement:['🪄', 'Handling'], pressure:['🧊', 'Pressure'], forme:['🫁', 'Conditioning'], reaction:['⚡', 'Reaction'], arret100:['🧤', 'Saves'], couverture100:['🥅', 'Positioning']};
 function careerPracticeWeek(c){ var w=c && c.wk; return (typeof w==='string' && /^[LHR]{7}$/.test(w)) ? w : CAREER_PRACTICE.week; }
 function careerPracticeDow(c, n){ return (careerDateOf(c, n).dow+6)%7; }   // 0 = lundi ... 6 = dimanche
 function careerPracticeKind(c, n){ return careerPracticeWeek(c).charAt(careerPracticeDow(c, n)); }
@@ -16334,7 +16363,7 @@ function careerTickPlayer(p, noGame){   // un jour (v708 ; avant : un match de s
   if(p.rust>0) p.rust--;
   if(p.seq){ p.seq.left--; if(p.seq.left<=0) p.seq=null; }
 }
-var CAREER_ABBR={tir:'SHT', passe:'PAS', vitesse:'SPD', physique:'PHY', defense:'DEF', maniement:'HND', pressure:'PRS', forme:'CND', arret100:'SAV', couverture100:'COV'}, CAREER_PUID=null, CAREER_BACK='roster';
+var CAREER_ABBR={tir:'SHT', passe:'PAS', vitesse:'SPD', physique:'PHY', defense:'DEF', maniement:'HND', pressure:'PRS', forme:'CND', reaction:'RCT', arret100:'SAV', couverture100:'COV'}, CAREER_PUID=null, CAREER_BACK='roster';
 function careerStatLine(st, gk){ if(gk) return (st.sv||0)+(st.sv===1?' save':' saves'); var o=[];
   [['g','G'],['a','A'],['sog','SOG'],['hit','hit'],['dk','deke'],['stl','takeaway'],['bat','battle']].forEach(function(x){ var n=st[x[0]]; if(n) o.push(n+' '+x[1]+((n>1 && x[1]===x[1].toLowerCase())?'s':'')); });
   return o.length ? o.join(' · ') : '—'; }
@@ -17291,7 +17320,7 @@ function ovEnd(){ if(!OV.on) return; clearTimeout(OV.timer); OV.on=false; OV.it=
 // Au debut de la saison suivante (careerNewSeason -> eosSummer) : la stat monte de +3 / +2 / +1 (age) sans passer le potentiel, un badge ouvert = 3 essais de pratique Hard. GM only : pas de devoir (ton coach de l'ordi
 // en tire un au hasard dans une de ses 3 stats les plus faibles). Sans 3D : la meme chose dans une carte (vue 'eos'). Valeurs de depart dans EOS_X.
 var EOS_X={mad:-30, half:0.5, no:-10, kept:10, broke:-10, tries:3, young:24, mid:29, plus:[3, 2, 1], walk:6300,
-  nm:{tir:'Shot', passe:'Pass', vitesse:'Speed', physique:'Physical', defense:'Defense', maniement:'Handling', pressure:'Pressure', forme:'Condition', arret100:'Save', couverture100:'Coverage'},
+  nm:{tir:'Shot', passe:'Pass', vitesse:'Speed', physique:'Physical', defense:'Defense', maniement:'Handling', pressure:'Pressure', forme:'Condition', reaction:'Reaction', arret100:'Save', couverture100:'Coverage'},
   say:{ok:'OK. I will see what I can do.', no:'No. Not this time.', agent:'OK. Talk to your agent.', gm:'OK. I will tell the GM.', later:'Not now. We will talk later.', promise:'OK. You will play more next season.'}};
 var EOS={on:false, d3:false, ph:'', tm:0, mine:''};   // ph : walk (il marche) · cue (la camera va a lui) · bil (son bilan et sa demande) · tone (Say it:) · sum (Summer work:) · out (il sort)
 function eosOn(c){ return !!c && !c.job && c.phase==='done' && !!c.teams && !!c.teams[c.my] && !!c.divs; }
@@ -17920,7 +17949,7 @@ function ctVisTone(t){ var c=ctC(); if(!c || !CT.on || CT.ph!=='tone' || !CT.vis
 // ✓ Done : il ressort (la camera a la porte), puis le tableau -- son aimant a le tampon « ✓ LVL n » ; Later : il ressort, rien n'est perdu.
 var OFF_LVL={w:800, h:1120, y0:548, dy:72, py:930, ph:170};   // la carte LEVEL UP ; les lignes des stats ; les tuiles d'atout
 var OFF_GOLD='#f2c14e';
-var OFF_LONG={tir:'SHOT', passe:'PASS', vitesse:'SPEED', physique:'PHYSICAL', defense:'DEFENSE', maniement:'HANDLING', pressure:'PRESSURE', forme:'CONDITION', arret100:'SAVE', couverture100:'COVERAGE'};
+var OFF_LONG={tir:'SHOT', passe:'PASS', vitesse:'SPEED', physique:'PHYSICAL', defense:'DEFENSE', maniement:'HANDLING', pressure:'PRESSURE', forme:'CONDITION', reaction:'REACTION', arret100:'SAVE', couverture100:'COVERAGE'};
 var OFF_MEET=null;    // la rencontre en cours : {uid, add:{stat: +n}, from: le niveau d'avant}
 var OFF_STAMP={};     // uid -> {lvl, tag} : la rencontre faite (le tampon de son aimant, jusqu'au prochain match)
 var OFF_WAITQ=false;  // ▶ Next game avec des convoques : le coach le dit d'abord
@@ -18915,11 +18944,11 @@ function careerPack(c){   // pour le compte : sans les valeurs par defaut des jo
     ['ps', 'pc', 'sl', 'sc', 'tl', 'tc'].forEach(function(f){ var o=p[f]; if(!o) return;   // v580 : les series, pareil ; v722 : les deux coupes (saison et carriere), pareil
       if(!Object.keys(o).some(function(x){ return o[x]; })) delete p[f]; else p[f]=careerStatPack(o); });
     if(p.capF) Object.keys(p.capF).forEach(function(x){ p.capF[x]=Math.round(p.capF[x]*100)/100; });
-    ['cap', 'capF', 'xp'].forEach(function(f){ var v=p[f]; [CAREER_PK8, CAREER_PK7, CAREER_PK].forEach(function(K){ if(v && !Array.isArray(v) && Object.keys(v).join()===K.join()) v=p[f]=K.map(function(x){ return v[x]; }); }); }); }); });   /* v646 : 7 avec la Pressure */   // v517 : 18 joueurs par equipe -> plafonds, fourchettes, experience en listes (meme ordre)
+    ['cap', 'capF', 'xp'].forEach(function(f){ var v=p[f]; [CAREER_PK9, CAREER_PK8, CAREER_PK7, CAREER_PK].forEach(function(K){ if(v && !Array.isArray(v) && Object.keys(v).join()===K.join()) v=p[f]=K.map(function(x){ return v[x]; }); }); }); }); });   /* v646 : 7 avec la Pressure */   // v517 : 18 joueurs par equipe -> plafonds, fourchettes, experience en listes (meme ordre)
   if(o.results) o.results=o.results.map(careerResPack);   // v580 : les resultats en listes (la copie restait trop pres de la limite)
   return o;
 }
-var CAREER_PK=['tir', 'passe', 'vitesse', 'physique', 'defense', 'maniement']; var CAREER_PK7=CAREER_PK.concat(['pressure']); var CAREER_PK8=CAREER_PK7.concat(['forme']);   // v716 : 8 avec le Conditioning   // v646   // v517 : l'ordre des listes de la copie du compte
+var CAREER_PK=['tir', 'passe', 'vitesse', 'physique', 'defense', 'maniement']; var CAREER_PK7=CAREER_PK.concat(['pressure']); var CAREER_PK8=CAREER_PK7.concat(['forme']); var CAREER_PK9=CAREER_PK8.concat(['reaction']);   // v790 : 9 avec la Reaction   // v716 : 8 avec le Conditioning   // v646   // v517 : l'ordre des listes de la copie du compte
 var CAREER_RK=['home', 'away', 'hs', 'as', 'ot', 'div', 'day', 'mine', 'po', 'so', 'dr', 'dz'];   // v580 : l'ordre des listes de resultats (absent = null)
 function careerResPack(r){ var ks=Object.keys(r);   // un champ inconnu ou null : le resultat reste un objet
   if(!ks.every(function(k){ return CAREER_RK.indexOf(k)>=0 && r[k]!==null; })) return r;
@@ -18936,7 +18965,7 @@ function careerUnpack(o){   // l'inverse : les valeurs par defaut reviennent
       if(cx[2]) p.fam={st:{s:'single', m:'married', k:'kids'}[cx[2].charAt(0)], md:{l:'likes', f:'fine', m:'move'}[cx[2].charAt(1)], n:+cx[2].slice(2)}; if(cx[3]) p.since=+cx[3];
       if(cx[4] && p.ct) p.ct.nt=cx[4].split('').map(Number); if(cx[5] && p.ct && p.ct.nx) p.ct.nx.nt=cx[5].split('').map(Number); if(cx[6]) p.ntw=cx[6]==='-' ? [] : cx[6].split('').map(Number);
       if(cx[7] && p.ct) p.ct.rl=+cx[7]; if(cx[8] && p.ct) p.ct.sf=+cx[8]; if(cx[9] && p.ct && p.ct.nx) p.ct.nx.rl=+cx[9]; }   // v742 : la clause de relegation   // v741 : la clause « No trade to »
-    ['cap', 'capF', 'xp'].forEach(function(f){ var v=p[f]; if(Array.isArray(v)){ var ob={}; (v.length===8 ? CAREER_PK8 : (v.length===7 ? CAREER_PK7 : CAREER_PK)).forEach(function(x, i){ ob[x]=v[i]; }); p[f]=ob; } });   // v517 : les listes redeviennent des objets
+    ['cap', 'capF', 'xp'].forEach(function(f){ var v=p[f]; if(Array.isArray(v)){ var ob={}; (v.length===9 ? CAREER_PK9 : (v.length===8 ? CAREER_PK8 : (v.length===7 ? CAREER_PK7 : CAREER_PK))).forEach(function(x, i){ ob[x]=v[i]; }); p[f]=ob; } });   // v517 : les listes redeviennent des objets
     if(!p.xp && p.cap){ p.xp={}; Object.keys(p.cap).forEach(function(x){ p.xp[x]=0; }); }
     if(Array.isArray(p.st)) p.st=careerStatUnpack(p.st);   // v579 : les listes redeviennent des objets
     if(Array.isArray(p.ss)) p.ss=careerStatUnpack(p.ss);
@@ -19897,7 +19926,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5080432,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5080864,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
