@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v801</title>
+<title>Deck 3D v802</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1647,7 +1647,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v801';
+var GAME_VERSION='v802';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -19286,7 +19286,7 @@ function careerToMenu(){ _hide('careerOverlay'); showMainMenu(); }
 function careerDivTab(d){ CAREER_DIVTAB=d; careerRender(); }
 function careerPick(key, sure){
   if(!sure && !CAREER && !CAREER_CLOUD.checked && careerCloudPossible()){ careerCloudSync().then(function(){ careerPick(key, false); }); return; }   // v485 : le compte d'abord (rien ne l'ecrase par accident)
-  if(CAREER && !sure){ CAREER_PENDING=key; careerGo('confirm'); return; } var c=careerNew(key, CAREER_ROLE, CAREER_GMSEED); if(!c) return; c.live=!!CAREER_LIVE; if(c.role==='coach') c.fm='ai'; else c.fq=1; CAREER_ROLE_OLD=false;   /* v798 : Live / Stop, choisi a l'ecran d'avant */   /* v781 : Coach only : ton DG gere l'argent, pas de question */ CAREER=c; careerSave(); careerGo('hub'); }   // v734 : une carriere neuve : le coach, puis la question de l'argent
+  if(CAREER && !sure){ CAREER_PENDING=key; careerGo('confirm'); return; } var c=careerNew(key, CAREER_ROLE, CAREER_GMSEED); if(!c) return; c.live=!!CAREER_LIVE; if(c.role==='coach') c.fm='ai'; else c.fq=1; CAREER_ROLE_OLD=false;   /* v798 : Live / Stop, choisi a l'ecran d'avant */   /* v781 : Coach only : ton DG gere l'argent, pas de question */ CAREER=c; tcStart(c); tcAiCamp(c); careerSave();   /* v802 (le concepteur : « je veux commencer avant la saison » ; son choix : « au camp d'entrainement ») : la saison 1 commence par le camp, comme les autres */ careerGo('hub'); }   // v734 : une carriere neuve : le coach, puis la question de l'argent
 function careerNextSeason(){ if(CAREER.job){ careerGo(jobView(CAREER)); return; }   /* v771 : renvoye / contrat a signer : cet ecran d'abord */ if(eosPending(CAREER)){ careerGo('hub'); return; }   /* v788 : tes joueurs d'abord : les rencontres de fin de saison (ou Skip all) */ if(drPending(CAREER)){ drStep(CAREER); careerSave(); careerGo('draft'); return; }   /* v792 : puis DRAFT DAY (la nouvelle saison attend la fin et Close) */ if(sumPending(CAREER)){ sumOpen(); return; }   /* v794 : puis l'ete : CONTRACTS ENDING, JULY 1, 3 semaines (la nouvelle saison attend la fin) */ careerStartSeason(); }
 function careerExport(ev){ if(CAREER) saveTextFile(careerExportText(), careerFileName(), ev); }
 function careerImport(txt){ var c=careerImportText(txt);
