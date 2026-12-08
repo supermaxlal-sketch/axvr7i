@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v800</title>
+<title>Deck 3D v801</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1067,12 +1067,11 @@ body:not(.vrink) .thumbx{display:none !important;}
 .abub{position:absolute;z-index:46;box-sizing:border-box;padding:5px;border:2px solid #ffd23e;border-radius:10px;background:rgba(10,21,33,.9);box-shadow:0 4px 12px rgba(0,0,0,.55);
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-content:start;pointer-events:auto;}
 .abub.inpanel{position:relative;flex:0 0 auto;z-index:auto;margin:0;}   /* v796 : une rangee du panneau du bas (le panneau defile s'il manque de place) */
-.abub .ab{min-width:0;display:grid;grid-template-columns:auto auto;grid-template-areas:"i s" "b b";justify-content:center;align-items:center;column-gap:4px;row-gap:1px;padding:0 2px;margin:0;border:1px solid rgba(255,255,255,.75);border-radius:7px;box-sizing:border-box;
+.abub .ab, .choicebub.inpanel .cbo{min-width:0;display:grid;grid-template-columns:auto;grid-template-areas:"b" "s";justify-content:center;justify-items:center;align-items:center;column-gap:4px;row-gap:3px;padding:0 2px;margin:0;border:1px solid rgba(255,255,255,.75);border-radius:7px;box-sizing:border-box;
   font-family:var(--pxu);font-weight:800;font-size:11px;line-height:1;cursor:pointer;touch-action:manipulation;text-align:center;overflow:hidden;}
-.abub .ab i{grid-area:i;font-style:normal;font-size:16px;text-align:center;}
-.abub .ab b{grid-area:b;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:800;white-space:nowrap;letter-spacing:0;font-size:10px;}
-.abub .ab small{grid-area:s;padding:2px 3px;border-radius:5px;background:rgba(0,0,0,.38);color:#fff;font-size:10px;font-weight:800;}
-.abub .ab:not(:has(small)) i{grid-column:1/-1;}
+.abub .ab i{display:none;}   /* v801 (le concepteur : « les icones n'ont rien a voir avec le jeu ») : plus d'icones, le mot et le % */
+.abub .ab b, .choicebub.inpanel .cbo b{grid-area:b;min-width:0;overflow:hidden;font-weight:800;white-space:normal;line-height:1.1;letter-spacing:0;font-size:10px;}   /* v801 : un mot long passe sur 2 lignes (STICK / LIFT) au lieu d'etre coupe */
+.abub .ab small, .choicebub.inpanel .cbo small{grid-area:s;padding:2px 3px;border-radius:5px;background:rgba(0,0,0,.38);color:#fff;font-size:10px;font-weight:800;}
 .abub .ab.on{box-shadow:0 0 0 2px #ffd23e;}
 .abub .ab.more{background:transparent;color:#dbe8f5;border:1px dashed #9fb6cd;display:flex;justify-content:center;align-items:center;font-size:10px;white-space:normal;}
 .abub .ab:focus-visible{outline:3px solid #ffd34d;outline-offset:1px;}
@@ -1155,6 +1154,8 @@ body:not(.vrink) .thumbx{display:none !important;}
 .choicebub{position:absolute;z-index:46;transform:translate(-50%,-50%);display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;}
 .choicebub .cbo{width:100%;box-sizing:border-box;white-space:nowrap;text-align:center;font-family:var(--pxu);font-size:12px;font-weight:800;letter-spacing:.02em;color:#10233a;background:#f4f8fc;border:2px solid #2fb3a8;border-radius:14px;padding:5px 9px;min-height:32px;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer;}
 .choicebub .cbo.ordC{border-color:#cf2d2d;} .choicebub .cbo.ordP{border-color:#e0a12a;} .choicebub .cbo.ordB{border-color:#3b7fd0;}
+.choicebub.inpanel{position:relative;transform:none;z-index:auto;flex:0 0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-content:start;margin:0;padding:5px;border:2px solid #ffd23e;border-radius:10px;background:rgba(10,21,33,.9);box-sizing:border-box;}   /* v801 : une rangee du panneau du bas */
+.choicebub.inpanel .cbo{width:auto;height:40px;min-height:0;padding:0 2px;margin:0;border:1px solid rgba(255,255,255,.75);border-radius:7px;box-shadow:none;font-family:var(--pxu);font-weight:800;font-size:11px;line-height:1;letter-spacing:0;white-space:normal;overflow:hidden;}   /* v801 : le meme carre que .abub .ab */
 .choicebub .cbo:focus-visible{outline:3px solid #ffd34d;outline-offset:1px;}
 .tbsteps{display:flex;gap:6px;}
 .tbstep{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:5px;font-family:var(--pxu);font-size:12px;font-weight:700;color:#e9f2fb;}
@@ -1646,7 +1647,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v800';
+var GAME_VERSION='v801';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -7096,19 +7097,28 @@ function defOrderPctsRaw(){   // % des ordres defensifs du defenseur selectionne
 // v494 (choix du concepteur) : les choix and then? de l'embuscade aussi en BULLES sur la glace, pres de la case ou le
 // defenseur glisse (2D et 3D) ; memes effets que la barre (qui reste). Etape encore une case : Done seul.
 function renderDefChoice(){
-  var bw=document.querySelector('.boardwrap'); if(!bw) return; var el=bw.querySelector('.choicebub'), dc=S.defCommit;
+  var bw=document.querySelector('.boardwrap'); if(!bw) return; var el=document.querySelector('.choicebub'), dc=S.defCommit;
   if(!(dc && dc.selDef && dc.pendingMove && !S.paused && !S.autoSim)){ if(el) el.parentNode.removeChild(el); return; }
-  if(!el){ el=document.createElement('div'); el.className='choicebub'; bw.appendChild(el);
+  /* v801 : en vertical, la bulle est une rangee du panneau du bas (avant #tbGo), comme #abub ; sinon sur la glace */
+  var _bb=document.getElementById('botbar'), _gb=document.getElementById('tbGo'), _inP=!!(isVRink() && _bb && _gb && _gb.parentNode===_bb);
+  if(!el){ el=document.createElement('div'); el.className='choicebub';
     el.addEventListener('click', function(e){ var b=e.target.closest('button'); if(!b) return; e.stopPropagation(); var o=b.getAttribute('data-o'); if(o==='done') defSlideDone(); else if(o==='more') finalizeDefPick(null); else if(o==='mark') startMark(); else finalizeDefPick(o); }); }
+  if(_inP){ if(el.parentNode!==_bb || el.nextElementSibling!==_gb) _bb.insertBefore(el, _gb); el.classList.add('inpanel'); }
+  else { if(el.parentNode!==bw) bw.appendChild(el); el.classList.remove('inpanel'); }
   var _mk=markTargets(byId(dc.selDef)).length?1:0;
-  var key=dc.selDef+'|'+dc.pendingMove.toC+','+dc.pendingMove.toR+'|'+(dc.extend?1:0)+'|'+(dc.pendingMove.path?1:0)+'|'+_mk;
+  var key=dc.selDef+'|'+dc.pendingMove.toC+','+dc.pendingMove.toR+'|'+(dc.extend?1:0)+'|'+(dc.pendingMove.path?1:0)+'|'+_mk+'|'+(_inP?1:0);
   if(el.getAttribute('data-k')!==key){ el.setAttribute('data-k', key); var op=defOrderPcts()||{}; var pc=function(v){ return v!=null ? ' '+v+'%' : ''; };
-    el.innerHTML='<button class="cbo" data-o="done">Done</button>'+(dc.extend ? '' : (dc.pendingMove.path?'':'<button class="cbo" data-o="more">+1 more square</button>')+'<button class="cbo ordC" data-o="check">Body check'+pc(op.check)+'</button><button class="cbo ordP" data-o="poke">Poke'+pc(op.poke)+'</button><button class="cbo ordP" data-o="lift">Stick lift'+pc(op.lift)+'</button><button class="cbo ordB" data-o="block">Block pass'+pc(op.block)+'</button><button class="cbo ordB" data-o="sblock">Block shot'+pc(op.sblock)+'</button>'+(_mk?'<button class="cbo" data-o="mark">🎯 Mark</button>':'')); el.innerHTML=brkDefHtml(el.innerHTML, dc.selDef); }   /* v736 : sans baton : ni Poke ni Stick lift */
+    if(_inP){   /* v801 (le concepteur : « que ce soit uniforme », « enleve les icones ») : dans le panneau, les MEMES carres que la bande des actions (couleurs de ORB_G, le mot, le % dessous) */
+      var sq=function(o, g, w, v){ var K=ORB_G[g]||['','','#243a52','#dbe8f5']; return '<button type="button" class="cbo ab" data-o="'+o+'" style="background:'+K[2]+';color:'+K[3]+'"><b>'+w+'</b>'+(v!=null ? '<small>'+v+'%</small>' : '')+'</button>'; };
+      el.innerHTML=sq('done', '', 'DONE')+(dc.extend ? '' : (dc.pendingMove.path ? '' : sq('more', 'dump', '+1 SQUARE'))+sq('check', 'check', 'CHECK', op.check)+sq('poke', 'steal', 'POKE', op.poke)+sq('lift', 'steal', 'STICK LIFT', op.lift)+sq('block', 'block', 'BLOCK PASS', op.block)+sq('sblock', 'block', 'BLOCK SHOT', op.sblock)+(_mk ? sq('mark', 'mark', 'MARK') : ''));
+      el.innerHTML=brkDefHtml(el.innerHTML, dc.selDef); }
+    else el.innerHTML='<button class="cbo" data-o="done">Done</button>'+(dc.extend ? '' : (dc.pendingMove.path?'':'<button class="cbo" data-o="more">+1 more square</button>')+'<button class="cbo ordC" data-o="check">Body check'+pc(op.check)+'</button><button class="cbo ordP" data-o="poke">Poke'+pc(op.poke)+'</button><button class="cbo ordP" data-o="lift">Stick lift'+pc(op.lift)+'</button><button class="cbo ordB" data-o="block">Block pass'+pc(op.block)+'</button><button class="cbo ordB" data-o="sblock">Block shot'+pc(op.sblock)+'</button>'+(_mk?'<button class="cbo" data-o="mark">🎯 Mark</button>':'')); el.innerHTML=brkDefHtml(el.innerHTML, dc.selDef); }   /* v736 : sans baton : ni Poke ni Stick lift */
   placeDefChoice(el);
 }
 function defBubblesOn(){ return !!(document.querySelector('.boardwrap') && !S.paused); }   /* v693 : la barre ne double plus les bulles */
 function placeDefChoice(el){   // au-dessus de la case (en dessous s'il n'y a pas la place), dans la zone de glace
   var dc=S.defCommit, bw=document.querySelector('.boardwrap'); if(!dc || !dc.pendingMove || !bw) return;
+  if(el.classList.contains('inpanel')){ el.style.left=''; el.style.top=''; return; }   /* v801 : dans le panneau du bas, rien a placer */
   var B=bw.getBoundingClientRect(), W=B.width||bw.clientWidth||390, H=B.height||bw.clientHeight||560;
   var p=screenOfCell(dc.pendingMove.toC, dc.pendingMove.toR), cw=cellPx(dc.pendingMove.toC, dc.pendingMove.toR), w=el.offsetWidth||200, h=el.offsetHeight||70;
   var x=p ? p.x : W/2, y=p ? (p.y-cw*0.9-h/2) : (h/2+8);
@@ -7118,8 +7128,8 @@ function placeDefChoice(el){   // au-dessus de la case (en dessous s'il n'y a pa
 }
 function renderDefBar(){ var db=document.getElementById('defbar'); if(!db) return; renderThumbBar(); renderDefChoice(); var dc=S.defCommit; if(!dc || S.autoSim){ db.style.display='none'; db.innerHTML=''; return; }   /* v705 : periode simulee -- pas de barre d'embuscade */ var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length);
   var _op=defOrderPcts(); var _ckS=((_op&&_op.check!=null)?' '+_op.check+'%':'')+((_op&&_op.pen)?' \u00B7 pen '+_op.pen+'%':''), _bkS=(_op&&_op.block!=null)?' '+_op.block+'%':'', _pkS=(_op&&_op.poke!=null)?' '+_op.poke+'%':'', _lfS=(_op&&_op.lift!=null)?' '+_op.lift+'%'+((_op.lift>0&&_op.liftPen)?' · pen '+_op.liftPen+'%':''):'', _sbS=_op?' '+_op.sblock+'%':'';
-  var html='<span class="perklbl">Ambush</span><b style="color:#fff">'+defCount(dc)+'/'+maxn+'</b>'; if(dc.selDef && dc.pendingMove && dc.extend && defBubblesOn()){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or pick on the ice</span>'; }
-  else if(dc.selDef && dc.pendingMove && defBubblesOn() && !dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — pick on the ice</span>'; }
+  var html='<span class="perklbl">Ambush</span><b style="color:#fff">'+defCount(dc)+'/'+maxn+'</b>'; if(dc.selDef && dc.pendingMove && dc.extend && defBubblesOn()){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or pick '+(isVRink()?'below':'on the ice')+'</span>'; }
+  else if(dc.selDef && dc.pendingMove && defBubblesOn() && !dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — pick '+(isVRink()?'below':'on the ice')+'</span>'; }
   else if(dc.selDef && dc.pendingMove && dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — stay here</button>'; }
   else if(dc.selDef && dc.pendingMove){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — and then?</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — just move</button>'+(dc.pendingMove.path?'':'<button class="perkbtn" onclick="finalizeDefPick(null)">+1 more square</button>')+'<button class="perkbtn ordC" onclick="finalizeDefPick(String.fromCharCode(99,104,101,99,107))">+ Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="finalizeDefPick(String.fromCharCode(98,108,111,99,107))">+ Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(112,111,107,101))">+ Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(108,105,102,116))">+ Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="finalizeDefPick(String.fromCharCode(115,98,108,111,99,107))">+ Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':''); }
   else { html+= dc.selDef ? ('<span style="color:#9fb6cd">'+byId(dc.selDef).name+' : tap a square (slide) or post him in place (tap him again to pivot) :</span><button class="perkbtn ordC" onclick="defOrderPick(String.fromCharCode(99,104,101,99,107))">Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="defOrderPick(String.fromCharCode(98,108,111,99,107))">Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(112,111,107,101))">Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(108,105,102,116))">Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(115,98,108,111,99,107))">Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':'')+(protOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(112,114,111,116,110,101,116))">Protect net</button>':'')+(brakeOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="toggleBrake(S.defCommit.selDef)">⏹ Brake</button>':'')) : (dc.strat && stratById(dc.strat) ? '<span style="color:#9fb6cd">'+tbEsc(stratById(dc.strat).name)+': your players head to their spots.</span>' : '<span style="color:#9fb6cd">tap a player to set the ambush</span>'+stratRowHtml('def')); }   /* v622 ; v700 : Forecheck */   /* v622 */ if(dc.picks.length>0 || (dc.selDef && !dc.pendingMove)) html+='<button class="perkbtn cancel" onclick="undoDefPick()">Undo</button>';   /* v407 : annule aussi un defenseur choisi */ if(defCount(dc)>=maxn || S.tut) html+='<button class="perkbtn" onclick="confirmDefCommit(true)">Confirm</button>';   /* v451 : en lecon, toujours */ db.innerHTML=brkDefHtml(html, dc.selDef); db.style.display='flex'; orbitDefFlag(); if(S.tut) tutDecorateButtons();   /* v736 : sans baton : ni Poke ni Stick lift */ if(isVRink() && dc.selDef) setTimeout(showDefOrders, 0); }   /* v474 */
@@ -7127,7 +7137,7 @@ function renderDefBar(){ var db=document.getElementById('defbar'); if(!db) retur
 function showDefOrders(){
   if(!isVRink() || !S.defCommit) return;
   var db=document.getElementById('defbar'), bb=document.getElementById('botbar'), go=document.getElementById('tbGo'); if(!db || !bb || !go) return;
-  var bs=db.querySelectorAll('button.perkbtn'), bottom=-1e9;
+  var bs=Array.prototype.slice.call(db.querySelectorAll('button.perkbtn')).concat(Array.prototype.slice.call(document.querySelectorAll('.choicebub.inpanel button'))), bottom=-1e9;   /* v801 : la bulle and then? du panneau aussi */
   for(var i=0;i<bs.length;i++){ var b=bs[i]; if(b.classList.contains('cancel') || /^confirmDefCommit/.test(b.getAttribute('onclick')||'')) continue; var r=b.getBoundingClientRect(); if(r.bottom>bottom) bottom=r.bottom; }
   var gt=go.getBoundingClientRect().top; if(bottom>gt-4) bb.scrollTop=(bb.scrollTop||0)+Math.ceil(bottom-gt+6);
 }
@@ -12043,7 +12053,7 @@ function renderOrbit(){
   if(S._grpAim && (S._grpAim.id!==id || sub.def || !ownsPuck(id))) S._grpAim=null;
   var all=hold ? orbitGroup(hold.items, sub, true) : orbitGroup(orbitSourcesG(sub), sub, false); if(!all.length && !hold){ orbitClear(); return; }   // v755 : des groupes, plus les variantes
   var tgt=hold ? hold.T : sub.p;
-  var list=orbitSorted(all), many=!hold && list.length>4, open=many && !!S._orbitMore, vis=many && !open ? list.slice(0, 4) : list;
+  var list=orbitSorted(all), many=false /* v801 (le concepteur : « pas de more ») : toutes les actions, sur 2 rangees s il le faut */, open=many && !!S._orbitMore, vis=many && !open ? list.slice(0, 4) : list;
   var nCells=vis.length+(many ? 1 : 0);
   var B=bw.getBoundingClientRect(), W=B.width||bw.clientWidth||390, H=B.height||bw.clientHeight||560;
   // v796 (le concepteur : « la bulle est dans les jambes, en 2e periode ») : une BANDE FIXE en bas de la zone de la glace (au-dessus des barres du bas : plan / GO,
