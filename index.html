@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v807</title>
+<title>Deck 3D v808</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1647,7 +1647,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v807';
+var GAME_VERSION='v808';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -13988,7 +13988,7 @@ function careerProgress(){   // au Continue : l'experience de tes joueurs qui on
   var rep={score:[S.score.A, S.score.B], ot:!!S._endOT, so:!!S._endSO, opp:CAREER_MATCH.opp, rows:[], stars:[]};
   S.pieces.forEach(function(q){ var st=(CAREER_LOG && CAREER_LOG.st[q.id]) || {}, gk=q.type==='g';
     all.push({name:q.name, team:q.team, score:(st.g||0)*5+(st.a||0)*3+(st.sog||0)+(st.hit||0)*2+(st.stl||0)*2+(st.dk||0)*2+(st.sv||0)});
-    if(!q.uid || !((q.team==='A' ? used : usedB)[q.id] || gk)) return;
+    if(!q.uid || !((q.team==='A' ? used : usedB)[q.id] || gk || (CAREER_LOG && CAREER_LOG.pe && CAREER_LOG.pe[q.id]))) return;   // v808 (son bogue : « des joueurs ont level up dans une game mais apres le match aucun a monter ») : depuis les lignes en match (v750), S.draftUsed n'est plus rempli -- a joue = il a pris la glace (CAREER_LOG.pe, comme l'energie)
     if(!camp) careerSeasonAdd(q, st, gk, (CAREER_MATCH && CAREER_MATCH.cup) ? (CAREER_MATCH.cup.ch ? 'cc' : 'cl') : po);   // v722 : un match de coupe compte A PART (p.sl / p.sc, p.tl / p.tc), jamais a la saison de ligue   // v579 : la saison et la carriere, les deux equipes ; v580 : les series a part
     if(q.team!=='A') return;
     var p=careerPlayerByUid(T, q.uid); if(!p) return;
