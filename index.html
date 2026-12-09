@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v804</title>
+<title>Deck 3D v805</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1647,7 +1647,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v804';
+var GAME_VERSION='v805';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -3502,7 +3502,7 @@ function shotOddsDetail(sh, slap){   // ventilation du % de tir (esperance reali
   var wideP=wideOf(sh, !!slap);     // rater le filet (visible : angle+distance) ; v649 : +12 au slap shot
   prob=Math.max(0, Math.min(1, prob*(1-wideP)));
   var _prot=!!protHinder(sh); if(_prot) prob*=PROT_SHOT;   // v678 : Protect net
-  if(emptyNet(sh.team==='A'?'B':'A')) prob=Math.max(0, Math.min(1, 1-wideP));   // v690 : filet vide : pas de jet d'arret, reste le tir a cote
+  if(emptyNet(sh.team==='A'?'B':'A')) prob=Math.max(0, Math.min(1, 1-wideP*(shotClose(sh) ? CLOSE_POST+closeWide(t) : 1)));   // v805 : de pres, seul le poteau le sauve   // v690 : filet vide : pas de jet d'arret, reste le tir a cote
   return {prot:_prot, prob:prob, corner:t, base:base, exp:exp, boost:SHOT_BOOST, afterBoost:afterBoost,
           cleanFar:cleanFar, cdist:cdist, cap:cap, wideP:wideP,
           screen:(line.screen?line.screen.name:null), blocker:(line.blocker?line.blocker.name:null),
@@ -4665,7 +4665,12 @@ function ironSimRink(o, P, G){
   var e=s.pts[s.pts.length-1]; s.rest={c:Math.max(0,Math.min(COLS-1,Math.round(e.c))), r:Math.max(0,Math.min(ROWS-1,Math.round(e.r)))};
   return s;
 }
-var IRON_RATE=0.05, IRON_IN=0.08;   // poteau / barre = 5 % des tirs cadres (LNH, pris dans les tirs a cote) ; 8 % des buts : poteau et dedans
+var IRON_RATE=0.05, IRON_IN=0.08;
+// v805 (le concepteur : « rate trop souvent le but ; 3 cases ou moins, quand tu rates elle doit au moins aller sur le gardien ou le poteau » ; « le meme % de poteau
+// que la LNH, le reste le gardien l'arrete ; pas trop de poteau ») : ~6 % des tirs rates (LNH) frappent le poteau ; les autres : arret (rebond normal possible)
+var CLOSE_POST=0.06, CLOSE_WIDE=0.06, CLOSE_WIDE_TOP=0.12;   // ses chiffres : poteau 6 % ; a cote 6 % (12 % s'il vise en haut, TL / TR) ; le reste : arret
+function closeWide(t){ return (t==='TL' || t==='TR') ? CLOSE_WIDE_TOP : CLOSE_WIDE; }
+function shotClose(sh){ return !!sh && Math.max(Math.abs(sh.c-goalCol(sh.team)), Math.abs(sh.r-CTR_R))<=3; }   // poteau / barre = 5 % des tirs cadres (LNH, pris dans les tirs a cote) ; 8 % des buts : poteau et dedans
 function ironShare(w){ return (w>0) ? Math.min(1, IRON_RATE*(1-w)/w) : 0; }   // la part des tirs a cote qui frappent le cadre (w = chance de rater de ce tir)
 // le tir frappe le cadre : TL / BL -> poteau gauche DU TIREUR, TR / BR -> droit, 5H -> au hasard ; haut (TL, TR) -> la barre
 // 40 %. Equipe A (vers x+) : sa gauche = rangee plus petite ('L'). mode 'miss' : elle ne rentre pas ; 'in' : elle rentre.
@@ -9237,11 +9242,16 @@ function onShotTarget(t){
   // Une deviation / one-timer / tip-in ne rate pas wide (la rondelle est deja redirigee vers le filet).
   var _wideP = (!_defl && !_ot) ? wideOf(sh, _slap) : 0;   /* v649 : +12 au slap shot */   // rater le filet : rare a bout portant de face, frequent de loin / de mauvais angle (~LNH) -> on voit souvent le rebond sur la bande
   S._wideP = _wideP;
-  if(_wideP > 0 && tutLuck(_wideP, sh.team!==HUMAN_TEAM)){   // v453 : etape guidee -> pas a cote
+  var _forceSave=false, _goWide=null;   // v805 : de pres (3 cases ou moins), le tir rate : poteau (CLOSE_POST), a cote (closeWide), sinon arret sur
+  if(_wideP > 0 && shotClose(sh)){ if(tutLuck(_wideP, sh.team!==HUMAN_TEAM)){
+    var _cp=(Math.random()<CLOSE_POST) ? ironPick(sh, t, 'miss') : null;
+    if(_cp){ S.aiming=null; S.oneTimerActive=false; S.deflector=null; document.getElementById('shotOverlay').classList.remove('show'); document.getElementById('saim').style.display='none'; ironPlay(sh, t, _cp); return; }
+    if(Math.random()<closeWide(t)) _goWide=true; else { _forceSave=true; _goWide=false; } } else _goWide=false; }   // ses chiffres : a cote 6 % (12 % en haut), sinon le gardien l'arrete
+  if(_goWide!==false && _wideP > 0 && (_goWide===true || tutLuck(_wideP, sh.team!==HUMAN_TEAM))){   // v453 : etape guidee -> pas a cote ; v805 : de pres, un seul tirage (ci-dessus)
     var _wb=wideBase(sh, _slap); if(_wideP>_wb && Math.random()<(_wideP-_wb)/_wideP){ var _wn=passPressure(sh).near; matchEv('pressure', {id:sh.id, by:_wn ? _wn.id : null, res:'shot'}); pushLog('<b>Under pressure</b>: '+(_wn ? _wn.name+' charges in — ' : '')+sh.name+' rushes his shot.'); }   // v671
     S.aiming=null; S.oneTimerActive=false; S.deflector=null;
     document.getElementById('shotOverlay').classList.remove('show'); document.getElementById('saim').style.display='none';
-    var _ir=(Math.random()<ironShare(_wideP)) ? ironPick(sh, t, 'miss') : null;   // v495 : un tir rate de peu frappe le cadre (5 % des tirs cadres, LNH)
+    var _ir=(_goWide!==true && Math.random()<ironShare(_wideP)) ? ironPick(sh, t, 'miss') : null;   // v495 : un tir rate de peu frappe le cadre (5 % des tirs cadres, LNH)
     if(_ir){ ironPlay(sh, t, _ir); return; }
     // TIR WIDE : vrai rebond (modele du Puck Rebound Lab) — la rondelle rate le filet, sonne sur les bandes /
     // le coin arrondi et roule jusqu'a l'arret, au lieu du carom bricole d'avant.
@@ -9279,7 +9289,7 @@ function onShotTarget(t){
   var res; var _en=emptyNet(gteam);   // v690 : filet vide -> but automatique (le bloc, le tir a cote, la deviation restent AVANT)
   var _rebP=Math.max(0.14, Math.min(0.46, 0.34-((g.arret||3)-3)*0.06 + (shotDist(sh)<=2?0.08:0))); if(_slap) _rebP=slapRebound(_rebP);   // v649 : plus de rebonds
   if(_en) res='goal';
-  else if(tutGuided() ? (team===HUMAN_TEAM) : (rl<prob)) res='goal';   // v453 : etape guidee -> le tir du joueur marque
+  else if(tutGuided() ? (team===HUMAN_TEAM) : (rl<prob && !_forceSave)) res='goal';   // v805 : un tir rate de pres = arret sur   // v453 : etape guidee -> le tir du joueur marque
   else if(relEff==='exact') res='catch';
   else res = (Math.random()<_rebP) ? 'rebound' : 'save';
   var _pin=(res==='goal' && !_defl && Math.random()<IRON_IN) ? ironPick(sh, t, 'in') : null;   // v495 : poteau (barre) et dedans
