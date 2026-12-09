@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v803</title>
+<title>Deck 3D v804</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1647,7 +1647,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v803';
+var GAME_VERSION='v804';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -7803,6 +7803,9 @@ function callFor(teammate){
   if(sm && S.atkPlan.length>n0){ var pa=S.atkPlan.pop(); S.atkPlan.splice(sm.i+1, 0, pa); }   // juste apres son patinage : meme etape
   pushLog('<b>'+teammate.name+'</b> calls for it'+(sm?' in stride':'')+' — '+car.name+' will pass to him.');
 }
+// v804 (le concepteur : « passe manquee plus forte et non trop courte ; ca depend de la longueur de la passe ») : combien de cases AU-DELA du receveur
+// la passe ratee s'arrete -- courte (5 cases ou moins) 1 a 3 selon l'ecart (1-5), longue (6 et plus) 2 a 5 ; la force suit (elle part comme une passe de cette longueur)
+function passMissBeyond(pdist, gap){ var g=Math.max(1, Math.min(5, gap||1)); return pdist>5 ? 2+(g-1)*0.75 : 1+(g-1)*0.5; }
 function doPass(p,targetId){
   if(S.planning){ planPush({kind:'pass', id:p.id, target:targetId}); return; }
   if(S.foPress && S.foPress.id===p.id) S.foPress=null;   // il fait la passe demandee : la pression de mise au jeu est levee
@@ -7876,7 +7879,7 @@ function doPass(p,targetId){
     // v575 (le concepteur : « la passe ratee doit faire du sens » ; choix : elle meurt pres du receveur) : elle vise un point A COTE ou
     // DERRIERE le receveur, a 1 case (de justesse) jusqu'a 3 (tres ratee), et s'y arrete en ralentissant -- avant : la force d'une
     // passe, de travers jusqu'a 29 degres, elle traversait la glace (jusqu'a son propre filet, ou 14 colonnes plus loin)
-    var _pl0=Math.hypot(tc-pc, tr-pr)||1, _ux=(tc-pc)/_pl0, _uy=(tr-pr)/_pl0, _pm=1+(_pms-1)*0.5, _phi=(Math.random()*2-1)*1.3;   // +-75 degres : derriere .. a cote
+    var _pl0=Math.hypot(tc-pc, tr-pr)||1, _ux=(tc-pc)/_pl0, _uy=(tr-pr)/_pl0, _pm=passMissBeyond(pdist, _pms), _phi=(Math.random()*2-1)*1.3;   // +-75 degres : derriere .. a cote
     var _ex=tc+_pm*(_ux*Math.cos(_phi)-_uy*Math.sin(_phi)), _ey=tr+_pm*(_uy*Math.cos(_phi)+_ux*Math.sin(_phi));
     _ex=Math.max(-0.4, Math.min(COLS-0.6, _ex)); _ey=Math.max(-0.4, Math.min(ROWS-0.6, _ey));
     var _pmd=Math.hypot(_ex-pc, _ey-pr), _pmp=(_pmd+BOARD_STOP/BOARD_PHYS.ice)/(BOARD_SPEED/BOARD_PHYS.ice);   // la force qui s'arrete la (frottement de la glace)
