@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v809</title>
+<title>Deck 3D v810</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -418,6 +418,8 @@ html.vdesk .offcell{right:calc((100% - 100vw) / 2);}   /* v737 relu : sur l'ordi
 .cellbadge{position:absolute;left:-9px;top:-11px;min-width:26px;height:26px;padding:0 3px;border-radius:14px;background:#e0262a;border:3px solid #fff;color:#fff;font:700 18px/26px 'Segoe UI',Arial,sans-serif;text-align:center;font-style:normal;box-sizing:content-box;}
 /* v769 : le proprio -- l'icone (« Owner 60 » + son type ; verte >= 60, jaune 30-59, rouge < 30) et son bloc de confiance dans la conversation */
 .offown{position:absolute;left:10px;top:130px;z-index:3;display:none;}
+#musBtns{position:fixed;z-index:9000;display:none;gap:6px;}
+#musBtns button{width:40px;height:40px;border-radius:50%;border:2px solid #f2c14e;background:rgba(10,20,34,.85);color:#fff;font-size:18px;padding:0;line-height:1;cursor:pointer;}
 #careerOverlay.office:not(.card) .offown{display:block;}
 #careerOverlay.cellup .offown{display:none !important;}
 .ownchip{display:flex;align-items:center;gap:8px;margin:6px 0;padding:6px 14px 6px 8px;border-radius:16px;background:#0b1422;border:3px solid #f3b43d;box-shadow:0 4px 0 #000;color:#fff;font-family:'Segoe UI',Arial,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation;}
@@ -1333,6 +1335,7 @@ body:not(.vrink) .thumbx{display:none !important;}
 
 <div class="tutcoach" id="tutCoach" style="display:none" role="status" aria-live="polite"><div class="tuthd" id="tutHd"></div><div class="tutsay" id="tutSay"></div><div class="tutbtns" id="tutBtns"></div></div>
 <div class="ov menu" id="careerOverlay"><div class="mcard" id="careerCard"></div><div class="offsay" id="offSay"></div><div class="offcell" id="offCell"></div><div class="offown" id="offOwn"></div><div class="offbar" id="offBar"></div></div>
+<div id="musBtns"><button id="musMute" type="button">🔇</button><button id="musNext" type="button">⏭</button></div>
 <div class="ov menu" id="cupOverlay"><div class="mcard cupcard" id="cupCard"></div></div>
 <div class="ov menu" id="pracOverlay"><div class="mcard" id="pracCard"></div></div>
 <div class="ov menu" id="stratOverlay"><div class="mcard" id="stratCard"></div></div>
@@ -1648,7 +1651,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v809';
+var GAME_VERSION='v810';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -12668,8 +12671,24 @@ function musicStartBed(ac){ var b=MUS.buf[MUS.name], D=MUSIC_LEN[MUS.name] || b.
   var src=ac.createBufferSource(); src.buffer=b; src.loop=true; src.loopStart=ls; src.loopEnd=le;
   var g=ac.createGain(), t=ac.currentTime; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(MUSIC_VOL,t+0.5);
   src.connect(g); g.connect(ac.destination); src.start(t, ls); MUS.bed={src:src, g:g}; }
+// v810 : deux boutons ronds (couper / suivante), seulement au menu principal et au hub du bureau
+function musBtnsSync(){ try{
+  var b=document.getElementById('musBtns'); if(!b) return;
+  function sh(id){ var e=document.getElementById(id); return !!(e && e.classList.contains('show')); }
+  var menu=sh('mainMenu') && !sh('settingsPanel') && !sh('tutMenu'), hub=sh('careerOverlay') && CAREER_VIEW==='hub' && !sh('settingsPanel');
+  var m=document.getElementById('musMute'); if(m){ var ic=MUSIC_ON?'🔇':'🎵'; if(m.textContent!==ic) m.textContent=ic; }
+  if(!(menu||hub)){ b.style.display='none'; return; }
+  var top='calc(8px + env(safe-area-inset-top,0px))';
+  if(hub){ var oo=document.getElementById('offOwn'), co=document.getElementById('careerOverlay'); if(oo && oo.innerHTML && co && co.classList.contains('office') && oo.offsetParent!==null){ var r=oo.getBoundingClientRect(); if(r.height>0) top=Math.round(r.top+6)+'px'; } }
+  b.style.top=top; b.style.right='8px'; b.style.display='flex';
+}catch(e){} }
+function musicToggle(){ MUSIC_ON=!MUSIC_ON; try{ localStorage.setItem('hjMusic', MUSIC_ON?'on':'off'); }catch(e){}
+  var sm=document.getElementById('setMusic'); if(sm) sm.textContent=MUSIC_ON?'On':'Off'; musicSync(); }
+function musicNext(){ if(!MUSIC_ON) return; var i=MUSIC_OFFICE.indexOf(MUS.name);
+  MUS.name = i<0 ? MUSIC_OFFICE[Math.floor(Math.random()*MUSIC_OFFICE.length)] : MUSIC_OFFICE[(i+1)%MUSIC_OFFICE.length];
+  musicStopBed(0.4); musicSync(); }
 // l'etat voulu : sonne seulement apres un toucher (regle des navigateurs), page visible, interrupteur allume, ecran de menu / bureau
-function musicSync(){ try{
+function musicSync(){ musBtnsSync(); try{
   var want=MUSIC_ON && MUS.touched && document.visibilityState!=='hidden', ac=want ? ensureAC() : AC;
   if(!ac) return;
   if(!want){ var f=MUSIC_ON ? 0.4 : 0.1; musicStopBed(f); musicStopGoal(f); if(!MUSIC_ON) MUS.name=null; return; }   // cache : meme boucle au retour
@@ -12691,6 +12710,8 @@ function musicGoal(team){ try{
 document.addEventListener('pointerdown', function(){ MUS.touched=true; musicSync(); }, {passive:true});
 document.addEventListener('visibilitychange', musicSync);
 setInterval(musicSync, 400);
+(function(){ var m=document.getElementById('musMute'), n=document.getElementById('musNext');
+  if(m) m.onclick=function(ev){ ev.stopPropagation(); musicToggle(); }; if(n) n.onclick=function(ev){ ev.stopPropagation(); musicNext(); }; })();
 function mmQuickPlay(){ if(matchAsk(mmQuickPlay)) return;   /* v499 : une partie sauvegardee -> on demande d'abord */ playPickOpen('quick'); return;   /* v743 : le meme choix des equipes de la ligue */ TIPS_ARMED=true;   /* v456 */ _hide('mainMenu'); _hide('settingsPanel'); if(!draftIsOpen()) newGame('A'); MSAVE_ON=true; S.pgArm=true; autoStratDraft(); autoFillDraft(); confirmDraft(); }   // saute tout : stratégies auto + alignement optimal -> face-off direct
 function mmPlay(){ if(matchAsk(mmPlay)) return;   /* v499 */ playPickOpen(); return;   /* v743 : d'abord le choix des deux equipes de la ligue */ TIPS_ARMED=true;   /* v456 */ _hide('mainMenu'); _hide('settingsPanel'); if(!draftIsOpen()) newGame('A'); MSAVE_ON=true; S.pgArm=true; tipTrigger('draft'); tipFlush(); }   // draft manuel
 function loadSettings(){ try{ var g=localStorage.getItem('hjGoal'); if(g!==null) SHOT_BOOST=parseFloat(g); var w=localStorage.getItem('hjWide'); if(w!==null) WIDE_BASE=parseFloat(w); }catch(e){} }
@@ -12735,7 +12756,7 @@ document.getElementById('setReal').onclick=function(){ REAL_ONLY=!REAL_ONLY; try
 document.getElementById('setLive').onclick=function(){ LIVE_SET=!LIVE_SET; try{ localStorage.setItem('hjLive', LIVE_SET?'on':'off'); }catch(e){} this.textContent=LIVE_SET?'On':'Off';   // v798 : Play lit LIVE_SET ; ta carriere (c.live) suit ; le match en cours aussi (au prochain plan)
   if(typeof CAREER!=='undefined' && CAREER){ CAREER.live=LIVE_SET; try{ careerSave(); }catch(e){} }
   if(typeof S!=='undefined' && S && !S.tut && !S.gameEnded && (S.live!==LIVE_SET) && !(S.planning || S.defCommit || S.animating)) S.live=LIVE_SET; };
-document.getElementById('setMusic').onclick=function(){ MUSIC_ON=!MUSIC_ON; try{ localStorage.setItem('hjMusic', MUSIC_ON?'on':'off'); }catch(e){} this.textContent=MUSIC_ON?'On':'Off'; musicSync(); };   // v732 : coupe / remet la musique tout de suite ; ne touche pas aux sons du jeu
+document.getElementById('setMusic').onclick=musicToggle;   // v732 : coupe / remet la musique tout de suite ; ne touche pas aux sons du jeu
 document.getElementById('setAmb').onclick=function(){ AMB_ON=!AMB_ON; try{ localStorage.setItem('hjAmb', AMB_ON?'on':'off'); }catch(e){} this.textContent=AMB_ON?'On':'Off'; if(AMB_ON) ambStart(); else ambStop(); };
 document.getElementById('setSndTest').onclick=function(){ var p=document.getElementById('sndTest'), open=p.style.display==='none'; p.style.display=open?'flex':'none'; this.textContent=open?'Hide':'Show'; };
 Array.prototype.forEach.call(document.querySelectorAll('#sndTest button'), function(b){ b.onclick=function(){ var s=b.getAttribute('data-snd'), c=b.getAttribute('data-crowd'); if(s) sfx(s); else if(c){ var was=AMB_ON; AMB_ON=true; crowd(c); AMB_ON=was; } }; });
