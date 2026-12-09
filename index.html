@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v806</title>
+<title>Deck 3D v807</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1647,7 +1647,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v806';
+var GAME_VERSION='v807';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -10002,9 +10002,16 @@ function startFaceoffRPS(dotC,dotR,reset){ if(S.so) return; S._lnReset=!!reset &
     if(S.needDraft) lnPeriodStart(); else S._lnSkipDeploy=false;   // v750 : plus d'ecran d'alignement ; les lignes restent comme elles etaient (la 1re periode et la prolongation les posent) ; le panneau des lignes s'ouvre a la mise au jeu (lnOpen)
     if(!S._lnSkipDeploy) deployLineup();
   }
-  if(S.pgArm && !S.pgDone && S._lnReset && !S.tut && !S.autoSim && S.period===1 && lnWanted()){ S.pgDone=true; pgOpen(function(){ lnOpen(dotC,dotR); }); return; }   // v799 (bogue du concepteur : « ca devrait etre le contraire ») : l'ecran des equipes (chandails) AVANT le panneau des lignes / READY
-  if(lnWanted()){ lnOpen(dotC,dotR); return; }   // v750 : a CHAQUE mise au jeu, le panneau des lignes (visiteur d'abord, local en dernier) ; READY lance proceedFaceoff
+  if(S.pgArm && !S.pgDone && S._lnReset && !S.tut && !S.autoSim && S.period===1 && lnWanted()){ S.pgDone=true; pgOpen(function(){ lnIntro(dotC,dotR); }); return; }   // v799 (bogue du concepteur : « ca devrait etre le contraire ») : l'ecran des equipes (chandails) AVANT le panneau des lignes / READY
+  if(lnWanted()){ lnIntro(dotC,dotR); return; }   // v750 : a CHAQUE mise au jeu, le panneau des lignes (visiteur d'abord, local en dernier) ; READY lance proceedFaceoff
   proceedFaceoff(dotC,dotR);
+}
+// v807 (le concepteur : « on fait nos lignes, on choisit nos chandails, on va sur la glace et ensuite on retourne dans la chambre ; meme chose apres les periodes ») :
+// la chambre (discours d'avant-match) et le couloir (echauffement / retour sur la glace) se jouent AVANT le panneau des lignes, plus apres READY
+function lnIntro(dotC,dotR){
+  if(CAREER_MATCH && !S.tut && !S.speechPreDone && S.period===1){ S.speechPreDone=true; speechOpen('pre', function(){ lnIntro(dotC,dotR); }); return; }
+  if(CAREER_MATCH && !S.tut && !S.overtime && S.tunnelIn!==S.period && hj3dActive()){ S.tunnelIn=S.period; S.puckLoose=null; S.puckOwner=null; tunnelScene(S.period===1 ? 'warm' : 'in', function(){ lnIntro(dotC,dotR); }); return; }
+  lnOpen(dotC,dotR);
 }
 function proceedFaceoff(dotC,dotR){ if(S.so) return; S.gkWin=false; S.gkChgWait=false; gkChgRefresh();   /* v691 : la fenetre du changement de gardien se ferme */   /* v536 : pas de mise au jeu pendant la fusillade (une mise au jeu en attente s'eteint) */
   if(S.pgArm && !S.pgDone && !S.tut && !S.autoSim && S.period===1){ S.pgDone=true; pgOpen(function(){ proceedFaceoff(dotC,dotR); }); return; }   // v720 : la presentation d'avant-match (avant le discours et le couloir)
