@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v805</title>
+<title>Deck 3D v806</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1647,7 +1647,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v805';
+var GAME_VERSION='v806';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -8429,7 +8429,8 @@ function runContactQueue(seq, queue, carrierId){
     var _fc=C.c, _fr=C.r, _dd=entry.d, _fdc=_dd.c, _fdr=_dd.r, _res=null;
     C.c=_xc.c; C.r=_xc.r; _dd.c=_xc.dc; _dd.r=_xc.dr; S._holdRender=true;   // les deux, a 1 case l'un de l'autre, la ou ils se croisent
     try{ _res=resolveCheck(entry.d, entry.anticipated); } finally { S._holdRender=false; }
-    if(!(_res && _res.success && _res.body)){ C.c=_fc; C.r=_fr; _dd.c=_fdc; _dd.r=_fdr; }   // rate, ou poke reussi : chacun file jusqu'au bout ; mise en echec reussie : ils restent au croisement
+    if(!(_res && _res.success && _res.body)){ C.c=_fc; C.r=_fr; _dd.c=_fdc; _dd.r=_fdr; }
+    else if(_res.res==='hold' && S.puckOwner===C.id && !pieceAt(_fc, _fr)){ C.c=_fc; C.r=_fr; }   // v806 (son export, P3 21.1 : « mon joueur a fonce puis est revenu a sa position originale ») : il encaisse et garde la rondelle -> il finit son patinage ; le frappeur reste au croisement   // rate, ou poke reussi : chacun file jusqu'au bout ; mise en echec reussie : ils restent au croisement
     render();
   }
   else resolveCheck(entry.d, entry.anticipated);         // bonus d anticipation seulement pour l embuscade
@@ -8800,7 +8801,7 @@ function resolveCheck(checker, anticipated, posted, forcePoke, pokeOnly){   // v
   else { if(C.team===HUMAN_TEAM) tipTrigger('wear');   /* v456 */ document.getElementById('outcome').innerHTML = isBody ? (carName+' takes the hit and keeps the puck!') : (isLift ? (carName+' keeps his stick on the puck.') : (carName+' shields the puck.')); pushLog(isBody ? ('<b>'+carName+'</b> shrugs off the hit from '+cName+'.') : (isLift ? ('<b>Stick lift</b> missed: '+carName+' keeps the puck away from '+cName+'.') : ('<b>'+carName+'</b> avoids the poke check from '+cName+'.'))); }
   render(); checkFx(success?(isBody?'body':(isLift?'lift':'poke')):(_blowby?'blowby':(_feintBeat?'dekestop':(_shielded?'shield':(isBody?'checkmiss':(isLift?'liftmiss':'pokemiss'))))), cc, cr);   /* rate nomme l'action : PROTECTED si bouclier, sinon CHECK MISSED / POKE MISSED */ if(anticipated){ var ocp=document.getElementById('outcome'); ocp.innerHTML='Pressure read! '+ocp.innerHTML; } var activeHas=!!(S.puckOwner && byId(S.puckOwner) && byId(S.puckOwner).team===activeTeam); var lost=activeHad && !activeHas;
   setTimeout(function(){ if(success && isBody){ hitNext(_out, checker.team); } else if(success && !isBody){ if(isLift || hasPerk(checker,'voleur')){ gainPuck(checker.team); } else { looseBall(checker.team); } } else { S.animating=false; spend(); } }, success?700+(_hr==='blast'?blastLag():0):450);   // v727 : la percutante -- la 3D ralentit au contact, le jeu l'attend
-  return {success:!!success, body:!!isBody}; }   // v614 : pour le coup en route (orderMeetTry)
+  return {success:!!success, body:!!isBody, res:_hr}; }   // v806 : res (hold = il encaisse et garde la rondelle) ; v614 : pour le coup en route (orderMeetTry)
 function nearEnemySkater(p){ for(var i=0;i<S.pieces.length;i++){ var e=S.pieces[i]; if(e.onIce&&e.type==='sk'&&e.team!==p.team&&cheb(p,e)<=2) return e; } return null; }
 function selfBankLanding(p){ var d=dir(p.team), cand=[[2*d,0],[2*d,-1],[2*d,1],[1*d,-1],[1*d,1],[1*d,0]]; for(var i=0;i<cand.length;i++){ var c=p.c+cand[i][0], r=p.r+cand[i][1]; if(c>=0&&c<COLS&&r>=0&&r<ROWS&&!pieceAt(c,r)) return {c:c,r:r}; } return null; }
 function protBonus(id){ return (S.protecting && S.protecting===id) ? 2 : 0; }
