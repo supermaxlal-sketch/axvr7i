@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v814</title>
+<title>Deck 3D v815</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1651,7 +1651,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v814';
+var GAME_VERSION='v815';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -9372,17 +9372,18 @@ function onShotTarget(t){
   animateShot2(spec, function(){ S._shotFly=false;
     if(res!=='goal' && prob>=MOM_SAVE_P) momAdd(gteam, MOM_SAVE);   // v554 : un gros arret fait basculer le momentum
     if(res!=='goal' && !_defl && !_en) careerSaveBadge(g, t, prob);   // v787 : High saves / Butterfly : un arret sur un tir cadre de 40 % et plus (ni un but, ni un tir a cote, ni un bloc : ils sortent avant)
-    if(res==='goal' && _en){ S.score[team]++; document.getElementById('outcome').innerHTML='EMPTY NET — GOAL by '+shName+' !';
-      pushLog('<b>Empty net!</b> '+shName+' scores — '+S.score.A+'-'+S.score.B+'.');
-      S.animating=false; render(); celebrate(team,shName); return; }
-    if(res==='goal'){ S.score[team]++; document.getElementById('outcome').innerHTML='GOAL by '+shName+' !';
+    var _tip=(_defl && _defl.id!==sh.id && _defl.team===team) ? _defl : null;   // v815 : un coequipier devie le tir : le BUT est a lui (1re passe : le tireur ; 2e : le passeur du tireur)
+    if(res==='goal' && _en){ var _enN=_tip?_tip.name:shName; S.score[team]++; document.getElementById('outcome').innerHTML='EMPTY NET — GOAL by '+_enN+' !';
+      pushLog('<b>Empty net!</b> '+_enN+' scores'+(_tip?' (tipped in — shot by '+shName+')':'')+' — '+S.score.A+'-'+S.score.B+'.');
+      S.animating=false; render(); celebrate(team,_enN); return; }
+    if(res==='goal'){ S.score[team]++; document.getElementById('outcome').innerHTML='GOAL by '+(_tip?_tip.name:shName)+' !';
       // v404 : un but peut entrer meme si le gardien avait bien lu le tir -> le texte le dit (plus « Goalie READ your shot »)
-      var goalTxt = _defl ? ('Tipped by '+_defl.name+' — the goalie had no chance') : (rel==='exact' ? ('the goalie read it ('+gShort+') but it beat him anyway') : (rel==='adjacent' ? ('the goalie was close ('+gShort+') but a step late') : ('the goalie went the wrong way ('+gShort+')')));
+      var goalTxt = _tip ? ('Shot by '+shName+' — the goalie had no chance') : _defl ? ('Tipped by '+_defl.name+' — the goalie had no chance') : (rel==='exact' ? ('the goalie read it ('+gShort+') but it beat him anyway') : (rel==='adjacent' ? ('the goalie was close ('+gShort+') but a step late') : ('the goalie went the wrong way ('+gShort+')')));
       if(_pin){ sfx('ding'); goalTxt='off the '+(_pin.target==='bar'?'crossbar':'post')+' and in — '+goalTxt; }   // v495
-      pushLog('<b>GOAL</b> for the '+TEAM_NAME[team]+' ('+shName+', '+targetLabel(t)+') — '+goalTxt+' — '+S.score.A+' a '+S.score.B+'.');
+      pushLog('<b>GOAL</b> for the '+TEAM_NAME[team]+' ('+(_tip ? _tip.name+', tipped in' : shName+', '+targetLabel(t))+') — '+goalTxt+' — '+S.score.A+' a '+S.score.B+'.');
       if(!_defl) careerBadgeGoal(sh, t);   // v715 : un but dans la cible d'un badge (la deviation n'a pas de cible)
       if(_ot){ var _ots=careerOtSpot(sh); if(_ots) careerBadgeHit(sh, _ots); }   // v785 : un but sur one-timer : l'endroit du tireur
-      S.animating=false; render(); celebrate(team,shName); return; }
+      S.animating=false; render(); celebrate(team,_tip?_tip.name:shName); return; }
     else if(res==='catch'){ sfx('save'); S.puckOwner=gid; document.getElementById('outcome').innerHTML='SAVE — '+gName+' gloves it clean!'; pushLog('<b>'+gName+'</b> read the shot ('+gShort+') — clean glove, the '+TEAM_NAME[gteam]+' break out.'); render(); gainPuck(gteam); }
     else if(res==='save'){ sfx('save'); S.puckOwner=gid; S.puckLoose=null; document.getElementById('outcome').innerHTML='Save by '+gName+' — he controls it.'; pushLog('<b>'+gName+'</b> stops the shot from '+shName+' and smothers the puck — '+relTxt+'.'); render(); gainPuck(gteam); }
     else { sfx('save'); var _rb2=goalieReboundPath(gteam, gc, gr, team, t); S.animating=true; document.getElementById('outcome').innerHTML='Rebound!'; pushLog('Rebound off '+gName+' — '+relTxt+'.');
@@ -12466,6 +12467,10 @@ function replayFeed(team){
   out.unshift({t:0, k:'cue', d:'dive'});
   var endT=(gT>=0 ? gT+RP_END : out[out.length-1].t+400), who='', ast=[], seen={};
   for(j=gi;j>=0;j--){ if(R[j].k==='ev' && R[j].j.indexOf('"e":"goal"')>=0){ who=JSON.parse(R[j].j).by||''; break; } }
+  for(j=gi-1;j>=0;j--){ if(R[j].k==='ev' && R[j].j.indexOf('"e":"shot"')>=0){   // v815 : un coequipier a devie le tir : le tireur est la 1re passe, puis son passeur
+    var sz=JSON.parse(R[j].j), sp=byId(sz.id), dp=sz.defl ? byId(sz.defl) : null;
+    if(sp && dp && sp.team===team && dp.team===team && sp.id!==dp.id && dp.name===who){ seen[sp.id]=1; ast.push(sp.name); }
+    break; } }
   for(j=gi-1;j>=start && ast.length<2;j--){ if(R[j].k==='ev' && R[j].j.indexOf('"e":"pass"')>=0){ var pz=JSON.parse(R[j].j), pl=byId(pz.id);
     if(pl && pl.team===team && pl.name!==who && !seen[pl.id]){ seen[pl.id]=1; ast.push(pl.name); } } }
   return {feed:out, slow:shotT, end:endT, realMs:(shotT>=0 ? shotT+(endT-shotT)/RP_SLOW : endT), who:who, ast:ast};
@@ -13867,9 +13872,14 @@ function careerTrack(e, d){   // les actions du match de carriere
   if(!CAREER_MATCH || !CAREER_LOG || !d || d.so) return; var s;   // v536 : la fusillade ne compte pas
   if(e==='shot'){ var sh=byId(d.id);
     if(d.res==='block'){ var bk=byId(d.by); if(bk && sh && bk.team!==sh.team && (s=careerStatOf(d.by))) s.stl++; if(bk && bk.type==='sk') careerContact(d.by, 'blk', sh); }
-    else if(d.res!=='wide' && (s=careerStatOf(d.id))){ s.sog++;
+    else if(d.res!=='wide' && (s=careerStatOf(d.id))){
+      var tp=(d.res==='goal' && d.defl && d.defl!==d.id) ? byId(d.defl) : null; if(tp && !(sh && tp.type==='sk' && tp.team===sh.team)) tp=null;   // v815 : un coequipier devie le tir au but : le but (et le tir cadre) est a lui
+      if(tp && careerStatOf(tp.id)) s=careerStatOf(tp.id);
+      s.sog++;
       if(d.res==='goal'){ s.g++; var L=CAREER_LOG.last;
-        if(L && L.to===d.id && L.from!==d.id && sh && L.team===sh.team){ if((s=careerStatOf(L.from))) s.a++;
+        if(tp){ if((s=careerStatOf(d.id))) s.a++;   /* v815 : 1re passe : le tireur ; 2e : celui dont il avait recu la passe */
+          if(L && L.to===d.id && L.from!==d.id && L.from!==tp.id && sh && L.team===sh.team && (s=careerStatOf(L.from))) s.a++; }
+        else if(L && L.to===d.id && L.from!==d.id && sh && L.team===sh.team){ if((s=careerStatOf(L.from))) s.a++;
           if(L.prev && L.prev!==d.id && L.prev!==L.from && (s=careerStatOf(L.prev))) s.a++; }   /* v579 : la 2e passe */
         if(d.g && (s=careerStatOf(d.g))) s.ga++;   /* v579 : le but contre le gardien (pas un filet desert) */
         if(sh) chGoal(sh); }   /* v744 : la chimie : but pour / contre pour les cinq sur la glace */
