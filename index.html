@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v811</title>
+<title>Deck 3D v812</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1651,7 +1651,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v811';
+var GAME_VERSION='v812';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -6140,7 +6140,7 @@ function planTakeover(){
 function startPlan(){
   cineExit();   // CINE : phase de CHOIX -> la camera remonte au plateau du dessus
   S.planning=true; S.atkPlan=[]; S.ghost={}; S.planBeep=0; S.mirrorFree={}; S.brakes={}; clearSel();   // v493 : personne n'est libere du miroir au depart
-  S.planClock = goalieHolding() ? GK_SECS : planSecs(); liveStart();   // v798 : Live : 35 s et les glisseurs
+  S.planClock = goalieHolding() ? gkPlanSecs(goalieHolding()) : planSecs(); liveStart();   // v798 : Live : 35 s et les glisseurs
   document.getElementById('outcome').innerHTML='<b>Plan up to 3 actions.</b> They stay hidden, then everything resolves at once.';
   setHint('PLAN: pick a player, then a square — or Shoot / Pass. Up to 3 actions.');
   var _gkh=goalieHolding(); if(_gkh && _gkh.team===HUMAN_TEAM) tipTrigger('goalie'); tipTrigger('plan');   // v456
@@ -6282,7 +6282,7 @@ function tbSlot(i, id, what, st){
   return '<div class="tbslot '+st+'"><span class="tbn">'+(i+1)+'</span>'+(p?'<span class="tbchip '+p.team+'">'+tbEsc(p.label)+'</span>':'<span class="tbchip"></span>')+'<span class="tbw">'+tbEsc(what)+'</span></div>';
 }
 function tbChgSlot(i, what){ return '<div class="tbslot done chg"><span class="tbn">'+(i+1)+'</span><span class="tbchgi">&#8644;</span><span class="tbw">'+tbEsc(what)+'</span></div>'; }   // v751 : la case du changement
-function tbTimerFrac(){ var tot=(S.defCommit||goalieHolding())?((goalieHolding()&&!S.defCommit)?GK_SECS:PLAN_SECS):PLAN_SECS; if(livePlanOn()) tot=LIVE_SECS; var t=(S.planClock==null)?tot:S.planClock; return Math.max(0,Math.min(1,t/tot)); }
+function tbTimerFrac(){ var tot=(S.defCommit||goalieHolding())?((goalieHolding()&&!S.defCommit)?gkPlanSecs(goalieHolding()):PLAN_SECS):PLAN_SECS; if(livePlanOn()) tot=LIVE_SECS; var t=(S.planClock==null)?tot:S.planClock; return Math.max(0,Math.min(1,t/tot)); }
 function updateThumbTimer(){
   var g=document.getElementById('tbGo'); if(!g || g.style.display==='none') return;
   var ring=g.querySelector('.tbring'), sec=g.querySelector('.tbsec');
@@ -6808,7 +6808,7 @@ function openDefCommit(){
   if(S.defCommit) return;   // une embuscade est deja ouverte : on nefface PAS tes choix
   cineExit();   // CINE : pose de defense = phase de CHOIX -> la camera remonte
   var _gh=S.puckOwner?byId(S.puckOwner):null;
-  tipTrigger('ambush');   /* v456 */ S.planClock=(_gh&&_gh.type==='g')?GK_SECS:planSecs(); S.planBeep=0; S.defCommit={picks:[], selDef:null, lastIdx:null}; S.brakes={}; S.moves=[]; S.ghost={}; liveStart(); setHint('AMBUSH: tap one of your players, then a square (slide) OR post him on Body check / Block the pass. The mirror partner follows (highlighted square).'); renderDefBar(); }
+  tipTrigger('ambush');   /* v456 */ S.planClock=(_gh&&_gh.type==='g')?gkPlanSecs(_gh):planSecs(); S.planBeep=0; S.defCommit={picks:[], selDef:null, lastIdx:null}; S.brakes={}; S.moves=[]; S.ghost={}; liveStart(); setHint('AMBUSH: tap one of your players, then a square (slide) OR post him on Body check / Block the pass. The mirror partner follows (highlighted square).'); renderDefBar(); }
 function defCommittedPawn(id){ if(!S.defCommit) return false; if(S.defCommit.selDef===id) return true; for(var i=0;i<S.defCommit.picks.length;i++){ var _k=S.defCommit.picks[i]; if(_k.defId===id || (_k.mate && _k.mate.defId===id)) return true; } return false; }   // v622 : le partenaire (Back up) est commande aussi
 function defMovesFor(p, oc, orr){
   if(oc===undefined||oc===null) oc=p.c; if(orr===undefined||orr===null) orr=p.r;   // origine : la position reelle, ou la derniere cible quand on enchaine les coups d'un meme defenseur
@@ -9711,7 +9711,7 @@ function paintVTimer(){
   var el=document.getElementById('vTimer'); if(!el) return;
   var on=isVRink() && !S.tut && gkTimerOn() && (S.planning || S.defCommit) && S.planClock!==null && S.planClock!==undefined;   // v496 : pas de jauge contre l'IA (v498 : sauf gardien)
   if(!on){ el.style.display='none'; return; }
-  var gk=!!goalieHolding(), tot=gk?GK_SECS:planSecs(), t=Math.max(0, S.planClock), secs=Math.ceil(t), frac=Math.max(0, Math.min(1, t/tot));
+  var gk=!!goalieHolding(), tot=gk?gkPlanSecs(goalieHolding()):planSecs(), t=Math.max(0, S.planClock), secs=Math.ceil(t), frac=Math.max(0, Math.min(1, t/tot));
   var mp=document.getElementById('vMap'); el.style.top=(mp && mp.style.display!=='none' && mp.offsetHeight) ? (mp.offsetTop+mp.offsetHeight+8)+'px' : (mp && mp.style.display==='none' ? '6px' : '');
   el.style.display='flex';
   document.getElementById('vTimerNum').textContent=String(secs);
@@ -9725,6 +9725,8 @@ function paintAimClock(){
   var t=Math.max(0,Math.ceil(S.aimClock));
   e.textContent=S.tut ? '' : t+'s'; e.className='aimclk'+(t<=1?' hot':'');   // v453 : pas de minuteur en lecon
 }
+// v812 : « 20 s, comme un joueur » -- un gardien qui tient la rondelle DERRIERE sa ligne de but ne peut pas la geler : plan normal (planSecs) ; devant : GK_SECS puis gel
+function gkPlanSecs(gk){ return (gk && gkBehindLine(gk)) ? planSecs() : GK_SECS; }
 function goalieHolding(){
   if(!S.puckOwner) return null;
   var p=byId(S.puckOwner);
@@ -20843,8 +20845,8 @@ function simTakeOver(){   // « 🎮 Take over » : mon equipe m'est rendue ; la
       else if(run.phase==='choose') soMovesOpen(run); }
     return; }
   if(S.needDraft && S._draftOpen){ if(S._lnOpen){ lnRender(); lnShowPanel(); return; } renderDraftCards(); _show('draftOverlay'); return; }   // v750 : le panneau des lignes se rouvre
-  if(S.defCommit){ S.planClock=goalieHolding() ? GK_SECS : planSecs(); S.planBeep=0; liveStart(); setHint('AMBUSH: tap one of your players, then a square (slide) OR post him on Body check / Block the pass. The mirror partner follows (highlighted square).'); }
-  else if(S.planning){ S.planClock=goalieHolding() ? GK_SECS : planSecs(); S.planBeep=0; liveStart(); setHint('PLAN: pick a player, then a square — or Shoot / Pass. Up to 3 actions.'); }
+  if(S.defCommit){ S.planClock=goalieHolding() ? gkPlanSecs(goalieHolding()) : planSecs(); S.planBeep=0; liveStart(); setHint('AMBUSH: tap one of your players, then a square (slide) OR post him on Body check / Block the pass. The mirror partner follows (highlighted square).'); }
+  else if(S.planning){ S.planClock=goalieHolding() ? gkPlanSecs(goalieHolding()) : planSecs(); S.planBeep=0; liveStart(); setHint('PLAN: pick a player, then a square — or Shoot / Pass. Up to 3 actions.'); }
   else if(S.puckLoose && !S.puckOwner && S.turn===HUMAN_TEAM) setHint('Loose puck — go get it!');
   render(); renderPlanBar(); renderDefBar(); }
 SIM_TIMER=setInterval(function(){ autoSimTick(); }, SIM_TICK_MS);
@@ -20976,7 +20978,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5081200,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5083008,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
