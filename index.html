@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v812</title>
+<title>Deck 3D v813</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1651,7 +1651,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v812';
+var GAME_VERSION='v813';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -1715,7 +1715,7 @@ function feintReach(d, p){ var cl=function(v){ return Math.max(0, Math.min(1, v)
   return raceSpeed(d ? d.mom : 0) + 0.5*cl((((d && d.defense)||50) - 50)/50) - 0.5*cl((((p && p.maniement)||50) - 50)/50); }
 function lateWord(mode){ return mode==='shot' ? 'the shot is away' : (mode==='feint' ? 'the deke is under way' : (mode==='pass' ? 'the pass is away' : 'the puck is away')); }
 function defLateWho(seq, mode, p){ if(!seq || !seq.def || seq.defDone===seq.rank) return null;
-  var m=seq.def[seq.rank], df=m ? byId(m.defId) : null; if(!m || !df || !df.onIce || m.role) return null;
+  var m=seq.def[seq.rank], df=m ? byId(m.defId) : null; if(!m || !df || !df.onIce || (m.role && mode!=='shot')) return null;   // v813 : un defenseur POSTE (Block shot, role lane...) qui doit patiner 2+ cases est aussi en retard sur un TIR (son export v811 P2 0:10) ; passes, feintes : inchange
   var n=(m.path ? m.path.length : cheb(df, {c:m.toC, r:m.toR}));
   return (mode==='feint' ? n>feintReach(df, p) : n>=lateN(df)) ? df : null; }   // v790 : Reaction 85+ : 2 cases a patiner = a temps (3 : trop tard)
 function defLate(seq, mode, p){ return !!defLateWho(seq, mode, p); }
