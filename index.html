@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v816</title>
+<title>Deck 3D v817</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1521,7 +1521,7 @@ function stratDefMove(){
         if(m.order && !m._sdone){ m._sdone=true; S.defOrders.push({defId:df.id, order:m.order, used:false}); pushLog('<b>'+df.name+'</b> jumps in and takes his post.'); }
         else pushLog(df.name+' shifts over.'); }
     }
-    if(carrier && carrier.team!==df.team && Math.max(Math.abs(df.c-carrier.c),Math.abs(df.r-carrier.r))===1 && !contester) contester=df;   // colle au porteur
+    if(carrier && carrier.team!==df.team && touch(df, carrier) && !contester) contester=df;   // colle au porteur
   }
   S.defRevealIdx=S.hiddenDef.length;   // toute la defense est revelee (elle a bouge)
   return contester;
@@ -1651,7 +1651,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v816';
+var GAME_VERSION='v817';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -1693,7 +1693,7 @@ function chargedPending(d){ var sq=S.currentSeq; if(!sq || !sq.def || !d) return
   return false; }
 function chargedArrival(seq, df){
   var car=S.puckOwner ? byId(S.puckOwner) : null;
-  if(!df || df==='takeover' || !car || df.team===car.team || cheb(df, car)!==1 || seq._chargedAt===seq.rank) return false;
+  if(!df || df==='takeover' || !car || df.team===car.team || !touch(df, car) || seq._chargedAt===seq.rank) return false;
   if(!(S.checkRun && S.checkRun.id===df.id && S.checkRun.dist>0)) return false;   // il vient de patiner jusqu'a lui ce temps-ci
   if(!(hasOrder(df.id,'poke') || hasOrder(df.id,'check') || hasOrder(df.id,'lift'))) return false;
   seq._chargedAt=seq.rank; S.animating=true; render();
@@ -1815,7 +1815,7 @@ function hunterReady(){
   for(var i=0;i<S.defOrders.length;i++){ var o=S.defOrders[i];
     if(!o.hunt || o.tried) continue;
     var h=byId(o.defId);
-    if(h && h.onIce && !isDown(h) && h.team!==car.team && Math.max(Math.abs(h.c-car.c),Math.abs(h.r-car.r))===1){ o.tried=true; return h; }
+    if(h && h.onIce && !isDown(h) && h.team!==car.team && touch(h, car)){ o.tried=true; return h; }
   }
   return null;
 }
@@ -1824,7 +1824,7 @@ function resolveSeqDefStep(seq){
   var r=resolveSeqDefStepCore(seq);
   if(r==='takeover') return r;
   var car=S.puckOwner?byId(S.puckOwner):null;
-  if(r && car && Math.max(Math.abs(r.c-car.c),Math.abs(r.r-car.r))===1) return r;   // un defenseur deja au contact : priorite
+  if(r && car && touch(r, car)) return r;   // un defenseur deja au contact : priorite
   var h=hunterReady(); if(h){ pushLog('<b>'+h.name+'</b> closes in on the carrier.'); return h; }
   return r;
 }
@@ -1840,7 +1840,7 @@ function resolveSeqDefStepCore(seq){
   var _cr=S.checkRun, mf=byId(dMove.mate.defId), r2=(mf && mf.onIce && !downNow(mf, seq)) ? defStepMove(seq, dMove.mate, mf) : null;   // v622 : Back up -- le partenaire de ce temps (2, 2, 1)
   if(r2==='takeover') return r2;
   var car=S.puckOwner?byId(S.puckOwner):null;
-  if(r2 && car && cheb(r2, car)===1 && !(r && cheb(r, car)===1)) return r2;   // celui qui touche le porteur a la priorite
+  if(r2 && car && touch(r2, car) && !(r && touch(r, car))) return r2;   // celui qui touche le porteur a la priorite
   if(r) S.checkRun=_cr;
   return r || r2;
 }
@@ -1883,7 +1883,7 @@ function defStepMove(seq, dMove, df){
 function resolveSeqContact(seq, df){
   var car=S.puckOwner?byId(S.puckOwner):null;
   if(df && df!=='takeover' && car && car.id!==df.id && df.team!==car.team &&
-     Math.max(Math.abs(df.c-car.c),Math.abs(df.r-car.r))===1){
+     touch(df, car)){
     var _w=skateLeftMs(df.id);   // v523 : le contact attend que sa figurine soit arrivee
     if(_w>30){ S.animating=true; render(); setTimeout(function(){ if(seq!==S.currentSeq) return; S.animating=false; S.planNext={v2seq:seq}; resolveCheck(df, true); }, _w); return true; }
     S.planNext={v2seq:seq}; resolveCheck(df, true); return true;
@@ -2035,11 +2035,11 @@ function resolveSeq(seq){
     var _nxF=seq.atk[seq.rank+1], _cF=S.puckOwner?byId(S.puckOwner):null;
     var _recN=(_crv && _rsp && _rsp.path) ? _rsp.path.length : ((_det && _dsp && _dsp.path) ? _dsp.path.length : (_bend ? cheb({c:oc,r:orr},{c:a.viaC,r:a.viaR})+cheb({c:a.viaC,r:a.viaR},p) : cheb({c:oc,r:orr},p)));   // v666 : ses cases ce temps
     var _tMe=_recN/raceSpeed(_pMom0.mom), _reachL=null;   // v666 : le moment ou il arrive (la passe dans sa course part la ; ou sa propre passe, a la fin de son patinage)
-    if(df && df!=='takeover' && _cF && df.team!==_cF.team && cheb(df,_cF)===1 && _nxF && _nxF.kind==='pass' && _nxF.id===_cF.id &&
+    if(df && df!=='takeover' && _cF && df.team!==_cF.team && touch(df,_cF) && _nxF && _nxF.kind==='pass' && _nxF.id===_cF.id &&
        ((_nxF.stride && _nxF.target===p.id && _cF.id!==p.id && p.c===_nxF.toC && p.r===_nxF.toR) || (_cF.id===p.id && !_nxF.stride)) &&
        passFirst(_preDef[df.id], df, _cF.id===p.id ? _pMom0 : _cF, _tMe)) _reachL=df;
     if(_nxF && _nxF.kind==='pass' && _nxF.stride && _nxF.target===p.id && p.c===_nxF.toC && p.r===_nxF.toR && _cF && _cF.id!==p.id && _cF.team===p.team &&
-       !(df && df!=='takeover' && df.team!==_cF.team && cheb(df,_cF)===1 && !_reachL)){
+       !(df && df!=='takeover' && df.team!==_cF.team && touch(df,_cF) && !_reachL)){
       if(_reachL) seq._reachLate=_reachL.id;   // v666 : il arrive apres le receveur -- la passe part avant lui
       var _slF=S.slides&&S.slides[p.id];
       seq._flow={id:p.id, ms:_slF ? (_slF.pts ? Math.max(450, 190*(_slF.cells||_slF.pts.length)) : Math.round(1000*Math.max(0.3, 0.28*Math.max(Math.abs(_slF.dx),Math.abs(_slF.dy))))) : 450};
@@ -2076,7 +2076,7 @@ function resolveSeq(seq){
       render();
       var _car=byId(S.puckOwner);
       var ambushId=(df && df!=='takeover' && _car && _car.id===p.id && _car.id!==df.id && df.team!==_car.team &&
-                    Math.max(Math.abs(df.c-_car.c),Math.abs(df.r-_car.r))===1) ? df.id : null;
+                    touch(df, _car)) ? df.id : null;
       if(_reachL && _reachL.id===ambushId) ambushId=null; S._passLateId=(_reachL && _cF && _cF.id===p.id) ? _reachL.id : null;   // v666 : il arrive apres la fin de son patinage -- sa passe part avant
       if(S._passLateId) reachTooLate(_reachL);
       var _spc=startPassContacts(seq, p, oc, orr, ambushId); S._passLateId=null; if(_spc) return;
@@ -2275,13 +2275,13 @@ function resolveSeq(seq){
     dekeStepIn(p, _dt);   // v668 : a 2 cases, il avance d'abord d'une case vers lui
     var _land=a.land, _side=a.side;
     if(_dt.type==='sk'){
-      var _dts=(cheb(p,_dt)===1) ? dekeTargets(p).filter(function(t){ return t.defId===_dt.id; }) : [];
+      var _dts=touch(p,_dt) ? dekeTargets(p).filter(function(t){ return t.defId===_dt.id; }) : [];
       if(a.feint==='cutmiddle') _dts=cutInside(p, _dts);   // v449 : la coupe va vers l'interieur
       var _pk=null; for(var _k=0;_k<_dts.length;_k++){ if(_dts[_k].side===a.side){ _pk=_dts[_k]; break; } }
       if(!_pk && _dts.length) _pk=_dts[0];
       if(!_pk){ var _dfn=resolveSeqDefStep(seq); if(chargedArrival(seq, _dfn)) return;   /* v523 : le coup charge part a son arrivee */ pushLog(p.name+' is not close enough to '+_dt.name+' to deke — he keeps the puck.'); seq.rank++; resolveSeq(seq); return; }
       _land={c:_pk.c, r:_pk.r}; _side=_pk.side;
-    } else if(cheb(p,_dt)!==1){ var _dfg=resolveSeqDefStep(seq); if(chargedArrival(seq, _dfg)) return; pushLog(p.name+' is not close enough to '+_dt.name+' to deke — he keeps the puck.'); seq.rank++; resolveSeq(seq); return; }   // v651
+    } else if(!touch(p,_dt)){ var _dfg=resolveSeqDefStep(seq); if(chargedArrival(seq, _dfg)) return; pushLog(p.name+' is not close enough to '+_dt.name+' to deke — he keeps the puck.'); seq.rank++; resolveSeq(seq); return; }   // v651
     var _dfd=defStepOrLate(seq, null, 'feint'); if(_dfd!=='late' && chargedArrival(seq, _dfd)) return;   // v523 : le coup charge part avant la feinte ; v524 : en retard -> apres
     S.planResume={v2seq:seq};
     S.animating=true; render();
@@ -2691,7 +2691,7 @@ function dekeLine(p, base, e){   // la case du milieu si e est a 2 cases en lign
   if(S.planning ? ghostBusy(m.c,m.r,p.id) : (function(){ var o=pieceAt(m.c,m.r); return !!o && o.id!==p.id; })()) return null;
   return m; }
 function dekeStepIn(p, d){   // a 2 cases : il avance d'une case vers lui (le jeu, pas le plan)
-  if(!p || !d || cheb(p,d)!==2 || S.puckOwner!==p.id) return false; var m=dekeLine(p, {c:p.c, r:p.r}, d); if(!m) return false;
+  if(!p || !d || cheb(p,d)!==2 || S.puckOwner!==p.id) return false; var m=dekeLine(p, {c:p.c, r:p.r}, d); if(!m || netBetween(m, d)) return false;
   var oc=p.c, orr=p.r; p.c=m.c; p.r=m.r; markSkated(p, oc, orr, m.c, m.r); addSlide(p.id, oc-m.c, orr-m.r);
   pushLog(p.name+' steps in on '+d.name+'.'); return true; }
 function dekeTargets(p, baseC, baseR){
@@ -2699,13 +2699,13 @@ function dekeTargets(p, baseC, baseR){
   var base=(baseC!==undefined) ? {c:baseC, r:baseR} : (S.planning?ghostOf(p):{c:p.c,r:p.r}), out=[];   // base optionnelle : tester un deke depuis une case hypothetique (guide des cases-approche)
   for(var dc2=-1;dc2<=1;dc2++)for(var dr2=-1;dr2<=1;dr2++){ if(!dc2&&!dr2) continue;   // v668 : a 2 cases, depuis la case du milieu
     var d2=pieceAt(base.c+2*dc2, base.r+2*dr2); if(!d2 || d2.team===p.team || d2.type!=='sk') continue;
-    var m2=dekeLine(p, base, d2); if(!m2) continue;
+    var m2=dekeLine(p, base, d2); if(!m2 || netBetween(m2, d2)) continue;   // v817 : le filet bloque la feinte
     var stC=Math.sign(d2.c-m2.c) || dir(p.team), tc2=d2.c+stC;
     for(var s2=-1;s2<=1;s2+=2){ var tr2=d2.r+s2; if(!onIce(tc2,tr2) || (S.planning?ghostBusy(tc2,tr2,p.id):pieceAt(tc2,tr2))) continue;
       out.push({c:tc2, r:tr2, defId:d2.id, side:s2, step:{c:m2.c, r:m2.r}}); } }
   for(var dc=-1;dc<=1;dc++)for(var dr=-1;dr<=1;dr++){ if(!dc&&!dr) continue;
     var d=pieceAt(base.c+dc, base.r+dr);
-    if(!d || d.team===p.team || d.type!=='sk') continue;         // patineur adverse adjacent (le gardien garde le tap direct)
+    if(!d || d.team===p.team || d.type!=='sk' || netBetween(base, d)) continue;         // patineur adverse adjacent (le gardien garde le tap direct) ; v817 : pas a travers le filet
     var stepC=Math.sign(d.c-base.c) || dir(p.team), tc=d.c+stepC;
     for(var s=-1;s<=1;s+=2){ var tr=d.r+s;
       if(!onIce(tc,tr)) continue;
@@ -2836,7 +2836,7 @@ function isDekeApproach(c,r){ if(!S._dekeApp) return false; for(var i=0;i<S._dek
 function armDangle(){ var p=byId(S.sel); if(!p||S.puckOwner!==p.id||p.team!==S.turn) return; S.armedFeint=null; S.dangle=true; S.dekeT=dekeTargets(p); S._dekeApp=[]; setHint('Tap where you want to slip past him — left or right around a defender (or tap the goalie).'); render(); }
 function cancelDangle(){ S.dangle=false; S.dekeT=[]; S.armedFeint=null; if(S.sel) computeOptions(); render(); }   // restaure le guide mauve d'approche
 // adjacentEnemySkater : patineur adverse COLLE (distance de Chebyshev 1) — pour le menu de feintes nommees.
-function adjacentEnemySkater(p){ if(!p) return null; for(var i=0;i<S.pieces.length;i++){ var e=S.pieces[i]; if(e.onIce&&e.type==='sk'&&e.team!==p.team&&cheb(p,e)===1) return e; } return null; }
+function adjacentEnemySkater(p){ if(!p) return null; for(var i=0;i<S.pieces.length;i++){ var e=S.pieces[i]; if(e.onIce&&e.type==='sk'&&e.team!==p.team&&touch(p,e)) return e; } return null; }   // v817 : touch = pas a travers le filet
 // v449 (demande du concepteur) : la COUPE AU CENTRE va toujours vers l'interieur -- revenir devant le but pour lancer
 // (ou passer). Garde les cases de feinte les plus proches de la rangee centrale.
 function cutInside(p, list){
@@ -2848,7 +2848,7 @@ function cutInside(p, list){
 // v651 (sa question : « je ne vois pas le deke et la liste de feintes ») : un bouton avec les actions, la liste par-dessus la glace ;
 // collee au gardien, la liste montre les feintes de la fusillade, selon le maniement
 function dekeAdjGoalie(p){ if(!p) return null; var b=S.planning?ghostOf(p):{c:p.c,r:p.r};
-  for(var i=0;i<S.pieces.length;i++){ var e=S.pieces[i]; if(e.onIce && e.team!==p.team && e.type==='g' && (Math.max(Math.abs(e.c-b.c),Math.abs(e.r-b.r))===1 || dekeLine(p, b, e))) return e; }   // v668 : ou a 2 cases en ligne, rien entre
+  for(var i=0;i<S.pieces.length;i++){ var e=S.pieces[i]; if(e.onIce && e.team!==p.team && e.type==='g' && (touch(e, b) || (cheb(e, b)!==1 && (function(){ var m=dekeLine(p, b, e); return !!m && !netBetween(m, e); })()))) return e; }   // v668 : ou a 2 cases en ligne, rien entre
   return null; }
 function dekeFoe(p){ var a=adjacentEnemySkater(p); if(a) return a; var t=dekeTargets(p); return t.length ? byId(t[0].defId) : null; }   // v668
 function gFeintsFor(p){ var m=(p && p.maniement)||50; return SO_AI_FEINTS.filter(function(f){ return m>=f[1]; }).map(function(f){ return f[0]; }); }
@@ -4050,6 +4050,14 @@ function shotAngleDeg(q){ var front=(q.team==='A' ? (NET_A-q.c) : (q.c-NET_B)), 
 function angleProb(q, p){ var a=shotAngleDeg(q); if(a>=SHOT_FULL_ANGLE) return p;
   var k=Math.pow(a/SHOT_FULL_ANGLE, 2); return Math.min(p, SHOT_ZERO_ANGLE+(Math.max(p, SHOT_ZERO_ANGLE)-SHOT_ZERO_ANGLE)*k); }
 function cheb(a,b){ return Math.max(Math.abs(a.c-b.c),Math.abs(a.r-b.r)); }
+// v817 (son export v811, P1 0:52 ; sa regle : « Le filet bloque le poke -- juste devant et juste derriere le filet, on ne peut pas s'enlever la
+// rondelle ni se frapper ; il faut faire le tour, pareil pour les deux equipes ») : netBetween(a, b) = a et b sont les DEUX cases (goalCol, CTR_R)
+// et la case juste derriere, meme rangee, pour l'un ou l'autre filet, dans un sens comme dans l'autre. Les diagonales ne sont PAS bloquees.
+function netBetween(a, b){ if(!a || !b || a.r!==CTR_R || b.r!==CTR_R) return false;
+  var ca=Math.min(a.c, b.c), cb=Math.max(a.c, b.c); if(cb-ca!==1) return false;
+  return (ca===NET_B-1 && cb===NET_B) || (ca===NET_A && cb===NET_A+1); }   // 0,5 <-> 1,5 et 24,5 <-> 25,5
+// touch(a, b) : colles (1 case) ET pas separes par un filet -- le contact (poke, mise en echec, stick lift, chasseur, marqueur, feinte)
+function touch(a, b){ return !!a && !!b && cheb(a, b)===1 && !netBetween(a, b); }
 // v397 : COINS = BANDE. Les coins arrondis de la glace (rayon 28 pi x MARK_SCALE) cachent les cases dont le
 // centre tombe hors de la glace (4 vrais coins + 8 voisines, en 26x11) : ces cases sont la BANDE, ni joueur
 // ni rondelle n'y vont. onIce(c,r) = dans la grille ET sur la glace. Calcule une fois depuis COLS/ROWS.
@@ -4394,7 +4402,7 @@ function computeOptions(){
   if(S.planning && ownsPuck(p.id)) fillRoutePassTargets(p);   // v428 : passe dans le trajet
   for(var dc=-1;dc<=1;dc++)for(var dr=-1;dr<=1;dr++){ if(!dc&&!dr) continue;
     var e=pieceAt(p.c+dc,p.r+dr);
-    if(e&&e.team!==p.team&&e.type==='sk'){ if(S.puckOwner===p.id||S.puckOwner===e.id) S.duelT.push(e.id); if(S.puckOwner===e.id && !brkNo(p)) S.pokeT.push(e.id); } }   // v736 : sans baton, pas de poke
+    if(e&&e.team!==p.team&&e.type==='sk'&&!netBetween(p, e)){ if(S.puckOwner===p.id||S.puckOwner===e.id) S.duelT.push(e.id); if(S.puckOwner===e.id && !brkNo(p)) S.pokeT.push(e.id); } }   // v817 : pas de poke / de coup a travers le filet   // v736 : sans baton, pas de poke
   S._dekeApp = (!S.dangle && ownsPuck(p.id)) ? dekeApproachCells(p) : [];   // guide mauve : ou aller pour deker
   if(S.bonus && S.bonus.release){ S.moves=[]; S._dekeApp=[]; }   // v449 : apres la coupe au centre -> passe ou lancer
 }
@@ -6065,7 +6073,7 @@ function bypassContacts(p, path, around){
   var sx=p.c, sy=p.r, end=path[path.length-1], dx=end.c-sx, dy=end.r-sy, dl=Math.sqrt(dx*dx+dy*dy)||1, held=null;
   function along(q){ return ((q.c-sx)*dx+(q.r-sy)*dy)/dl; }
   for(var i=0;i<around.length;i++){ var o=around[i], k=-1, kd=1e9;
-    for(var j=0;j<path.length;j++){ if(cheb(path[j],o)!==1) continue; var dd=Math.abs(along(path[j])-along(o)); if(dd<kd-1e-9){ kd=dd; k=j; } }
+    for(var j=0;j<path.length;j++){ if(!touch(path[j],o)) continue; var dd=Math.abs(along(path[j])-along(o)); if(dd<kd-1e-9){ kd=dd; k=j; } }
     if(k<0 || kd>0.75) continue;   // pas arrive a sa hauteur (portee coupee avant) : pas de contact
     if(o.team!==p.team){
       var ok=tutLuck(1-hookProb(p,o), p.team===HUMAN_TEAM);
@@ -6123,7 +6131,7 @@ function resolvePlan(){
 function afterPairContact(df, next){
   var car=S.puckOwner?byId(S.puckOwner):null;
   if(df && car && car.id!==df.id && df.team!==car.team &&
-     Math.max(Math.abs(df.c-car.c),Math.abs(df.r-car.r))===1){
+     touch(df, car)){
     S.planNext=next; resolveCheck(df, true); return true;
   }
   return false;
@@ -6419,14 +6427,14 @@ function zoneOutRun(seq, p, a){
   var cells=zoneOutCells(p, zo.to), hit=null, stop=-1;
   for(var k=-1;k<cells.length && !hit;k++){ var cc=(k<0) ? {c:p.c, r:p.r} : cells[k];
     for(var e=0;e<S.pieces.length;e++){ var o=S.pieces[e];
-      if(o.onIce && o.type==='sk' && o.team!==p.team && !zo.tried[o.id] && cheb(o, cc)<=1){ hit=o; stop=k; break; } } }
+      if(o.onIce && o.type==='sk' && o.team!==p.team && !zo.tried[o.id] && cheb(o, cc)<=1 && !netBetween(o, cc)){ hit=o; stop=k; break; } } }
   var leg=hit ? cells.slice(0, stop+1) : cells;
   if(hit) zo.tried[hit.id]=true;
   if(leg.length){ var end=leg[leg.length-1]; skateToSpot(p, leg.length>1 ? {c:end.c, r:end.r, path:leg} : end); p._movedThisTurn=true; }
   S.animating=true; if(leg.length) sfx('skate'); render();
   setTimeout(function(){
     S.animating=false; if(seq!==S.currentSeq) return; render();
-    if(hit && hit.onIce && cheb(hit, p)<=1 && S.puckOwner===p.id){ S.planNext={v2seq:seq, same:true}; resolveCheck(hit, hit.id===zo.dfId); return; }   // il repart ensuite (meme rang)
+    if(hit && hit.onIce && cheb(hit, p)<=1 && !netBetween(hit, p) && S.puckOwner===p.id){ S.planNext={v2seq:seq, same:true}; resolveCheck(hit, hit.id===zo.dfId); return; }   // il repart ensuite (meme rang)
     if(hit){ resolveSeq(seq); return; }
     seq._zo=null;
     setTimeout(function(){ if(seq!==S.currentSeq) return; seqAdvance(seq); }, TEMPO.beat);
@@ -6958,9 +6966,13 @@ function markerOf(id){   // le marqueur (defenseur) assigne au joueur id, ou nul
   return null;
 }
 function isMarked(id){ return !!markerOf(id); }
-function markGoalSideCell(marked, team){   // case COTE BUT : un pas entre le marque et le filet que 'team' defend
+function markGoalSideCell(marked, team, marker){   // case COTE BUT : un pas entre le marque et le filet que 'team' defend
   var nc=defendCol(team), gc=Math.max(0, Math.min(COLS-1, marked.c + Math.sign(nc - marked.c)));
-  return {c:gc, r:marked.r};
+  var cell={c:gc, r:marked.r};
+  if(netBetween(cell, marked)){   // v817 : le filet bloque le contact -- il vise une autre case collee au porteur (la plus proche de lui, libre), sinon il reste la sans contact
+    var alt=null, ad=1e9; [-1, 1].forEach(function(dr){ var x={c:gc, r:marked.r+dr}; if(!onIce(x.c, x.r)) return; var o=pieceAt(x.c, x.r); if(o && !(marker && o.id===marker.id)) return; var d=marker ? cheb(marker, x) : 0; if(d<ad){ ad=d; alt=x; } });
+    if(alt) cell=alt; }
+  return cell;
 }
 // v560 (le concepteur : « l'IA semble toujours venir directement ou j'arrive, on dirait qu'elle triche » ; verifie : elle ne lit
 // pas ton plan, son chasseur te colle a chaque action ; choix : un pas en retard, la vitesse le seme, la feinte le fait mordre) :
@@ -6976,7 +6988,7 @@ function huntBiteOnDeke(carId){ var c=byId(carId), sq=S.currentSeq, rk=sq ? sq.r
   for(var i=0;i<o.length;i++){ var h=o[i].hunt && !o[i].used ? byId(o[i].defId) : null; if(h && h.team!==c.team) huntBite(h, rk); } }
 function markPursue(marker, marked, from, hunt){   // le marqueur se deplace vers la case cote-but du marque (portee = elan, evite l'occupation)
   if(!marker||!marked||!marker.onIce||!marked.onIce) return false;
-  var cell=markGoalSideCell(from||marked, marker.team), oc=marker.c, orr=marker.r;   // v560 : le chasseur, un pas en retard (from)
+  var cell=markGoalSideCell(from||marked, marker.team, marker), oc=marker.c, orr=marker.r;   // v560 : le chasseur, un pas en retard (from)
   S._huntSlow=(hunt && huntOutrun(marked, marker)) ? marker.id : null;   // v560 : plus rapide que lui -> 1 case de moins
   var spot=aiSlide(marker, cell.c, cell.r, {}, hunt); S._huntSlow=null;   /* v654 : l'IA anticipe (selon sa defense) */
   if(spot.c===oc && spot.r===orr) return false;
@@ -7102,8 +7114,9 @@ function defOrderPctsRaw(){   // % des ordres defensifs du defenseur selectionne
   var car=S.puckOwner?byId(S.puckOwner):null;
   var cell=dc.pendingMove?{c:dc.pendingMove.toC, r:dc.pendingMove.toR}:{c:d.c, r:d.r};
   var dPos=Object.assign({}, d, {c:cell.c, r:cell.r});
+  var _nb=!!car && netBetween(dPos, car);   // v817 : le filet bloque le poke / la mise en echec / le lift depuis cette case : aucun % ; le bloc de passe et de tir : inchanges
   return { pen: car ? Math.round(100*penRiskShown(dPos, car, cheb(d, cell))) : 0,   // v445 : risque de penalite (dans le dos / elan >= 3)
-           check: car?pctFromThr(checkOdds(dPos,car)):null, poke: car?pctFromThr(pokeOdds(dPos,car)):null, lift: car?Math.round(100*liftProb(dPos,car)):null, liftPen: car?Math.round(100*liftPenProb(liftProb(dPos,car))):0,   // v648 ; v692 : risque de baton eleve
+           check: (car&&!_nb)?pctFromThr(checkOdds(dPos,car)):null, poke: (car&&!_nb)?pctFromThr(pokeOdds(dPos,car)):null, lift: (car&&!_nb)?Math.round(100*liftProb(dPos,car)):null, liftPen: (car&&!_nb)?Math.round(100*liftPenProb(liftProb(dPos,car))):0,   // v648 ; v692 : risque de baton eleve
            sblock: Math.round(sblockOdds(dPos)*100), block: car?pctFromThr(blockPassThr(dPos,car)):null,
            _fo: !!(car && S.foPress && S.foPress.id===car.id && S.foPress.oppId===d.id) };
 }
@@ -7398,7 +7411,7 @@ function aiBuildPlan(){
     var _dk=null, _dkOdds=0;
     for(var _q=0;_q<S.pieces.length;_q++){ var _d=S.pieces[_q];
       if(!_d.onIce || _d.team===AI_TEAM || _d.type!=='sk') continue;
-      if(Math.max(Math.abs(_d.c-cg.c),Math.abs(_d.r-cg.r))!==1) continue;        // colle au porteur
+      if(!touch(_d, cg)) continue;        // colle au porteur (v817 : pas a travers le filet)
       if(Math.sign(_d.c-cg.c)!==dir(AI_TEAM)) continue;                          // DEVANT lui (vers le filet)
       if(Math.abs(_d.r-cg.r)>1) continue;                                        // dans son couloir
       var _tc=_d.c+dir(AI_TEAM);                                                 // une case au-dela du defenseur, vers le filet
@@ -7724,7 +7737,7 @@ function doMoveExec(p,c,r){
     S.animating=true; render();
     (function(dfx){ setTimeout(function(){
       var car=S.puckOwner?byId(S.puckOwner):null;
-      if(car && car.id!==dfx.id && Math.max(Math.abs(dfx.c-car.c),Math.abs(dfx.r-car.r))===1){ resolveCheck(dfx, true); return; }
+      if(car && car.id!==dfx.id && touch(dfx, car)){ resolveCheck(dfx, true); return; }
       S.animating=false; render(); spend();
     }, 430); })(_rv.df);
     return;
@@ -8213,8 +8226,8 @@ function shotLineInfo(sh){
     } }
   return res;
 }
-function adjEnemySkater(p){ var best=null; for(var dc=-1;dc<=1;dc++)for(var dr=-1;dr<=1;dr++){ if(!dc&&!dr) continue; var e=pieceAt(p.c+dc,p.r+dr); if(e&&e.team!==p.team&&e.type==='sk'&&e.onIce){ if(!best||e.def>best.def) best=e; } } return best; }
-function checkOnMove(p, oc, orr){ var C=byId(S.puckOwner); if(!C || C.id!==p.id) return null; var best=null, bd=-1; for(var i=0;i<S.pieces.length;i++){ var e=S.pieces[i]; if(!e.onIce || e.type!=='sk' || e.team===C.team) continue; if(cheb(e,p)===1){ if(e.def>bd){ bd=e.def; best=e; } } } return best; }
+function adjEnemySkater(p){ var best=null; for(var dc=-1;dc<=1;dc++)for(var dr=-1;dr<=1;dr++){ if(!dc&&!dr) continue; var e=pieceAt(p.c+dc,p.r+dr); if(e&&e.team!==p.team&&e.type==='sk'&&e.onIce&&!netBetween(p, e)){ if(!best||e.def>best.def) best=e; } } return best; }
+function checkOnMove(p, oc, orr){ var C=byId(S.puckOwner); if(!C || C.id!==p.id) return null; var best=null, bd=-1; for(var i=0;i<S.pieces.length;i++){ var e=S.pieces[i]; if(!e.onIce || e.type!=='sk' || e.team===C.team) continue; if(touch(e,p)){ if(e.def>bd){ bd=e.def; best=e; } } } return best; }
 /* ===== CONTACT AU PASSAGE =====
    Le porteur qui passe a une case d un adversaire se fait conteste, a
    n importe quel point de son trajet. Regles : seulement le porteur,
@@ -8288,7 +8301,7 @@ function contactsAlongPath(p, fromC, fromR, toC, toR){
       if(chargedPending(e)) continue;               // v523 : il charge son coup (son mouvement + Poke / Body check est a venir)
       if(raceLate(e.id)) continue;                  // v570 : il est arrive trop tard
       if(seen[e.id]) continue;                      // un seul contact par defenseur
-      if(Math.max(Math.abs(e.c-x), Math.abs(e.r-y))===1){ seen[e.id]=true; out.push(e); }
+      if(Math.max(Math.abs(e.c-x), Math.abs(e.r-y))===1 && !netBetween(e, {c:x, r:y})){ seen[e.id]=true; out.push(e); }
     }
   }
   return out;
@@ -8306,7 +8319,7 @@ function orderMeet(p, cells){
   for(var k=0;k<cells.length-1;k++) for(var j=0;j<S.defOrders.length;j++){ var o=S.defOrders[j];
     if((o.order!=='check' && o.order!=='poke' && o.order!=='lift') || o.used) continue;
     var d=byId(o.defId); if(!d || !d.onIce || d.type!=='sk' || d.team===p.team || raceLate(d.id) || racePassLate(d.id) || chargedPending(d)) continue;
-    if(cheb(cells[k], d)===1) return {k:k, n:cells.length, cell:{c:cells[k].c, r:cells[k].r}, d:d, o:o}; }
+    if(touch(cells[k], d)) return {k:k, n:cells.length, cell:{c:cells[k].c, r:cells[k].r}, d:d, o:o}; }
   return null;
 }
 // le coup part au croisement : le porteur est pose a la case du croisement le temps de la resolution (sans dessin : la 3D le
@@ -8358,6 +8371,7 @@ function passByMeet(p, cells, om){
     if(cheb(mp[0], mq[0])<2 || cheb(mp[mp.length-1], mq[mq.length-1])<2) continue;   // colle au depart, ou a l'arrivee : le contact de toujours
     var near=ptsClosest(mp, mq); if(near.best>1.45) continue;
     var k=Math.max(0, Math.min(cells.length-1, Math.round(near.bs)-1));
+    var _oq=(mq.length>1) ? ptsAt(mq, near.bs) : mq[0]; if(netBetween(cells[k], {c:Math.round(_oq.c), r:Math.round(_oq.r)})) continue;   // v817 : le filet bloque le coup au passage
     if(om && k>=om.k) continue;
     list.push({q:q, k:k, bs:near.bs}); }
   list.sort(function(x, y){ return x.bs-y.bs; });
@@ -8384,7 +8398,7 @@ function crossMeet(p, cells){
     var mq=L[q.id]; if(!mq || mq.pts.length<2 || !ptsCut(mp, mq.pts)) continue;
     for(var k=0;k<cells.length-1;k++){
       for(var s=k;s<=k+1;s++){ var o=ptsAt(mq.pts, s), oc={c:Math.round(o.c), r:Math.round(o.r)};
-        if(cheb(cells[k], oc)!==1) continue;
+        if(!touch(cells[k], oc)) continue;
         var occ=pieceAt(oc.c, oc.r); if(occ && occ.id!==q.id) continue;
         if(!best || k<best.k) best={k:k, cell:{c:cells[k].c, r:cells[k].r}, d:q, dcell:oc, full:{c:cells[cells.length-1].c, r:cells[cells.length-1].r}};
         break; }
@@ -8481,7 +8495,7 @@ function runContactQueue(seq, queue, carrierId){
   var C = S.puckOwner ? byId(S.puckOwner) : null;
   while(queue.length){                              // on jette ceux qui n ont plus rien a contester
     var head=queue[0];
-    if(!C || C.id!==carrierId || !head.d.onIce || (!head.cross && Math.max(Math.abs(head.d.c-C.c), Math.abs(head.d.r-C.r))>1)){ queue.shift(); continue; }   // un contact de CROISEMENT n'exige pas la proximite finale
+    if(!C || C.id!==carrierId || !head.d.onIce || (!head.cross && Math.max(Math.abs(head.d.c-C.c), Math.abs(head.d.r-C.r))>1) || netBetween(head.d, C)){ queue.shift(); continue; }   // v817 : le filet bloque le contact   // un contact de CROISEMENT n'exige pas la proximite finale
     if(head.cross && cheb(head.d, C)>1 && !crossCell(C, head.d)){ queue.shift(); continue; }   // v761 : croisement sans case a 1 case de lui sur le trajet : pas de coup (jamais a 2 cases)
     break;
   }
@@ -8492,7 +8506,7 @@ function runContactQueue(seq, queue, carrierId){
     // v811 (son export v809, P1 2:27 : le porteur revenait a sa case de depart sans glisser) : le porteur ne BOUGE plus ici (il a fini son patinage) ; c'est
     // l'adversaire qui glisse a une case libre a 1 case de lui, sur sa propre course (jamais a 2 cases : sinon pas de coup) ; il repart ensuite si le coup rate.
     var _dd=entry.d, _od={c:_dd.c, r:_dd.r}, _pl=null, _mq=(S._rankMoves||{})[_dd.id], _res=null, _cand=[{c:_xc.dc, r:_xc.dr}].concat(_mq?_mq.pts:[]);
-    for(var _ci=0;_ci<_cand.length && !_pl;_ci++){ var _cp=_cand[_ci], _oo=pieceAt(_cp.c, _cp.r); if(cheb(_cp, C)===1 && (!_oo || _oo.id===_dd.id)) _pl=_cp; }
+    for(var _ci=0;_ci<_cand.length && !_pl;_ci++){ var _cp=_cand[_ci], _oo=pieceAt(_cp.c, _cp.r); if(touch(_cp, C) && (!_oo || _oo.id===_dd.id)) _pl=_cp; }
     if(!_pl){ runContactQueue(seq, queue, carrierId); return; }
     addSlide(_dd.id, _od.c-_pl.c, _od.r-_pl.r); _dd.c=_pl.c; _dd.r=_pl.r; render();
     _res=resolveCheck(entry.d, entry.anticipated);
@@ -8783,6 +8797,7 @@ function resolveCheck(checker, anticipated, posted, forcePoke, pokeOnly){   // v
       if(_pn.same){ resolveSeq(_sq); } else seqAdvance(_sq);   // v523 : coup charge -> l'action de l'attaque de ce temps
     }, 1500);
   } var C=byId(S.puckOwner); var activeTeam=S.turn; var activeHad=!!(C && C.team===activeTeam);
+  if(C && checker && netBetween(checker, C)) return {success:false, net:true};   // v817 (son choix : « le filet bloque le poke ») : derniere garde -- ni poke, ni stick lift, ni mise en echec a travers le filet ; la suite (planNext) est deja armee plus haut
   // N'IMPORTE QUI peut plaquer s'il est EXPLICITEMENT POSTE sur "body check" (ordre check ou param posted) :
   // le gabarit (def) ne decide plus SI c'est un body check, il en pilote seulement la REUSSITE et la SEPARATION.
   // Un def<4 NON poste (simple contact au passage) fait encore un poke (le finaud ne charge pas tout seul).
@@ -9003,7 +9018,7 @@ function liftRecvProb(d, t){ var def=(typeof d.defense==='number')?d.defense:50,
 function aiLift(p, car){ if(!p || !car || p.team!==AI_TEAM) return false; var l=liftProb(p, car), k=pokeProb(p, car); return l>0 && k>=0.40 && l>=0.6*k; }
 function liftRecvTry(p, t){ if(!S.defOrders || !t || t.type!=='sk') return null;
   for(var j=0;j<S.defOrders.length;j++){ var o=S.defOrders[j]; if(o.order!=='lift' || o.used) continue;
-    var d=byId(o.defId); if(!d || !d.onIce || d.type!=='sk' || d.team===t.team || cheb(d, t)>1) continue;
+    var d=byId(o.defId); if(!d || !d.onIce || d.type!=='sk' || d.team===t.team || cheb(d, t)>1 || netBetween(d, t)) continue;
     o.used=true; var ok=tutLuck(liftRecvProb(d, t), d.team===HUMAN_TEAM);
     if(!ok) pushLog('<b>'+d.name+'</b> reaches for the stick of '+t.name+' — too late, he takes the pass.');
     return {d:d, ok:ok}; }
@@ -11711,7 +11726,7 @@ function render(){
       else if(!_gm && passEntry(p.id)){ cell.className+=' pt'; clickable=true; }
       if(S.duelT.indexOf(p.id)>=0){ cell.className+=' dt'; clickable=true; }
       var pawn=document.createElement('div');
-      var men=''; if(S.sel && S.puckOwner===S.sel){ var carM=byId(S.sel); if(carM && p.type==='sk' && p.team!==carM.team && cheb(p,carM)===1) men=' menace'; }
+      var men=''; if(S.sel && S.puckOwner===S.sel){ var carM=byId(S.sel); if(carM && p.type==='sk' && p.team!==carM.team && touch(p,carM)) men=' menace'; }
       pawn.setAttribute('data-pid',p.id); if(p.type==='sk') pawn.setAttribute('data-speed', String(p.speed||0)); pawn.className='pawn '+p.team+(p.type==='g'?' g spr':' spr')+(p.id===S.sel?' sel':'')+(S._bbT && S._bbT[p.id]?' blowby':'')+(S.oneTimer===p.id?' onetimer':'')+(S.protecting===p.id?' prot':'')+(S.redirect===p.id?' rdr':'')+(S.cheer===p.team?' cheer':'')+(S.deflector===p.id?' deflect':'')+(defCommittedPawn(p.id)?' dcmp':'')+(S._acting===p.id?' acting':'')+(isMarked(p.id)?' shadowed':'')+activeOrderClass(p.id)+(planActed(p.id)?' done':'')+men;
       if(S.battle && (S.battle.a.id===p.id || S.battle.b.id===p.id)){
         var _bs = (S.battle.a.id===p.id) ? S.battle.a : S.battle.b;
@@ -12091,7 +12106,7 @@ function orbitHoldItems(sub, T, c, r){
   function arm(k, tap){ return function(){ orbitFire(by[k].ref); if(tap) onCell(c, r); }; }   // le vieux bouton, puis (au besoin) toucher ce joueur
   if(sub.def){
     if(mate) return out;
-    if(S.puckOwner===T.id){ ['check','block','poke','lift'].forEach(function(k){ if(by[k]) put(k, by[k].pct, arm(k, false)); }); }
+    if(S.puckOwner===T.id){ ['check','block','poke','lift'].forEach(function(k){ if(by[k] && !(k!=='block' && netBetween(pm, pt))) put(k, by[k].pct, arm(k, false)); }); }   // v817 : pas de coup a travers le filet
     if(by.mark && T.type==='sk' && markTargets(me).some(function(q){ return q.id===T.id; })) put('mark', null, arm('mark', true));
     return out; }
   if(ownsPuck(me.id)){
@@ -12105,7 +12120,7 @@ function orbitHoldItems(sub, T, c, r){
       if(by.cycle && cycleTargets(me).indexOf(T.id)>=0) put('cycle', null, arm('cycle', true));
     } else {
       if(by.deke && ((T.type==='sk' && dekeTargets(me).some(function(d){ return d.defId===T.id; })) || (T.type==='g' && dekeAdjGoalie(me)===T))) put('deke', by.deke.pct, T.type==='g' ? arm('deke', false) : function(){ armDangle(); });
-      if(by.protect && T.type==='sk' && cheb(pm, pt)<=1) put('protect', null, arm('protect', false)); }
+      if(by.protect && T.type==='sk' && cheb(pm, pt)<=1 && !netBetween(pm, pt)) put('protect', null, arm('protect', false)); }
     return out; }
   if(mate){ var cc=by.call ? callCarrier(me) : null; if(cc && cc.id===T.id) put('call', by.call.pct, arm('call', false)); }
   else if(S.pokeT && S.pokeT[0]===T.id){ if(by.poke) put('poke', by.poke.pct, arm('poke', false)); if(by.lift) put('lift', by.lift.pct, arm('lift', false)); }
@@ -20988,7 +21003,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5092208,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5099696,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
