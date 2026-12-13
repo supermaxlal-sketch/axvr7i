@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v822</title>
+<title>Deck 3D v823</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -360,6 +360,12 @@
 .tbzone{background:#2f6fa8;}   /* v578 : sortie de zone */
 .tbstrat{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;max-width:100%;}   /* v758 : la rangee de strategies passe a la ligne (jamais hors ecran) */
 .tbstrat .tbpull{white-space:normal;line-height:1.15;}
+/* v823 : le bouton ⚡ d'un set play : pleine largeur, au-dessus des strategies, or qui pulse (clairement autre chose que les boutons de strategie) ; sans animation si l'appareil la reduit */
+.spbar{display:flex;flex-direction:column;gap:6px;width:100%;flex:1 1 100%;}
+.spgo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:48px;padding:5px 10px;border:2px solid #fff3b0;border-radius:8px;background:linear-gradient(#ffd23e,#e0a010);color:#2b1a00;cursor:pointer;font-family:var(--pxu);text-align:center;line-height:1.15;animation:sppulse 1.2s ease-in-out infinite;}
+.spgo b{font-size:13px;font-weight:800;letter-spacing:.5px;} .spgo .stars{font-size:11px;} .spgo small{font-size:11px;font-weight:700;opacity:.85;}
+@keyframes sppulse{0%,100%{box-shadow:0 0 6px 1px rgba(255,210,62,.5);}50%{box-shadow:0 0 20px 7px rgba(255,210,62,.95);}}
+@media (prefers-reduced-motion:reduce){.spgo{animation:none;box-shadow:0 0 14px 4px rgba(255,210,62,.9);}}
 /* v456 : bulle de conseil (met le jeu en pause) */
 .ov.tip{z-index:270;background:rgba(5,11,19,.55);}
 .tipcard{background:#fff8d6;color:#14263a;border:3px solid var(--pxink);box-shadow:0 4px 0 rgba(0,0,0,.45);padding:12px 14px;width:min(380px,90vw);font-family:var(--pxu);}
@@ -1666,11 +1672,11 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v822';
+var GAME_VERSION='v823';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
-  S._drop=null;   // v684 : un nouvel echange : la rondelle laissee n'a plus de marque
+  S._drop=null; S._spPlay=null; S.spOT=null; S._spOK=null;   // v823 : un set play ne survit pas a son plan   // v684 : un nouvel echange : la rondelle laissee n'a plus de marque
   S._souPlan=true;   // v716 : un plan commence (le souffle compte son effort jusqu'a sa fin)
   if(S.hiddenDef) S.defRevealIdx=S.hiddenDef.length;   // v459 (ecart 11) : la sequence prend le devoilement (une passe ou un deplacement ne le rejoue plus)
   return { id: (S._seqCounter=(S._seqCounter||0)+1), team: team,
@@ -1948,6 +1954,7 @@ function resolveSeq(seq){
   }
   if(S.tut && tutHoldRank(seq)) return;   // v451 : lecon 1 -- arret a chaque etape pour l'expliquer
   var a=seq.atk[seq.rank];
+  if(a && a.sp){ a=spHook(seq, a); } else if(S.stratBon && S.stratBon.sp) S.stratBon=null;   // v823 : un set play : ses etoiles ne jouent que pour SES etapes
   var p=a?byId(a.id):null;
   S._acting = (p && p.onIce) ? p.id : null;   // halo sur le joueur qui agit (suivre la sequence)
 
@@ -2132,7 +2139,7 @@ function resolveSeq(seq){
     setTimeout(function(){ S.animating=false; render();
       if(seq!==S.currentSeq) return;
       killSeq(seq); S.currentSeq=null;
-      if(p.team===AI_TEAM){ aiShoot(p, true); } else { setSel(p.id); doShoot(true, !!a.slap); }   // v649 : slap shot planifie
+      if(p.team===AI_TEAM){ aiShoot(p, true); } else if(a.sp){ spShootNow(p, a); } else { setSel(p.id); doShoot(true, !!a.slap); }   // v649 : slap shot planifie ; v823 : un set play : le tir dessine part tout seul (pas d'ecran de visee)
     }, TEMPO.slide+TEMPO.settle);
     return;
   }
@@ -2169,7 +2176,7 @@ function resolveSeq(seq){
       S._stridePass=true; pushLog('<b>'+p.name+'</b> hits '+t.name+(seq._rp?' on the move':' in stride')+'.');
       if(seq._reachLate){ reachTooLate(byId(seq._reachLate)); seq._reachLate=null; }   // v666
     } else { var _dfp=defStepOrLate(seq, p, 'pass'); if(_dfp!=='late' && chargedArrival(seq, _dfp)) return; }   // v666 : la passe seule part au debut de son temps   // v523 : le coup charge part avant la passe ; v524 : en retard -> apres
-    if(a.oneTimer && canShootFrom(t)) S.oneTimer=t.id;   // one-timer planifie (IA) : la passe se transforme en reprise directe (doPass -> autoOneTimer)
+    if(a.oneTimer && canShootFrom(t)){ S.oneTimer=t.id; S.spOT=a.sp ? {id:t.id, tgt:a.spTgt} : null; }   // v823 : la cible dessinee du set play ; one-timer planifie (IA) : la passe se transforme en reprise directe (doPass -> autoOneTimer)
     if(a.redirect && t){ S.redirect=t.id; if(t.type==='sk') t.facing={dc:(Math.sign(p.c-t.c)||dir(t.team)), dr:0}; }   // redirect planifie (IA) : tip devant le filet, oriente face a la passe pour cadrer
     if(a.stride && _flowK && _flowK.id===t.id){ S._routeFlow=_flowK; S.planResume={v2seq:seq}; doPass(p, a.target); return; }   // v429 : tout de suite, meme rendu que son patinage
     // v430 : DONNE-ET-VA -- passe, puis le va du passeur, puis la remise sur sa course : un seul geste (pas de pause,
@@ -3371,7 +3378,7 @@ function passCatch(p,t){
     if(ddPass(p,t)) cc=Math.max(fl, ddPassProb(p));
     else { if(passFacingThr(p,t)<0) fl=Math.min(fl, passCatchProb(p,t)); cc=fl*(1-recvBackDrop(p,t)); } }
   if(t && t.type==='sk'){ var _ra=PASS_VIG.rcv*(rxOf(t)-75); if(_ra>0) cc=Math.min(cc+_ra, Math.max(cc, PASS_FREE.short)); else if(_ra<0) cc=Math.max(0, cc+_ra); }   // v790 : un receveur vif la prend mieux (jamais au-dela de la borne d'avant)
-  var _r=cc*souMul(p)*(brkNo(p) ? BRK_KICK.catchK : 1), _ce=chEff(p, t), _lb=careerBadgeLong(p, t)/100; if(_lb) _r=Math.min(1, _r+_lb); var _sbk=stratBonK(p); if(_sbk) _r=Math.min(1, _r+_sbk);   /* v820 : sa strategie */   /* v785 : Long pass (6 cases et plus) */ return _ce ? Math.max(0, Math.min(1, _r+_ce)) : _r; }   /* v744 : la chimie des deux (+-5 points de reception) */   /* v736 : la passe du patin, molle */   /* v716 : le souffle (dans le tirage aussi, v717) */   /* v683 : def a def -- jamais moins bien qu'avant (la passe courte reste a 100) */   // v628 : passe longue / passeur de dos -> passCatchProb ; sinon 100, ou 80 si le receveur est de dos
+  var _r=cc*souMul(p)*(brkNo(p) ? BRK_KICK.catchK : 1), _ce=chEff(p, t), _lb=careerBadgeLong(p, t)/100; if(_lb) _r=Math.min(1, _r+_lb); var _sbk=stratBonK(p); if(_sbk && !(spBonK(p) && laneThreat(p, t).def)) _r=Math.min(1, _r+_sbk);   /* v823 : un set play : le bonus joue UNE fois -- sur le couloir s'il y a un adversaire, sinon ici */   /* v820 : sa strategie */   /* v785 : Long pass (6 cases et plus) */ return _ce ? Math.max(0, Math.min(1, _r+_ce)) : _r; }   /* v744 : la chimie des deux (+-5 points de reception) */   /* v736 : la passe du patin, molle */   /* v716 : le souffle (dans le tirage aussi, v717) */   /* v683 : def a def -- jamais moins bien qu'avant (la passe courte reste a 100) */   // v628 : passe longue / passeur de dos -> passCatchProb ; sinon 100, ou 80 si le receveur est de dos
 function selfBankProb(p){ return Math.max(0.10, Math.min(0.90, 0.40 + 0.008*(n100(p&&p.passe)-60))); }   // passe a soi-meme par la bande
 function blockPassProb(def, passer){ if(!def||!passer) return 0;   // ordre « Block the pass »
   return Math.max(0.05, Math.min(0.90, 0.55 + 0.006*(n100(def.defense)-n100(passer.passe)) - PASS_VIG.cut*(passVigPts(passer)-75) + PASS_VIG.rx*(rxOf(def)-75) + (hasPerk(def,'intercepteur')?0.20:0) - (hasPerk(passer,'passeur')?0.30:0) + 0.005*speechK(def.team, 'sys') + careerBadgeOf(def, 'sblock')/100 + stratBonK(def))); }   // v504 ; v786 : Shot blocker (carriere seulement)
@@ -3506,11 +3513,12 @@ function slapPokeTry(sh){
     S.puckOwner=null; S._looseLoser=sh.id; placeLooseToward(sh.c, sh.r, d.c, d.r);
     S.animating=false; render(); looseBall(d.team); return true; }
   return false; }
-function shotOddsDetail(sh, slap){   // ventilation du % de tir (esperance realiste), pour l'affichage ET le diagnostic ; v649 : slap = le slap shot
+function shotOddsDetail(sh, slap, fixT){   // ventilation du % de tir (esperance realiste), pour l'affichage ET le diagnostic ; v649 : slap = le slap shot ; v823 : fixT = la cible IMPOSEE (set play)
   if(!sh) return {prob:0, corner:'-', base:0, exp:0, boost:SHOT_BOOST, afterBoost:0, cleanFar:false, cdist:0, cap:null, wideP:0};
   var corners=['TL','TR','BL','BR','5H'], t=corners[0], bc=-1, w=[], sum=0, i;
   for(i=0;i<corners.length;i++){ var v=shotChance(sh,corners[i]), vb=v+careerBadgeBz(sh, corners[i])/100; if(vb>bc){ bc=vb; t=corners[i]; }   // le tireur vise le coin le plus payant ; v819 : son gros but compte (0 sans badge)
     var wv=Math.pow(v,1.6); w.push(wv); sum+=wv; }                                                   // meme ponderation que goalieGuess
+  if(fixT) t=fixT;   // v823 : le set play vise la cible dessinee, pas la meilleure
   var base=shotChance(sh,t), exp=0;
   for(i=0;i<corners.length;i++){                                                                     // esperance sur le tirage du gardien
     var pg=(sum>0? w[i]/sum : 1/corners.length);
@@ -3523,6 +3531,7 @@ function shotOddsDetail(sh, slap){   // ventilation du % de tir (esperance reali
   var cdist=(sh.team==='A'?(NET_A-sh.c):(sh.c-NET_B)), cap=null;
   if(cleanFar && cdist>=3){ cap=(cdist>=4 ? (slap?0.05:0.02) : (slap?0.10:0.06)); prob=Math.min(prob, cap); }   // tir de loin sans ecran : le gardien voit tout (v649 : le slap shot un peu moins)
   var _bzb=careerBadgeBz(sh, t); if(_bzb>0) prob=Math.min(0.95, prob+_bzb/100);   // v819 : le gros but de son badge, APRES le plafond des tirs de loin (comme onShotTarget)
+  var _spb=spBonK(sh); if(_spb>0) prob=Math.min(0.95, prob+_spb);   // v823 : les etoiles du set play : des POINTS sur la probabilite finale, apres les plafonds (comme le gros but)
   var wideP=wideOf(sh, !!slap);     // rater le filet (visible : angle+distance) ; v649 : +12 au slap shot
   prob=Math.max(0, Math.min(1, prob*(1-wideP)));
   var _prot=!!protHinder(sh); if(_prot) prob*=PROT_SHOT;   // v678 : Protect net
@@ -4441,7 +4450,7 @@ function planSkateLen(a){ var p=byId(a.id); if(!p) return 99;
   return cheb(p,{c:a.toC,r:a.toR}); }
 // v820 : une strategie a 5 etoiles ne coute que 2 actions (le jeu du porteur depuis sa case d'arrivee, attache, compte 1 : 3/3) ; avec un changement des 5, elle compte 1 comme avant
 function planStrat5(a){ return !!a && (a.kind==='strat' || a.kind==='zoneout') && !!a.sid && stratFiveOf(a.sid) && chgPlanN()===0; }
-function planCount(){ var n=0; if(S.atkPlan) for(var i=0;i<S.atkPlan.length;i++){ var _a=S.atkPlan[i]; if(planStrat5(_a)){ n+=2; continue; } if(!_a.att) n++; else if(_a.go && !goReturned(_a.id)) n++; else if(planAtt5(_a)) n++; } return n; }   // v430 : le va sans remise compte
+function planCount(){ var n=0, _sp=false; if(S.atkPlan) for(var i=0;i<S.atkPlan.length;i++){ var _a=S.atkPlan[i]; if(_a.sp){ if(!_sp){ _sp=true; n+=_a.spCost||3; } continue; }   /* v823 : un set play = 3 actions (2 a 5 etoiles), quel que soit le nombre de ses passes */ if(planStrat5(_a)){ n+=2; continue; } if(!_a.att) n++; else if(_a.go && !goReturned(_a.id)) n++; else if(planAtt5(_a)) n++; } return n; }   // v430 : le va sans remise compte
 function planAtt5(a){ if(!a || !a.att || !S.atkPlan) return false; for(var i=0;i<S.atkPlan.length;i++){ var s=S.atkPlan[i]; if(s!==a && s.id===a.id && planStrat5(s)) return true; } return false; }   // v820 : le jeu attache apres une strategie a 5 etoiles   // v430 : le va sans remise compte
 // v430 : DONNE-ET-VA -- apres sa passe, le passeur peut faire UNE course (le « va »). Gratuite si un coequipier la lui
 // remet sur cette course (passe dans le trajet), sinon elle compte pour 1 action (il lui faut donc une place libre).
@@ -4931,6 +4940,7 @@ function laneThreat(p,t){   // menace d'interception d'une passe p->t : seuil PU
   var _st=S._exStart && S._exStart[best.id];
   if(_st && (_st.c!==best.c || _st.r!==best.r)){ var _s0=distToSeg(_st.c,_st.r,p.c,p.r,t.c,t.r); if(!(_s0.d<=0.85 && _s0.t>0.12 && _s0.t<0.92)) pr*=0.5; }   // v642 : il arrive dans le couloir
   if(brkNo(p)) pr+=BRK_KICK.lane;   // v736 : la passe du patin : facile a couper
+  pr-=spBonK(p);   // v823 : les etoiles de MON set play : la passe est coupee moins souvent (de 3 a 12 points EXACTS, apres tous les facteurs)
   pr=Math.max(0.05, Math.min(0.90, pr));
   return {def:best, crowd:crowd, prob:pr, thr:pr*6};   // thr : compat « seuil /6 »
 }
@@ -5964,6 +5974,7 @@ function ghostBusy(c,r,exceptId){
   return null;
 }
 function planLabel(a){
+  if(a.sp) return (a.spFirst ? '⚡ '+spNameOf(a.sp).toUpperCase()+' · ' : '')+spStepVerb(a);   // v823
   if(a.kind==='chg') return 'Change '+chgLabel();   // v751
   var p=byId(a.id); var nm=p?p.name:'?';
   if(a.kind==='move')  return nm+(a.viaC!=null?(' -> '+a.viaC+','+a.viaR):'')+' -> '+(a.toC)+','+(a.toR);
@@ -6239,6 +6250,7 @@ function mirrorReach(mp, dc, dr){
 function planHasId(id){ if(!S.atkPlan) return false; for(var i=0;i<S.atkPlan.length;i++){ if(S.atkPlan[i] && S.atkPlan[i].id===id) return true; } return false; }
 function planPush(a){
   if(!S.planning) return;
+  if(spInPlan()) return;   // v823 : le set play complete le plan (il se joue tout seul)
   if(S.bonus && S.bonus.release && a.kind==='move'){ setHint('After the cut: pass or shoot.'); return; }   // v449
   var _att=(a.kind!=='move' && planCanAttach(a.id));   // v396 : jeu attache a un patinage court (gratuit)
   if(!_att && planCount()>=planLimit()) return;   // v438 : echappee = 1 action
@@ -6277,6 +6289,7 @@ function planUndo(){
   if(!S.planning) return;
   if(freshSel()){ S.dangle=false; S.armedFeint=null; clearSel(); setSel(null); return; }
   if(!S.atkPlan.length) return;
+  if(spInPlan()){ S.atkPlan=S.atkPlan.filter(function(x){ return !x.sp; }); S.stratBon=null; S._spPlay=null; delete S.ghost['PUCK']; clearSel(); render(); renderPlanBar(); return; }   // v823 : Undo enleve tout le set play d'un coup (et ses etoiles)
   var a=S.atkPlan.pop(); if(a.kind==='chg'){ chgRevertHuman(); S.atkPlan=S.atkPlan.filter(function(x){ return x.kind!=='chg'; }); clearSel();   /* v760 : toutes les actions du changement d'un coup */ render(); renderPlanBar(); return; }   // v751 : Undo enleve le changement (les nouveaux repartent au banc, les sortants reviennent)
   if(a.kind==='strat' || a.kind==='zoneout'){ S.stratBon=null; S.ghost={}; clearSel(); render(); renderPlanBar(); return; }   // v758 : Undo annule la strategie : plus de fantome, tour normal
   if(a.cont){ var _cp=byId(a.id); if(_cp) _cp.route=null; }   // v410 : Undo sur une suite annule le trace
@@ -6303,7 +6316,7 @@ function toggleMirror(){
 function tbEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); }
 var TB_VERB={bank:'Bank pass',bankgo:'Bank & go',move:'Skate',pass:'Pass',cycle:'Cycle',shoot:'Shoot',wrap:'Wrap',dump:'Dump',dangle:'Deke',deke:'Deke',protect:'Protect',pivot:'Pivot',hold:'Hold',zoneout:'Out of the zone'};   // v578 : sortie de zone
 var TB_ORDER={check:'Check',block:'Block pass',poke:'Poke',lift:'Stick lift',sblock:'Block shot',mark:'Mark', protnet:'Protect net'};
-function tbAtkVerb(a){ if(a.kind==='strat' && stratById(a.sid)) return stratById(a.sid).btn; if(a.cont) return 'Route'; if(a.go) return 'Go'; if(a.stride) return 'In stride'; return TB_VERB[a.kind]||a.kind; }   // v419 : passe dans la course
+function tbAtkVerb(a){ if(a.sp) return spStepVerb(a); if(a.kind==='strat' && stratById(a.sid)) return stratById(a.sid).btn; if(a.cont) return 'Route'; if(a.go) return 'Go'; if(a.stride) return 'In stride'; return TB_VERB[a.kind]||a.kind; }   // v419 : passe dans la course
 function tbDefVerb(k){ if(k.strat && stratById(k.strat)) return stratById(k.strat).btn; if(k.backup) return 'Back up'; if(k.forecheck) return 'Forecheck'; if(k.cont) return 'Route'; if(k.kind==='order') return TB_ORDER[k.order]||k.order; return 'Move'+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); }
 function tbSlot(i, id, what, st){
   var p=id?byId(id):null;
@@ -6351,6 +6364,7 @@ function renderThumbBar(){
   if(atk){ maxn=PLAN_N;
     for(i=0;i<S.atkPlan.length;i++){ var _pa=S.atkPlan[i];
       if(_pa.kind==='chg'){ done.push({chg:true, what:chgLabel()}); continue; }   // v751 : le changement, une case comme les autres
+      if(_pa.sp){ if(_pa.spFirst) spSlots(_pa).forEach(function(x){ done.push(x); }); continue; }   // v823 : le set play : son nom, puis ses etapes
       if(_pa.att){ for(var _j=done.length-1;_j>=0;_j--){ if(done[_j].id===_pa.id){ done[_j].what+=' + '+tbAtkVerb(_pa); break; } } }   // v396 : jeu attache = meme case
       else done.push({id:_pa.id, what:tbAtkVerb(_pa)}); }
     if(S.sel && !planActed(S.sel)){ var sp=byId(S.sel); if(sp && sp.team===HUMAN_TEAM){
@@ -6364,6 +6378,7 @@ function renderThumbBar(){
     curId=dc.selDef||null;
     var _lp=dc.picks[dc.picks.length-1]; if(curId && _lp && _lp.defId===curId) curId=null; }   /* il complete encore SA glissade (« and then? ») : pas une 2e case */
   var h=(atk && penCanPull(HUMAN_TEAM) ? '<button class="tbpull" onclick="pullGoalie(HUMAN_TEAM)">Pull goalie — extra attacker</button>' : '')   /* v455 : le 6e attaquant aussi sur telephone */
+    +(atk ? spRowHtml('tb') : '')   /* v823 : les set plays prets, au-dessus des strategies */
     +(atk ? stratRowHtml('tb') : '')   /* v578 ; v758 : la rangee de strategies (Get out of the zone, 1-3-1) */
     +(atk?'<div class="tbhint">'+tbEsc(hint)+'</div>':'')+'<div class="tbslots">';   /* en defense, la barre d'embuscade donne deja la consigne */
   for(i=0;i<Math.max(maxn,done.length);i++){
@@ -6466,6 +6481,7 @@ function renderPlanBar(){
   if(!S.planning || S.autoSim){ pb.style.display='none'; pb.innerHTML=''; return; }   // v705 : periode simulee -- la barre de plan ne s'affiche pas
   var h='<span class="perklbl">'+(S.bonus?'BREAKAWAY ':'PLAN ')+planCount()+'/'+planLimit()+'</span>';   // v438 : echappee = 1 action
   if(penCanPull(HUMAN_TEAM)) h+='<button class="perkbtn ordC" onclick="pullGoalie(HUMAN_TEAM)">Pull goalie — extra attacker</button>';
+  h+=spRowHtml('plan');   // v823 : les set plays prets (au-dessus des strategies)
   h+=stratRowHtml('plan');   // v578 ; v758 : la rangee de strategies (Get out of the zone : les 5 en zone neutre, il prend les 3 actions)   // v445 : 6e attaquant pendant la differee
   h+='<button class="perkbtn'+(S.mirror?' ordS':'')+'" onclick="toggleMirror()" title="Wingers and defensemen move as mirror images: all 5 players move in 3 actions">&#9695; Mirror : '+(S.mirror?'ON':'OFF')+'</button>';
   for(var i=0;i<S.atkPlan.length;i++) h+='<span class="planchip">'+(i+1)+'. '+planLabel(S.atkPlan[i])+'</span>';
@@ -6500,7 +6516,7 @@ function startExchange(){
   if(_atk===HUMAN_TEAM){ if(_reset){ announceReset(AI_TEAM); S.hiddenDef=aiDefResetPicks(); if(goalieHolding()) S.hiddenDef=S.hiddenDef.slice(0,1);   /* v462 : ton gardien -> un seul coup */ S.defRevealIdx=0; } else commitHiddenDefense(); chgTrimDef(AI_TEAM); startPlan(); return; }   /* v751 : s'il a change, une action de moins */   // v459 (ecart 9) : le repli se joue vraiment   // le flag _faceoffFresh reste vrai ce 1er tour : le coach bar ne s'offre pas encore, il se leve a endExchange
   commitHiddenDefense();   // v459 : (pas de porteur -> jamais de repli ; la branche morte est retiree)
   clearSel(); render(); }
-function endExchange(){ S.stratBon=null; S._lateDef=null; S._exStart=null; if(S._stratDef && S._stratDef.fc) S._stratDef=null;   /* v700 : la pression du Forecheck ne dure que ce tour */   /* v642 : hors echange, personne n'« arrive » (le % du plan) */   // v524
+function endExchange(){ S.stratBon=null; S.spOT=null; S._spOK=null; S._lateDef=null; S._exStart=null; if(S._stratDef && S._stratDef.fc) S._stratDef=null;   /* v700 : la pression du Forecheck ne dure que ce tour */   /* v642 : hors echange, personne n'« arrive » (le % du plan) */   // v524
   if(S._endingExch) return;   // deja en train de cloturer : on ne relance pas deux fois
   S._endingExch=true; setTimeout(function(){ S._endingExch=false; }, 300);
   cineExit();   // CINE 2.5D : la camera remonte au plateau a la fin de la sequence
@@ -6666,6 +6682,7 @@ function stratCareerOn(){ return typeof CAREER!=='undefined' && !!CAREER && !!CA
 function stratStarsOf(id){ return stratCareerOn() ? careerPdStars(CAREER, id) : 0; }   // 0 hors carriere : aucun effet
 function stratLockedS(id){ return stratCareerOn() && careerPdStars(CAREER, id)===0; }
 function stratBonK(p){ var b=S && S.stratBon; return (b && p && p.team===b.team) ? b.pts : 0; }   // les points (0,03 a 0,12) de MA strategie de ce tour
+function spBonK(p){ var b=S && S.stratBon; return (b && b.sp && p && p.team===b.team) ? b.pts : 0; }   // v823 : les points du SET PLAY seulement (une strategie ne touche ni l'interception ni le tir)
 function stratBonSet(s){ S.stratBon=null; var st=s ? stratStarsOf(s.id) : 0; if(st>=2) S.stratBon={team:HUMAN_TEAM, pts:CAREER_PD.bon[st-1]/100, id:s.id}; }
 function stratFiveOf(id){ return stratStarsOf(id)>=5; }   // 5 etoiles : 2 actions, une reste libre
 function stratPackById(id){ for(var i=0;i<STRAT_PACK.length;i++){ if(STRAT_PACK[i].id===id) return STRAT_PACK[i]; } return null; }
@@ -6784,6 +6801,126 @@ function stratAtkGo(s){
   S.ghost={}; for(var id in lt){ S.ghost[id]={c:lt[id].c, r:lt[id].r}; }
   stratBonSet(s);   // v820
   clearSel(); render(); renderPlanBar();
+}
+// ============================================================================================================================
+// v823 (le concepteur : « les set plays en match », apercu set-plays-apercu.jpg, 3e panneau ; ses choix : docs/PROJECT-NOTES.md « Set plays, ses choix ») -- le bouton ⚡ clignote quand ses joueurs sont en place (n'importe quel
+// joueur a 1 case d'un point compte ; miroir gauche / droite permis) ; on le touche : les passes puis le tir se jouent TOUT SEULS, avec les % normaux + les etoiles. Personne ne patine : seule la rondelle bouge.
+// Une passe coupee ou ratee arrete le jeu (le reste est jete, les regles normales de la rondelle libre). Le tir est toujours celui du dessin (type + cible), sans ecran de visee. Il prend tout le tour (3 actions ;
+// 5 etoiles : 2, donc UNE action normale peut venir AVANT). L'ordi n'en fait jamais. Les entrees du plan sont des passes / un tir NORMAUX (regles, journal, stats, passes decisives, 3D, blessures comme avant), marques sp:<id>.
+function spInPlan(){ var p=S && S.atkPlan; if(p) for(var i=0;i<p.length;i++){ if(p[i] && p[i].sp) return true; } return false; }
+function spCareerOn(){ return stratCareerOn() && Array.isArray(CAREER.sps); }
+function spById(id){ var L=spCareerOn() ? CAREER.sps : []; for(var i=0;i<L.length;i++){ if(L[i] && L[i].id===id) return L[i]; } return null; }
+function spNameOf(id){ var s=spById(id); return s ? s.name : id; }
+function spStepVerb(a){ return a.kind==='pass' ? (a.oneTimer ? 'Pass + One-timer' : 'Pass') : (a.slap ? 'Slap shot' : 'Wrist shot'); }
+function spSteps(es){ var o=[]; es.forEach(function(e){ if(e.kind==='pass'){ o.push('Pass'); if(e.oneTimer) o.push('One-timer'); } else o.push(e.slap ? 'Slap shot' : 'Wrist shot'); }); return o; }
+// la barre du pouce : une case pour le nom, puis les etapes (3 cases en tout ; 5 etoiles : 2)
+function spSlots(first){ var es=S.atkPlan.filter(function(x){ return x.sp===first.sp; }), st=spSteps(es), last=es[es.length-1], shooter=(last.kind==='pass') ? last.target : last.id, cost=first.spCost || 3,
+    out=[{id:first.id, what:'⚡ '+spNameOf(first.sp).toUpperCase()}];
+  if(cost<=2) out.push({id:es[0].id, what:st.join(' → ')}); else { out.push({id:es[0].id, what:st.slice(0, -1).join(' → ')}); out.push({id:shooter, what:st[st.length-1]}); }
+  return out; }
+function spSitOk(s, team){ if(s.n==='all') return true; var me=onIceSkaters(team).length, op=onIceSkaters(stratOther(team)).length; return s.n==='pp' ? me>op : me===op; }   // ev = a egalite ; pp = j'ai plus de patineurs ; all = toujours
+function spCells(s, team, mir){ return s.pts.map(function(q){ return {c:(team==='A') ? q[0] : COLS-1-q[0], r:mir ? ROWS-1-q[1] : q[1]}; }); }   // l'equipe B attaque l'autre sens ; le miroir : gauche <-> droite
+function spOk(q){ return !!q && q.type==='sk' && !!q.onIce && !isDown(q) && stState(q)!=='stun'; }
+function spTargetKey(sh, tgt){ if(tgt==='hole') return '5H'; var k=(tgt==='top') ? ['TL', 'TR'] : ['BL', 'BR'], v=function(x){ return shotChance(sh, x)+careerBadgeBz(sh, x)/100; }; return v(k[1])>v(k[0]) ? k[1] : k[0]; }   // haut / bas : le meilleur des deux coins
+function spBonObj(id){ var st=stratStarsOf(id); return st>=2 ? {team:HUMAN_TEAM, pts:CAREER_PD.bon[st-1]/100, id:id, sp:true} : null; }
+function spWithBon(id, fn){ var sv=S.stratBon; S.stratBon=spBonObj(id); try{ return fn(); } finally{ S.stratBon=sv; } }
+// les % affiches = les memes fonctions que les cases Pass / le bouton de cible, etoiles comprises
+function spPcts(s, ids){ return spWithBon(s.id, function(){ var out=[], i; for(i=0;i<ids.length-1;i++) out.push(passOdds(byId(ids[i]), byId(ids[i+1])));
+  var sh=byId(ids[ids.length-1]), k=spTargetKey(sh, s.tgt), pa=byId(ids[ids.length-2]);
+  out.push(Math.round((s.shot==='o' ? spOtProb(sh, {c:pa.c, r:pa.r}, k) : shotOddsDetail(sh, s.shot==='s', k).prob)*100)); return out; }); }
+// v823 : la chance REELLE de marquer d'un one-timer de set play, a la cible k, depuis la case de la passe : (1 - rate la rondelle) x (1 - bloque par le colle) x [precision x la cible + (1 - precision) x la moyenne des cases voisines],
+// chaque cible = la meme suite que onShotTarget pour un one-timer (attendue sur la lecture du gardien). Aucun tirage, aucun effet (S.otSide / S.otInfo / S.oneTimerActive remis). Le trafic devant le filet n'y est pas.
+function spOtProb(sh, from, k){
+  var sv=[S.otSide, S.otInfo, S.oneTimerActive];
+  try{
+    var ot=oneTimerFactors(sh, from), pr=!!ot.pressure; ot.rushed=pr; S.otSide=ot.side; S.otInfo=ot; S.oneTimerActive=true;
+    if(emptyNet(sh.team==='A' ? 'B' : 'A')) return (1-ot.whiffP)*(1-(pr ? ot.pressure.blockP : 0));
+    var C=['TL','TR','BL','BR','5H'], ADJ={TL:['TR','BL','5H'],TR:['TL','BR','5H'],BL:['TL','BR','5H'],BR:['TR','BL','5H'],'5H':['TL','TR','BL','BR']}, wt=[], sum=0, i;
+    for(i=0;i<C.length;i++){ var wv=Math.pow(shotChance(sh, C[i]), 1.6); wt.push(wv); sum+=wv; }
+    var pen=shotPenalty(shotDist(sh)), sev=shotAngle(sh).sev, sf=(ot.side==='fore' ? 1.45 : (ot.side==='back' ? 0.25 : 1)), ow=(ot.offWing && ot.side==='fore') ? 1.15 : 1, ru=pr ? 0.7 : 1;
+    var otb=0.15*(1-0.16*pen)*(1-0.55*sev)*sf*ot.lat*ow*ru, spb=spBonK(sh), hind=protHinder(sh);
+    var P=function(x){ var base=shotChance(sh, x), e=0;
+      for(var g=0;g<C.length;g++){ var rel=speedReadDowngrade(shotRel(C[g], x), sh.speed), q=(rel==='exact') ? base*0.28 : (rel==='adjacent' ? base*0.72 : Math.min(0.58, base+0.15));
+        q=Math.min(ot.lat>=2 ? 0.60 : 0.55, q+Math.max(ot.side==='back' ? 0.0 : 0.03, otb)); q=Math.min(0.62, q); q=Math.min(0.90, q*SHOT_BOOST);
+        q=Math.min(0.95, q+feintSpaceBonus(sh.id)); q=Math.min(0.97, q+cycleShotBonus()); q=angleProb(sh, q); if(spb>0) q=Math.min(0.95, q+spb); if(hind) q*=PROT_SHOT;
+        e+=(sum>0 ? wt[g]/sum : 1/C.length)*q; }
+      return e; };
+    var A=Math.max(0, Math.min(1, ot.acc-(pr ? 0.15 : 0))), nb=ADJ[k], m=0; nb.forEach(function(x){ m+=P(x)/nb.length; });
+    return (1-ot.whiffP)*(1-(pr ? ot.pressure.blockP : 0))*(A*P(k)+(1-A)*m);
+  } finally{ S.otSide=sv[0]; S.otInfo=sv[1]; S.oneTimerActive=sv[2]; } }
+// qui joue ou : normal puis miroir ; toutes les affectations ; la plus courte distance totale, puis le meilleur succes. null = pas en place.
+function spMatchFor(s){ return spAtGhosts(function(){ return spMatchAt(s); }); }
+// 5 etoiles, une action deja posee : chacun est lu a sa case PREVUE (le fantome), pour la place, le tir permis ET les %
+function spAtGhosts(fn){ var sv=[]; S.pieces.forEach(function(p){ var g=S.ghost && S.ghost[p.id]; if(g && typeof g.c==='number' && (g.c!==p.c || g.r!==p.r)){ sv.push([p, p.c, p.r]); p.c=g.c; p.r=g.r; } });
+  try{ return fn(); } finally{ sv.forEach(function(x){ x[0].c=x[1]; x[0].r=x[2]; }); } }
+function spMatchAt(s){
+  var team=HUMAN_TEAM, cid=ghostOwner(), cp=cid ? byId(cid) : null;
+  if(!spOk(cp) || cp.team!==team || !spSitOk(s, team)) return null;
+  var cand=onIceSkaters(team).filter(function(q){ return spOk(q) && q.id!==cp.id; }), best=null;
+  [false, true].forEach(function(mir){
+    var cells=spCells(s, team, mir); if(cheb(ghostOf(cp), cells[0])>1) return;
+    (function rec(i, used, ids, dist){
+      if(i===cells.length){ var sh=byId(ids[ids.length-1]); if(!sh || !canShootFrom(sh)) return;
+        var pc=spPcts(s, ids), succ=1; pc.forEach(function(x){ succ*=(x||0)/100; });
+        if(!best || dist<best.dist || (dist===best.dist && succ>best.succ)) best={s:s, ids:ids.slice(), pcts:pc, dist:dist, succ:succ, mir:mir};
+        return; }
+      for(var k=0;k<cand.length;k++){ var q=cand[k]; if(used[q.id]) continue; var d=cheb(ghostOf(q), cells[i]); if(d>1) continue;
+        used[q.id]=1; ids.push(q.id); rec(i+1, used, ids, dist+d); ids.pop(); delete used[q.id]; } })(1, {}, [cp.id], cheb(ghostOf(cp), cells[0]));
+  });
+  return best; }
+// le plan est-il ouvert pour un set play ? vide ; ou (5 etoiles, qui ne coute que 2) UNE action comptee deja posee
+function spPlanOK(id){ if(!spCareerOn() || !S || !S.planning || S.defCommit || S.autoSim || S.bonus || !stratGate() || (S.puckLoose && S.puckLoose.offside) || spInPlan()) return false;
+  var n=planCount(); return n===0 || (n===1 && stratFiveOf(id)); }
+function spShowList(){ var out=[]; if(!spCareerOn() || !S || !S.planning) return out; var L=CAREER.sps;
+  for(var i=0;i<L.length && out.length<2;i++){ var s=L[i]; if(!s || spLocked(CAREER, s.id) || !spPlanOK(s.id)) continue; var m=spMatchFor(s); if(m) out.push(m); }
+  return out; }
+function spRowHtml(mode){ var L=spShowList(); if(!L.length) return ''; tipTrigger('sp');
+  var h='<div class="spbar">';
+  L.forEach(function(m){ var s=m.s, st=stratStarsOf(s.id), parts=[], i;
+    for(i=0;i<m.pcts.length-1;i++) parts.push('Pass '+m.pcts[i]+'%'); parts.push(SP_SHOT[s.shot]+' '+m.pcts[m.pcts.length-1]+'%');
+    h+='<button class="spgo" data-sp="'+tbEsc(s.id)+'" onclick="spGo(this.getAttribute(\'data-sp\'))"><b>⚡ '+tbEsc(s.name.toUpperCase())+(st ? ' <span class="stars">'+'★'.repeat(st)+'</span>' : '')+'</b><small>'+tbEsc(parts.join(' → '))+'</small></button>'; });
+  return h+'</div>'; }
+function spGo(id){
+  var s=spById(id); if(!s || spLocked(CAREER, id) || !spPlanOK(id)) return;
+  var m=spMatchFor(s); if(!m) return;
+  var cost=stratFiveOf(id) ? 2 : 3, bon=spBonObj(id), ids=m.ids, es=[], i;
+  for(i=0;i<ids.length-1;i++) es.push({kind:'pass', id:ids[i], target:ids[i+1], sp:id});
+  if(s.shot==='o'){ es[es.length-1].oneTimer=true; es[es.length-1].spTgt=s.tgt; }   // le dernier passe, le tireur reprend de volee (il n'y a pas d'autre tir)
+  else { var sh={kind:'shoot', id:ids[ids.length-1], sp:id, spTgt:s.tgt}; if(s.shot==='s') sh.slap=true; es.push(sh); }
+  es.forEach(function(e, k){ e.spCost=cost; e.spB=bon; if(k===0) e.spFirst=true; });
+  S.stratBon=bon; S.atkPlan=S.atkPlan.concat(es);
+  clearSel(); render(); renderPlanBar();
+  setHint('Set play: '+s.name+'. Plan complete — resolving...');
+  setTimeout(function(){ if(S.planning && spInPlan()) resolvePlan(); }, 350);   // comme un plan plein : se joue tout seul, annulable (Undo) pendant ce court instant
+}
+// au debut de CHAQUE etape du set play : le 1er a la rondelle ; chacun apres lui a reussi sa passe (S._spOK) ; le tireur peut tirer. Sinon le jeu est fini : le reste est jete (l'etape devient vide).
+function spHook(seq, a){
+  if(seq._spChk===seq.rank){ var _x=seq.atk[seq.rank]; S.stratBon=(_x && _x.spB) || null; return _x; }
+  seq._spChk=seq.rank; var ok;
+  if(seq._spDead) ok=false; else if(a.spFirst) ok=(S.puckOwner===a.id); else ok=(S._spOK===a.id && S.puckOwner===a.id);
+  S._spOK=null;
+  if(ok && a.kind==='shoot'){ var sh=byId(a.id); if(!sh || !sh.onIce || !canShootFrom(sh)){ pushLog('<b>'+(sh ? sh.name : 'The shooter')+'</b> cannot shoot from there — he keeps the puck.'); ok=false; seq._spKeep=true; } }
+  if(!ok){ if(!seq._spDead){ seq._spDead=true; if(!seq._spKeep) pushLog('The set play is over.'); } seq.atk[seq.rank]=null; S.stratBon=null; return null; }
+  if(a.spFirst){ S._spPlay={id:a.sp, name:spNameOf(a.sp)}; pushLog('<b>Set play</b>: '+tbEsc(spNameOf(a.sp))+'.'); }
+  S.stratBon=a.spB || null; return a; }
+// le tir d'un set play : comme celui de l'ordi (aiShoot), mais le type et la cible sont ceux du dessin ; rien a viser, rien a balayer (3D aussi : l'evenement du tir est envoye au resultat)
+function spShootNow(sh, a){
+  if(typeof S!=='undefined' && S) S._cineAction='shot';
+  var t=spTargetKey(sh, a.spTgt);
+  S.aiming=sh.id; S.slapShot=!!a.slap;
+  var g=goalieFor(sh);
+  document.getElementById('netsvg').innerHTML=buildNetSVG(goalieColorFor(sh), gloveSceneSide(g), netSceneOpts(sh));
+  var ang=shotAngle(sh); document.getElementById('sscene').style.transform = ang.tilt ? ('perspective(700px) rotateY('+ang.tilt.toFixed(1)+'deg)') : 'none';
+  document.getElementById('saim').style.display='none';
+  document.getElementById('sctx').textContent='SET PLAY — '+sh.name+' shoots!';
+  document.getElementById('sdice').innerHTML=''; document.getElementById('sresult').textContent=''; document.getElementById('sresult').className='sresult';
+  document.getElementById('sflash').className='sflash';
+  var puck=document.getElementById('spuck'); puck.style.transition='none'; puck.style.left='50%'; puck.style.top='90%';
+  document.getElementById('shotOverlay').classList.add('show');
+  S.animating=true; clearSel(); render();
+  checkFx('shot', sh.c, sh.r);
+  if(!a.slap) pushLog('<b>Shot</b> (set play): '+sh.name+' lets it go!');   // le slap shot le dit lui-meme (onShotTarget)
+  setTimeout(function(){ onShotTarget(t); }, 480);
 }
 // l'IA presse quand le porteur est dans sa zone et qu'au moins 2 de ses avants y sont deja
 function aiWantsForecheck(team){
@@ -8058,7 +8195,7 @@ function doPass(p,targetId){
   flyPuckBoard(pc,pr,tc,tr,function(){
     if(t && t.type==='sk' && protHinder(t)){ protFoul(t); if(Math.random()<PROT_BOBBLE && pressBobble(t, p)){ S._prsPass=false; looseOffside(team, pc); return; } }   // v678 : Protect net
     var _rb=(t && t.type==='sk') ? passRattle(t) : 0; if(_rb>0 && Math.random()<_rb && pressBobble(t, p)){ S._prsPass=false; looseOffside(team, pc); return; }   // v671 : la reception sous pression
-    S.puckOwner=tid; S.rcvPop=tid; checkFx('pass', tc, tr); careerTrack('passok', {id:p.id, to:tid, prs:!!S._prsPass}); S._prsPass=false; morPass(p, true);   // v484
+    S.puckOwner=tid; S.rcvPop=tid; S._spOK=tid; checkFx('pass', tc, tr); careerTrack('passok', {id:p.id, to:tid, prs:!!S._prsPass}); S._prsPass=false; morPass(p, true);   // v484
     if(t && t.type==='g') S.gkSide=(p.r<CTR_R)?'T':((p.r>CTR_R)?'B':null);
     if(t && t.type==='sk' && hasPerk(t,'relais') && !_flow){   // v429 : deja lance dans sa course -> pas de case de relais en plus
       var _rn=goalCol(t.team), _rs=(_rn>t.c?1:(_rn<t.c?-1:0)), _rc=t.c+_rs, _preC=t.c;
@@ -9261,6 +9398,8 @@ function autoOneTimer(tid){
   checkFx('onetimer', sh.c, sh.r);   // v407 : panneau = un mot (ONE-TIMER) ; les facteurs restent dans le journal
   var targets=['TL','TR','BL','BR','5H'], best=targets[0], bp=-1;
   for(var i=0;i<targets.length;i++){ var pc=shotChance(sh,targets[i]); if(pc>bp){ bp=pc; best=targets[i]; } }
+  if(S.spOT && S.spOT.id===sh.id) best=spTargetKey(sh, S.spOT.tgt);   // v823 : le one-timer d'un set play vise la cible DESSINEE (sa precision peut encore l'envoyer ailleurs)
+  S.spOT=null;
   var acc=ot.acc-(rushed?0.15:0); var actual=best;
   if(!tutLuck(acc, sh.team===HUMAN_TEAM)){   // v454 : precision (etape guidee : dans le coin vise)
     var ADJ={TL:['TR','BL','5H'],TR:['TL','BR','5H'],BL:['TL','BR','5H'],BR:['TR','BL','5H'],'5H':['TL','TR','BL','BR']};
@@ -9405,6 +9544,7 @@ function onShotTarget(t){
   prob = Math.min(0.97, prob + cycleShotBonus()); resetCycle();   // cycle : defense brouillee -> +10% par cycle (plafond +30%), consomme sur le tir
   prob = angleProb((_defl && _defl.team===sh.team) ? _defl : sh, prob);   // v575 : l'angle, apres TOUS les bonus (une deviation d'un adversaire reste sous le plafond du tireur ; celle d'un coequipier : son angle a lui)
   if(_bz && _bz.bonus>0 && !_defl && !_ot) prob=Math.min(0.95, prob+_bz.bonus/100);   // v819 : son gros but : des points sur la probabilite finale, APRES le plafond des tirs de loin, AVANT Protect net (ni deviation, ni one-timer)
+  { var _spb2=spBonK(sh); if(_spb2>0) prob=Math.min(0.95, prob+_spb2); }   // v823 : les etoiles du set play (tir poignet, slap ET one-timer) : des points sur la probabilite finale, apres les plafonds ; le meme tirage decide le but, l'arret et la 3D
   if(protHinder(sh)) prob*=PROT_SHOT;   // v678 : Protect net (meme facteur que shotOddsDetail)
   S._shotProb = prob;   // expose pour tests/diagnostic
   var rl=Math.random();
@@ -9436,6 +9576,7 @@ function onShotTarget(t){
       var goalTxt = _tip ? ('Shot by '+shName+' — the goalie had no chance') : _defl ? ('Tipped by '+_defl.name+' — the goalie had no chance') : (rel==='exact' ? ('the goalie read it ('+gShort+') but it beat him anyway') : (rel==='adjacent' ? ('the goalie was close ('+gShort+') but a step late') : ('the goalie went the wrong way ('+gShort+')')));
       if(_pin){ sfx('ding'); goalTxt='off the '+(_pin.target==='bar'?'crossbar':'post')+' and in — '+goalTxt; }   // v495
       pushLog('<b>GOAL</b> for the '+TEAM_NAME[team]+' ('+(_tip ? _tip.name+', tipped in' : shName+', '+targetLabel(t))+') — '+goalTxt+' — '+S.score.A+' a '+S.score.B+'.');
+      if(S._spPlay && team===HUMAN_TEAM){ pushLog('<b>Set play goal!</b> '+tbEsc(S._spPlay.name)+'.'); S._spPlay=null; }   // v823 : dans le journal seulement
       if(!_defl && !_ot) careerBzGoal(sh, _bz);   // v819 : un gros but (avant Top / Low / Five-hole : la derniere place va d'abord au gros but)
       if(!_defl) careerBadgeGoal(sh, t);   // v715 : un but dans la cible d'un badge (la deviation n'a pas de cible)
       if(_ot){ var _ots=careerOtSpot(sh); if(_ots) careerBadgeHit(sh, _ots); }   // v785 : un but sur one-timer : l'endroit du tireur
@@ -16977,7 +17118,7 @@ function stratRender(){ var el=document.getElementById('stratCard'); if(!el || !
 // c.sps = [{id, name, pts:[[c,r], 2 ou 3 cases de la zone d'attaque, equipe A : la 1re a la rondelle, chaque passe, la DERNIERE tire], shot:'w'|'s'|'o', tgt:'top'|'low'|'hole', n:'ev'|'pp'|'all'}], 8 au plus.
 // Personne ne bouge : n'importe quel joueur a la case compte (les points sont 1, 2, 3, pas des postes). Les niveaux sont dans c.sl (ids spA spB spC = depart ; spm<n> = les miens, jamais un id vivant reutilise) : memes etoiles que les strategies.
 // Pour la v823 : spStars(c, id), spList(c), spLocked(c, id).
-var SP_COMING='Coming in the next version.', SP_MAX=8;   // v822 : SP_COMING = la phrase « le bouton arrive plus tard » : la vider quand la v823 est la
+var SP_COMING='', SP_MAX=8;   // v822 : SP_COMING = la phrase « le bouton arrive plus tard » ; v823 : le bouton est la, la phrase est vide
 var SP_SHOT={w:'Wrist', s:'Slap', o:'One-timer'}, SP_TGT={top:'Top', low:'Low', hole:'Five-hole'}, SP_WHEN={ev:'5 v 5', pp:'Power play', all:'Both'};
 var SP_START=[
   {id:'spA', name:'Point to point', pts:[[17, 2], [17, 8], [21, 3]], shot:'o', tgt:'top',  n:'all'},   // pointe gauche -> pointe droite -> cercle gauche
@@ -21220,6 +21361,7 @@ var TIPS={
   blowby:"Blow-by! At speed 3 or more, finish your run past a defender: once he is behind you, he cannot stop you.",
   breakaway:"Breakaway! One free action, and the defense does not move.",
   goalie:"Your goalie has the puck: 3 seconds to pass it, or he freezes it.",
+  sp:"Your players are in position. Tap the button: the passes and the shot play by themselves.",
   wrap:"Behind the net: try a wraparound. It needs speed.",
   gdeke:"Next to the goalie: tap Deke for a goal chance.",
   penfor:"Delayed penalty: play on. Pull your goalie for an extra attacker until they touch the puck.",
