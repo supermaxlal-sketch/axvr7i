@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v825</title>
+<title>Deck 3D v826</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -616,6 +616,9 @@ html.vdesk .offcell{right:calc((100% - 100vw) / 2);}   /* v737 relu : sur l'ordi
 #careerPaste{background:#0a1521;color:#cfe3f7;border:1px solid #34557a;border-radius:8px;}
 @media (prefers-reduced-motion: reduce){ .tuthl,.tutcoach.nudge{animation:none;} }
 .setrow{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap;}
+/* v826 : le Champion -- la banniere d'un gros moment (aucun toucher), la boite de la fiche, la ligne de l'avant-match */
+#bigMom{position:fixed;top:calc(env(safe-area-inset-top,0px) + 102px);left:50%;transform:translateX(-50%);z-index:96;width:max-content;max-width:66vw;box-sizing:border-box;padding:9px 16px;border-radius:12px;background:rgba(10,20,34,.92);border:2px solid #5a6a82;color:#fff;font:700 13px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;pointer-events:none;display:flex;flex-direction:column;gap:2px;} #bigMom[hidden]{display:none;} #bigMom b{font-size:15px;color:#fff;} #bigMom span{font-weight:600;color:#d7e3f2;} #bigMom.bad{background:rgba(58,24,28,.93);border-color:#d94b4b;} #bigMom.ok{background:rgba(20,52,38,.93);border-color:#3fbf6a;} #bigMom.ice{background:rgba(14,40,66,.93);border-color:#5ec8ff;}
+.vetbox.chbox{background:#0f2a4a;border-color:#4a90d9;color:#cfe6ff;} .vetbox.chbox b{color:#8cc4ff;} .pgchamp{margin-top:6px;font:800 12px/1.2 system-ui,sans-serif;color:#f2c14e;text-align:center;}
 #perfBanner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:95;background:rgba(10,20,34,.9);color:#fff;font:700 13px/1.2 system-ui,sans-serif;padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;}
 #perfBanner[hidden]{display:none;}
 .setrow label{flex:1;font-size:13px;color:#cfe0ef;font-weight:700;min-width:120px;}
@@ -1403,6 +1406,7 @@ body:not(.vrink) .thumbx{display:none !important;}
 <div class="ov" id="pgOverlay" style="z-index:263"></div>
 <div class="ov pause" id="resumeAsk" style="z-index:260"><div class="wcard"><div class="wicon">💾</div><div class="wbig">SAVED MATCH</div><div class="wsub" id="raText"></div><button class="dconfirm" id="raResume" style="margin-top:12px">▶ Resume it</button><button class="dconfirm" id="raNew" style="margin-top:8px">Start a new game</button><button class="dconfirm" id="raCancel" style="margin-top:8px">Cancel</button></div></div>
 <div id="perfBanner" hidden></div>
+<div id="bigMom" hidden></div>
 <div id="simBanner"><span class="simtag">SIM</span><button type="button" id="simTakeOver">🎮 Take over</button></div>
 <div class="ov pause" id="simChoice" style="z-index:262"><div class="wcard"><div class="wicon">📺</div><div class="wbig" id="simChoiceT"></div><button class="dconfirm" id="simChoicePlay" style="margin-top:12px"></button><button class="dconfirm" id="simChoiceSim" style="margin-top:8px"></button></div></div>
 <div class="ov menu" id="settingsPanel"><div class="mcard"><div class="mtitle">⚙️ Settings</div>
@@ -1675,7 +1679,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v825';
+var GAME_VERSION='v826';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -3381,7 +3385,7 @@ function passCatch(p,t){
     if(ddPass(p,t)) cc=Math.max(fl, ddPassProb(p));
     else { if(passFacingThr(p,t)<0) fl=Math.min(fl, passCatchProb(p,t)); cc=fl*(1-recvBackDrop(p,t)); } }
   if(t && t.type==='sk'){ var _ra=PASS_VIG.rcv*(rxOf(t)-75); if(_ra>0) cc=Math.min(cc+_ra, Math.max(cc, PASS_FREE.short)); else if(_ra<0) cc=Math.max(0, cc+_ra); }   // v790 : un receveur vif la prend mieux (jamais au-dela de la borne d'avant)
-  var _r=cc*souMul(p)*(brkNo(p) ? BRK_KICK.catchK : 1), _ce=chEff(p, t), _lb=careerBadgeLong(p, t)/100; if(_lb) _r=Math.min(1, _r+_lb); var _sbk=stratBonK(p); if(_sbk && !(spBonK(p) && laneThreat(p, t).def)) _r=Math.min(1, _r+_sbk);   /* v823 : un set play : le bonus joue UNE fois -- sur le couloir s'il y a un adversaire, sinon ici */   /* v820 : sa strategie */   /* v785 : Long pass (6 cases et plus) */ return _ce ? Math.max(0, Math.min(1, _r+_ce)) : _r; }   /* v744 : la chimie des deux (+-5 points de reception) */   /* v736 : la passe du patin, molle */   /* v716 : le souffle (dans le tirage aussi, v717) */   /* v683 : def a def -- jamais moins bien qu'avant (la passe courte reste a 100) */   // v628 : passe longue / passeur de dos -> passCatchProb ; sinon 100, ou 80 si le receveur est de dos
+  var _r=cc*souMul(p)*(brkNo(p) ? BRK_KICK.catchK : 1), _ce=chEff(p, t), _lb=careerBadgeLong(p, t)/100; if(_lb) _r=Math.min(1, _r+_lb); var _pnk=chPanic(p); if(_pnk) _r=Math.min(1, _r+_pnk);   /* v826 : NEVER PANIC : +3 points a la reception (dans le tirage aussi) */ var _sbk=stratBonK(p); if(_sbk && !(spBonK(p) && laneThreat(p, t).def)) _r=Math.min(1, _r+_sbk);   /* v823 : un set play : le bonus joue UNE fois -- sur le couloir s'il y a un adversaire, sinon ici */   /* v820 : sa strategie */   /* v785 : Long pass (6 cases et plus) */ return _ce ? Math.max(0, Math.min(1, _r+_ce)) : _r; }   /* v744 : la chimie des deux (+-5 points de reception) */   /* v736 : la passe du patin, molle */   /* v716 : le souffle (dans le tirage aussi, v717) */   /* v683 : def a def -- jamais moins bien qu'avant (la passe courte reste a 100) */   // v628 : passe longue / passeur de dos -> passCatchProb ; sinon 100, ou 80 si le receveur est de dos
 function selfBankProb(p){ return Math.max(0.10, Math.min(0.90, 0.40 + 0.008*(n100(p&&p.passe)-60))); }   // passe a soi-meme par la bande
 function blockPassProb(def, passer){ if(!def||!passer) return 0;   // ordre « Block the pass »
   return Math.max(0.05, Math.min(0.90, 0.55 + 0.006*(n100(def.defense)-n100(passer.passe)) - PASS_VIG.cut*(passVigPts(passer)-75) + PASS_VIG.rx*(rxOf(def)-75) + (hasPerk(def,'intercepteur')?0.20:0) - (hasPerk(passer,'passeur')?0.30:0) + 0.005*speechK(def.team, 'sys') + careerBadgeOf(def, 'sblock')/100 + stratBonK(def))); }   // v504 ; v786 : Shot blocker (carriere seulement)
@@ -3534,7 +3538,7 @@ function shotOddsDetail(sh, slap, fixT){   // ventilation du % de tir (esperance
   var cdist=(sh.team==='A'?(NET_A-sh.c):(sh.c-NET_B)), cap=null;
   if(cleanFar && cdist>=3){ cap=(cdist>=4 ? (slap?0.05:0.02) : (slap?0.10:0.06)); prob=Math.min(prob, cap); }   // tir de loin sans ecran : le gardien voit tout (v649 : le slap shot un peu moins)
   var _bzb=careerBadgeBz(sh, t); if(_bzb>0) prob=Math.min(0.95, prob+_bzb/100);   // v819 : le gros but de son badge, APRES le plafond des tirs de loin (comme onShotTarget)
-  var _spb=spBonK(sh); if(_spb>0) prob=Math.min(0.95, prob+_spb);   // v823 : les etoiles du set play : des POINTS sur la probabilite finale, apres les plafonds (comme le gros but)
+  var _spb=spBonK(sh)+chPanic(sh); if(_spb>0) prob=Math.min(0.95, prob+_spb);   // v826 : + NEVER PANIC (+3 points) ; v823 : les etoiles du set play : des POINTS sur la probabilite finale, apres les plafonds (comme le gros but)
   var wideP=wideOf(sh, !!slap);     // rater le filet (visible : angle+distance) ; v649 : +12 au slap shot
   prob=Math.max(0, Math.min(1, prob*(1-wideP)));
   var _prot=!!protHinder(sh); if(_prot) prob*=PROT_SHOT;   // v678 : Protect net
@@ -4991,7 +4995,9 @@ function passPressure(p, skip){ var P=0, near=null, nk=-1;   // v671 : skip = un
   return {P:Math.min(200, P), near:(near && nk>=0.5) ? near : null}; }
 function passRattle(p, skip){ if(!p || p.type!=='sk' || S.tut) return 0;   /* les lecons : pas de pression (elles enseignent autre chose) */   // la chance que sa passe parte mal : la pression contre sa stat Pressure
   if(typeof p.pressure!=='number') p.pressure=pressureStat(p);   /* un match repris d'avant v646 */
-  return Math.max(0, Math.min(0.85, passPressure(p, skip).P/100*(1.1-p.pressure/100))); }
+  var _r=Math.max(0, Math.min(0.85, passPressure(p, skip).P/100*(1.1-p.pressure/100)));
+  var _nv=chNerve(p.team); if(_nv){ if(_nv>0 && chIsChamp(p)) _nv=0; if(_nv) _r=Math.max(0, Math.min(0.85, _r*(1+_nv))); }   // v826 : un gros moment : la pression pese +30 % - 5 % par Champion ; le Champion lui-meme jamais plus nerveux
+  return _r; }
 // v671 (son choix : « La pression sur tout » -- les tirs, les feintes, la reception ; « Comme les passes » ; sans le gardien) : meme rattle.
 // La reception : le receveur sous pression l'echappe -- la rondelle est libre a cote de lui.
 function pressBobble(t, passer){ var pp=passPressure(t), nr=pp.near, best=null, bd=1e9;
@@ -5027,6 +5033,7 @@ function passOdds(p,t){   // % que la passe passe : couloir actuel (1-thr/6) ET 
   var cap=ddPass(p,t) ? 97 : Math.max(80, 96 - cheb(p,t));   /* v683 : def a def, plafond 97 */   // meme couloir vide : embuscade cachee, mauvaise reception -> jamais 100
   if(passFree(p,t)) cap=Math.max(cap, Math.round(passFreeBase(p,t)*100));   // v717 : le plafond est au moins le plancher d'une passe libre
   var _lbn=careerBadgeLong(p,t); if(_lbn) cap=Math.min(99, cap+_lbn);
+  var _pnk=Math.round(chPanic(p)*100); if(_pnk) cap=Math.min(99, cap+_pnk);   // v826 : NEVER PANIC : le plafond monte aussi (le % affiche = le tirage)
   var _sbn=Math.round(stratBonK(p)*100); if(_sbn) cap=Math.min(99, cap+_sbn);   // v820 : sa strategie : le plafond monte aussi (le % affiche = le tirage)   // v785 : Long pass : le plafond monte du bonus
   return Math.max(5, Math.min(pct, cap));   // plancher : une passe n'est jamais 0% (deviation chanceuse, rondelle dans les patins) — comme jamais 100%
 }
@@ -6180,7 +6187,7 @@ function planTakeover(){
   return true;
 }
 function startPlan(){
-  cineExit();   // CINE : phase de CHOIX -> la camera remonte au plateau du dessus
+  cineExit(); chWatch();   // CINE : phase de CHOIX -> la camera remonte au plateau du dessus ; v826 : un gros moment qui commence (banniere)
   S.planning=true; S.atkPlan=[]; S.ghost={}; S.planBeep=0; S.mirrorFree={}; S.brakes={}; clearSel();   // v493 : personne n'est libere du miroir au depart
   S.planClock = goalieHolding() ? gkPlanSecs(goalieHolding()) : planSecs(); liveStart();   // v798 : Live : 35 s et les glisseurs
   document.getElementById('outcome').innerHTML='<b>Plan up to 3 actions.</b> They stay hidden, then everything resolves at once.';
@@ -6841,7 +6848,7 @@ function spOtProb(sh, from, k){
     var C=['TL','TR','BL','BR','5H'], ADJ={TL:['TR','BL','5H'],TR:['TL','BR','5H'],BL:['TL','BR','5H'],BR:['TR','BL','5H'],'5H':['TL','TR','BL','BR']}, wt=[], sum=0, i;
     for(i=0;i<C.length;i++){ var wv=Math.pow(shotChance(sh, C[i]), 1.6); wt.push(wv); sum+=wv; }
     var pen=shotPenalty(shotDist(sh)), sev=shotAngle(sh).sev, sf=(ot.side==='fore' ? 1.45 : (ot.side==='back' ? 0.25 : 1)), ow=(ot.offWing && ot.side==='fore') ? 1.15 : 1, ru=pr ? 0.7 : 1;
-    var otb=0.15*(1-0.16*pen)*(1-0.55*sev)*sf*ot.lat*ow*ru, spb=spBonK(sh), hind=protHinder(sh);
+    var otb=0.15*(1-0.16*pen)*(1-0.55*sev)*sf*ot.lat*ow*ru, spb=spBonK(sh)+chPanic(sh), hind=protHinder(sh);
     var P=function(x){ var base=shotChance(sh, x), e=0;
       for(var g=0;g<C.length;g++){ var rel=speedReadDowngrade(shotRel(C[g], x), sh.speed), q=(rel==='exact') ? base*0.28 : (rel==='adjacent' ? base*0.72 : Math.min(0.58, base+0.15));
         q=Math.min(ot.lat>=2 ? 0.60 : 0.55, q+Math.max(ot.side==='back' ? 0.0 : 0.03, otb)); q=Math.min(0.62, q); q=Math.min(0.90, q*SHOT_BOOST);
@@ -9547,7 +9554,7 @@ function onShotTarget(t){
   prob = Math.min(0.97, prob + cycleShotBonus()); resetCycle();   // cycle : defense brouillee -> +10% par cycle (plafond +30%), consomme sur le tir
   prob = angleProb((_defl && _defl.team===sh.team) ? _defl : sh, prob);   // v575 : l'angle, apres TOUS les bonus (une deviation d'un adversaire reste sous le plafond du tireur ; celle d'un coequipier : son angle a lui)
   if(_bz && _bz.bonus>0 && !_defl && !_ot) prob=Math.min(0.95, prob+_bz.bonus/100);   // v819 : son gros but : des points sur la probabilite finale, APRES le plafond des tirs de loin, AVANT Protect net (ni deviation, ni one-timer)
-  { var _spb2=spBonK(sh); if(_spb2>0) prob=Math.min(0.95, prob+_spb2); }   // v823 : les etoiles du set play (tir poignet, slap ET one-timer) : des points sur la probabilite finale, apres les plafonds ; le meme tirage decide le but, l'arret et la 3D
+  { var _spb2=spBonK(sh)+chPanic(sh); if(_spb2>0) prob=Math.min(0.95, prob+_spb2); }   // v823 : les etoiles du set play (tir poignet, slap ET one-timer) : des points sur la probabilite finale, apres les plafonds ; le meme tirage decide le but, l'arret et la 3D
   if(protHinder(sh)) prob*=PROT_SHOT;   // v678 : Protect net (meme facteur que shotOddsDetail)
   S._shotProb = prob;   // expose pour tests/diagnostic
   var rl=Math.random();
@@ -11096,7 +11103,7 @@ function soMirror(t){ return t==='5H' ? 'BL' : (t.charAt(0)+(t.charAt(1)==='L' ?
 function soLater(so, fn, ms){ setTimeout(function(){ if(S.so!==so) return; if(S.paused){ soLater(so, fn, 300); return; } fn(); }, realMs(ms)); }
 function soGoaliesHome(){ S.pieces.forEach(function(q){ if(q.type==='g'){ q.onIce=true; q.c=q.team==='A'?NET_B:NET_A; q.r=CTR_R; } }); }
 function shootoutStart(){
-  S.so={first:soHome(), marks:{A:[], B:[]}, order:{A:[], B:[]}, used:{A:{}, B:{}}, pick:[], pickN:0, padOpen:false, cur:null, run:null, seen:{}, last:null};
+  S.so={first:soHome(), marks:{A:[], B:[]}, order:{A:[], B:[]}, used:{A:{}, B:{}}, pick:[], pickN:0, padOpen:false, cur:null, run:null, seen:{}, last:null}; chWatch();
   S.planning=false; S.atkPlan=[]; S.ghost={}; S.animating=true; S.puckOwner=null; S.puckLoose=null; S.faceoff=null;
   S.pieces.forEach(function(q){ if(q.type==='sk') q.onIce=false; }); soGoaliesHome();
   var ai=soOther(HUMAN_TEAM); S.so.order[ai]=soAiPick(ai, SO_ROUNDS, {}).map(function(q){ return q.id; });
@@ -11175,13 +11182,13 @@ function soGo(run, tap){ if(!run.path.length){ setHint('Draw a path: slide from 
   render(); soLater(S.so, soTick, 250); }
 function soSpeedOf(run){ var avg=run.ms.length ? run.ms.reduce(function(a, b){ return a+b; }, 0)/run.ms.length : SO_TICK.med; return avg>=560 ? 'slow' : (avg<=380 ? 'fast' : 'med'); }
 function soMovesOpen(run){ run.phase='choose'; var sh=byId(run.id), g=goalieFor(sh), tm=soTiming(soDist(run)), sp=soSpeedOf(run), pct={}, key=function(k){ return (g ? g.id : '')+':'+k; };
-  var shot=function(t){ return Math.max(0.05, Math.min(0.75, soShotProb(sh, g, t, null)+SO_TIME_S[tm])); }, pc=0.2+((sh.maniement||50)/250);
+  var shot=function(t){ return soNv(sh, Math.max(0.05, Math.min(0.75, soShotProb(sh, g, t, null)+SO_TIME_S[tm]))); }, pc=0.2+((sh.maniement||50)/250);
   SO_TARGETS.forEach(function(t){ pct[t]=Math.round(shot(t)*100); });
   hj3dSend('aim', {id:run.id, team:run.team, pick:true, pct:pct, secs:0});   // les 5 coins du filet et leur % (on peut les toucher)
   var box=document.getElementById('soMoves'), bs=box.querySelectorAll('.som-net button');
   for(var i=0;i<bs.length;i++) bs[i].querySelector('b').textContent=pct[bs[i].getAttribute('data-so')]+'%';
   document.getElementById('soMovesDk').innerHTML=Object.keys(SO_FEINTS).map(function(k){ var seen=S.so.seen[key(k)]||0;
-    var p=pc*soFeintProb(sh, g, k, 1, tm, sp, seen)+(1-pc)*soFeintProb(sh, g, k, 0.6, tm, sp, seen);
+    var p=soNv(sh, pc*soFeintProb(sh, g, k, 1, tm, sp, seen)+(1-pc)*soFeintProb(sh, g, k, 0.6, tm, sp, seen));   // v826 : le nerf de la fusillade (apres tout le reste)
     return '<button data-so="'+k+'">'+SO_FEINTS[k].n+'<b>'+Math.round(p*100)+'%</b></button>'; }).join('');
   var all=box.querySelectorAll('button'); for(var j=0;j<all.length;j++){ (function(b){ b.onclick=function(){ soPick(b.getAttribute('data-so')); }; })(all[j]); }
   box.hidden=!!S.autoSim; soPadMsg('Shoot or deke', tm==='good' ? 'Good spot' : (tm==='early' ? 'Far: the goalie has not moved' : 'Close: he may poke it'));
@@ -11216,7 +11223,7 @@ function soGoalieStep(run){ var g=goalieFor(byId(run.id)); if(!g) return;   // l
   var net=goalCol(run.team), want=soDist(run)>=7 ? net-dir(run.team) : net;
   if(g.c!==want){ var oc=g.c; g.c=want; if(!S.slides) S.slides={}; S.slides[g.id]={dx:oc-want, dy:0}; } }
 function soNow(run){ run.now=true; run.nowD=soDist(run); var sh=byId(run.id), g=goalieFor(sh), pct={};
-  SO_TARGETS.forEach(function(t){ pct[t]=Math.round(soShotProb(sh, g, t, null)*100); });
+  SO_TARGETS.forEach(function(t){ pct[t]=Math.round(soNv(sh, soShotProb(sh, g, t, null))*100); });
   hj3dSend('aim', {id:run.id, team:run.team, pick:run.team===HUMAN_TEAM, pct:pct, secs:0});   // la camera derriere le tireur (et pour toi : les 5 coins)
   if(run.team===HUMAN_TEAM){ soPadMsg('NOW!', 'Swipe ↑ to shoot, or draw a deke'); sfx('tick'); setHint('NOW! Swipe ↑ to shoot, or draw a deke.'); } }
 var _soPadWired=false, _soPd=null;
@@ -11252,8 +11259,8 @@ function soResolve(r){ var so=S.so, run=so && so.run; if(!run || run.done) retur
   var sh=byId(run.id), g=goalieFor(sh), team=run.team, timing=soTiming(soDist(run)), kind=r ? r.kind : 'poke';
   var avg=run.ms.length ? run.ms.reduce(function(a, b){ return a+b; }, 0)/run.ms.length : SO_TICK.med, speed=avg>=560 ? 'slow' : (avg<=380 ? 'fast' : 'med');
   var target=r ? r.target : '5H', guess=null, prob=0;
-  if(kind==='shot'){ guess=SO_TARGETS[Math.floor(Math.random()*SO_TARGETS.length)]; prob=Math.max(0.05, Math.min(0.75, soShotProb(sh, g, target, guess)+SO_TIME_S[timing])); }
-  else if(r){ var key=(g ? g.id : '')+':'+kind; prob=soFeintProb(sh, g, kind, r.q, timing, speed, so.seen[key]||0); so.seen[key]=(so.seen[key]||0)+1; }
+  if(kind==='shot'){ guess=SO_TARGETS[Math.floor(Math.random()*SO_TARGETS.length)]; prob=soNv(sh, Math.max(0.05, Math.min(0.75, soShotProb(sh, g, target, guess)+SO_TIME_S[timing]))); }   // v826 : le nerf de la fusillade (le meme que celui qui est montre)
+  else if(r){ var key=(g ? g.id : '')+':'+kind; prob=soNv(sh, soFeintProb(sh, g, kind, r.q, timing, speed, so.seen[key]||0)); so.seen[key]=(so.seen[key]||0)+1; }
   var goal=Math.random()<prob; if(guess==null) guess=goal ? soMirror(target) : target;   // la feinte : le gardien mord (but) ou la lit (arret)
   so.lastProb=prob; so.last={kind:kind, timing:timing, speed:speed, q:r ? r.q : 0};
   var delay=0;
@@ -12590,7 +12597,7 @@ function hj3dSnapshot(slides){
     if(q._gpark){ pl.c=q._gpark.c; pl.r=q._gpark.r; }   /* v689 : au banc */
     if(goalieTrav(q)) pl.trav=1;   /* v689 : le gardien patine vers son banc / son filet : la 3D le laisse glisser */
     if(q.type==='g') pl.gs=(gkStyle(q)==='butterfly'?'b':'s');   /* v585 : son style, pour ses gestes 3D */   /* v660 : cm et lb -> la 3D dessine sa hauteur et sa largeur (patineurs) */
-    var _ld3=liveDriftOf(q.id); if(_ld3){ if(_ld3.idle) pl.lst=1; else { var _ve=liveVisEnd(_ld3); pl.c=_ve.c; pl.r=_ve.r; } }   /* v800 : Live : la 3D le voit deja ou sa derive finit (il y glisse en continu, voir slides) ; un arrete : lst = petits pas sur place */
+    var _ld3=liveDriftOf(q.id); if(_ld3){ if(_ld3.idle) pl.lst=1; else { var _ve=liveVisEnd(_ld3); pl.c=_ve.c; pl.r=_ve.r; pl.lst=2; } }   /* v800 : Live : la 3D le voit deja ou sa derive finit (il y glisse en continu, voir slides) ; un arrete : lst = 1, petits pas sur place ; v826 : lst = 2, il glisse au ralenti -> ses chevrons restent (sa vraie vitesse) */
     players.push(pl); }   /* v577 : sa position (mes joueurs) */   /* v565 : son elan (la 3D ne freine qu'a 0) */   /* v529 : la recette */
   var tip=routeTip(), focus=vFocusCol();
   if(focus==null && S.faceoff && S.faceoff.dotC!=null) focus=S.faceoff.dotC;   // v477 : pendant une mise au jeu, la camera 3D va au point de mise au jeu
@@ -13854,7 +13861,7 @@ function pgSideHtml(t){
   return h+'</div>'; }
 function pgRender(){ var el=document.getElementById('pgOverlay'); if(!el) return; var h=pgHome(), v=h==='A' ? 'B' : 'A', d3=hj3dActive();
   el.classList.toggle('d3', d3);
-  el.innerHTML='<div class="pgcard">'+pgSideHtml(v)+'<div class="pgband"><div class="pgvs">VS</div><div class="pgalike" id="pgAlike"'+(pgAlike() ? '' : ' hidden')+'>⚠ Jerseys look alike</div></div>'+pgSideHtml(h)+'<button type="button" class="pgcontinue" id="pgGo" onclick="pgGo()">▶ Continue</button></div>'; }
+  el.innerHTML='<div class="pgcard">'+pgSideHtml(v)+'<div class="pgband"><div class="pgvs">VS</div><div class="pgalike" id="pgAlike"'+(pgAlike() ? '' : ' hidden')+'>⚠ Jerseys look alike</div>'+chPgLine()+'</div>'+pgSideHtml(h)+'<button type="button" class="pgcontinue" id="pgGo" onclick="pgGo()">▶ Continue</button></div>'; }
 function pgOpen(done){ PG.on=true; PG.done=done||null; logoCss(); document.body.classList.toggle('pregame', hj3dActive()); hj3dFit(); pgRender(); _show('pgOverlay'); hj3dPg(); }
 function pgSetJersey(t, k){ if(!PG.on || (k!=='dark' && k!=='white')) return; PG_J[t]=k; applyTeamLooks(); if(typeof render==='function') render(); pgRender(); hj3dPg(); }   // le chandail change tout de suite : 2D (CSS, images), cinema, instantane 3D, vedette
 function pgGo(){ if(!PG.on) return; PG.on=false; var f=PG.done; PG.done=null; _hide('pgOverlay'); document.body.classList.remove('pregame'); hj3dFit();
@@ -14360,7 +14367,7 @@ function careerExitMatch(){ matchSaveClear(); if(S.paused) togglePause(); career
 function careerRand(){ return Math.random(); }
 var CAREER_DIVS=[1, 2, 3, 4];   // v707 : les 4 divisions (D1 et D2 : 12 equipes ; D3 et D4 : 8)
 function careerNew(myKey, role, seed){   // une carriere neuve : les 40 equipes, ton equipe (n'importe laquelle, v707), le calendrier ; v775 : role 'gm' (+ la graine tiree au choix du role : les coachs de la liste)
-  var c={v:1, season:1, my:myKey, day:0, phase:'regular', teams:{}, divs:{1:[],2:[],3:[],4:[]}, schedule:{}, results:[], history:[], next:null, last:null, uid:0};
+  var c={v:1, season:1, my:myKey, day:0, phase:'regular', teams:{}, divs:{1:[],2:[],3:[],4:[]}, schedule:{}, results:[], history:[], next:null, last:null, uid:0, chv:1};   // v826 : chv = le Champion existe des le depart (une vieille sauvegarde : rien de devine apres coup)
   for(var i=0;i<CAREER_TEAMS.length;i++){ var T=JSON.parse(JSON.stringify(CAREER_TEAMS[i]));
     for(var j=0;j<T.skaters.length;j++) T.skaters[j].uid=++c.uid;
     T.goalie.uid=++c.uid; T.arena=arenaMake(T); c.teams[T.key]=T; c.divs[T.div].push(T.key); }   // v542 : sa recette d'arena
@@ -15802,6 +15809,7 @@ function careerEndSeason(c){   // v707 : les 2 premiers de D2, D3 et D4 montent,
   jobEndSeason(c);   // v771 : ton bilan, les coachs de l'ordi (rang final), ton renvoi ou la fin de ton contrat
   finNewOwners(c);   // v737 : encore dans le rouge apres les primes : un nouveau proprietaire
   CAREER_DIVS.forEach(function(d){ var st=careerStandings(c, d); champs[d]=st[0].key; if(d>1) up.push(st[0].key, st[1].key); if(d<4) down.push(st[st.length-2].key, st[st.length-1].key); });
+  chAwardsCheck(c); chDivAward(c, champs);   // v826 : les 1ers des 4 divisions (et, au cas ou, les coupes) : tout leur club devient Champion, une fois
   var md=careerDivOf(c, c.my), rk=careerStandings(c, md).map(function(r){ return r.key; }).indexOf(c.my)+1;
   c.history.push({season:c.season, champs:champs, up:up, down:down, myDiv:md, myRank:rk, awards:careerAwards(c), cup:(c.cup && c.cup.s===c.season) ? c.cup.w : null, champ:(c.champ && c.champ.s===c.season) ? c.champ.w : null, host:(c.champ && c.champ.s===c.season) ? c.champ.host : null});   // v579 : les trophees ; v710 : le vainqueur de la Coupe de la ligue ; v711 : celui de la Coupe des champions et sa ville hote
   c.next={up:up, down:down}; c.phase='done';
@@ -15840,7 +15848,8 @@ function cupSync(c){   // prepare le prochain tour quand le precedent est fini ;
     if(!C.rd[r]){ if(r===0 || cupRoundDone(c, r-1)) cupPrepare(c, r); else break; }
     var R=C.rd[r]; if(R.n<R.t.length && c.date>=cupDate(c, CUP_FIRSTK[r])) R.n=R.t.length;
     if(!cupRoundDone(c, r)) break; }
-  if(C.rd[5] && cupRoundDone(c, 5)) C.w=C.rd[5].t[0].w; }
+  if(C.rd[5] && cupRoundDone(c, 5)) C.w=C.rd[5].t[0].w;
+  chAwardsCheck(c); }   // v826 : le vainqueur : tout son club devient Champion (une fois)
 function cupInit(c){ c.cup={s:c.season||1, rd:[], w:null}; cupSync(c); return c.cup; }
 function cupDone(c){ return !c.cup || c.cup.s!==(c.season||1) || !!c.cup.w; }
 function cupDrawNext(c, r){ var R=c.cup && c.cup.rd[r]; if(R && R.n<R.t.length) R.n++; }
@@ -15985,7 +15994,7 @@ function champPlayDay(c, d, my, fx){   // le jour d : mon resultat (my = {hs, as
       if(fx!==false){ careerSimStats(c, s, 'cc'); if(mine) careerSimXp(c); careerSimEffects(c.teams[m.x], m.y); careerSimEffects(c.teams[m.y], m.x); } }
     if(fx!==false){ cupLog(c, m.x, m.y, r[0], r[1], r[2], (mine && my) ? my : null); finTicket(c, m.x); if(r[0]!==r[1]) finPrize(c, r[0]>r[1] ? m.x : m.y, FIN_CHW[d]); }   // v712 : le match compte pour le moral des deux equipes ; v734 : les billets de celui qui est « home » (la ville hote est neutre : le tableau decide) ; la prime du match gagne
     return r; });
-  C.R[d]=res; if(d===5) C.w=champWinner(champMatches(c, 5)[0]); }
+  C.R[d]=res; if(d===5){ C.w=champWinner(champMatches(c, 5)[0]); chAwardsCheck(c); } }   // v826 : le vainqueur de la Coupe des champions : tout son club
 function champCity(c, k){ var T=c.teams[k]; return T ? T.full.replace(' '+T.nick, '') : String(k); }   // « Quebec » (la ville du nom complet)
 function champNextTxt(c){ var C=c.champ; if(!C || !champLive(c)) return '';   // une ligne pour le hub : le tournoi, ou j'en suis
   if(!C.q) return 'Champions Cup: host '+careerEsc(champCity(c, C.host))+' · '+careerDateTxt(c, champDate(c, 0));
@@ -16500,7 +16509,7 @@ function vetHash(p){ var k=p.uid; if(k==null){ k=0; var s=String(p.name||''); fo
 function vetBorn(p){ return !!p && (p.age||0)>=VET_X.age && vetHash(p)<VET_X.born; }
 function vetGames(p){ return p ? (p.vg||0)+((p.age||0)>=VET_X.age ? ((p.ss && p.ss.gp)||0) : 0) : 0; }
 function vetOn(p){ return !!p && (p.age||0)>=VET_X.age && (vetHash(p)<VET_X.born || vetGames(p)>=VET_X.games); }
-function vetMark(p){ return vetOn(p) ? ' 🎓' : ''; }   // la petite marque des listes
+function vetMark(p){ return chMark(p)+(vetOn(p) ? ' 🎓' : ''); }   // la petite marque des listes ; v826 : 🏆 devant (le Champion)
 function vetRoll(c){ var add=function(p){ if(p && (p.age||0)>=VET_X.age && p.ss && p.ss.gp>0) p.vg=(p.vg||0)+p.ss.gp; };   // la saison finie : ses matchs a 30+ passent dans p.vg (AVANT l'age +1 et AVANT l'effacement de p.ss ; tous les clubs, les agents libres aussi)
   Object.keys(c.teams).forEach(function(k){ var T=c.teams[k]; T.skaters.forEach(add); add(T.goalie); add(T.goalie2); }); (c.fa||[]).forEach(add); }
 function vetAvail(T, q){ if(!q || q.inj || !vetOn(q)) return false; if(q===T.goalie || q===T.goalie2) return true; if(T.skaters.indexOf(q)<0) return false; return T.lines ? careerLuDressed(T, q.uid) : !q.rest; }   // habille, non blesse, vraiment a moi (un joueur prete n'est plus dans T.skaters)
@@ -16520,6 +16529,61 @@ function vetXpMul(p){   // le multiplicateur d'un joueur sans que l'appelant le 
 function vetCard(p){ if(!p || (p.age||0)<VET_X.age) return null; var g=vetGames(p), gk=!!(typeof CAREER!=='undefined' && CAREER && CAREER.teams && CAREER.teams[CAREER.my] && (p===CAREER.teams[CAREER.my].goalie || p===CAREER.teams[CAREER.my].goalie2));
   if(vetOn(p)) return {on:true, t:'Good veteran', l:[gk ? 'The other goalie gets XP ×2.' : 'Linemates: XP ×2.', 'Team: +10 %.'], g:g};
   return {on:false, t:'Good veteran: '+Math.min(g, VET_X.games)+' of '+VET_X.games+' games', l:['He learns to help young players.'], g:g, pct:Math.min(1, g/VET_X.games)}; }
+// ===== v826 : LE CHAMPION (docs/PROJECT-NOTES.md « Decision — v825 Good veteran, v826 Champion », apercu v826-apercu.jpg ; brief-v826) =====
+// p.chp = [[d|l|c, saison]...] (les 3 derniers titres : division / Coupe de la ligue / Coupe des champions), p.chn = le compte ; absent = aucun. Donne a TOUT le club (patineurs, 2 gardiens, blesses, gradins, prete chez lui) :
+// 1er de sa division (careerEndSeason), vainqueur de la Coupe de la ligue (c.cup.w), de la Coupe des champions (c.champ.w) ; l'ordi aussi ; une seule fois (C.ch / H.ch / c.chd) ; gardee pour la vie (le meme objet joueur).
+// GROS MOMENT (chBig : match de carriere, pas le camp ni une lecon) = coupe, prolongation, fusillade, 3e periode a CHAMP_X.late s ou moins avec 1 but d'ecart ou moins. La 3e periode dure 3:00 (PERIOD_SECS 180) :
+// « les 5 dernieres minutes » de sa demande = la derniere minute (LATE_SECS, la « late game » du jeu). Le nerf (+30 % - 5 % par Champion, 10 au plus) multiplie passRattle (donc passes, tirs, feintes, reception, saucer, % montres, IA) ;
+// le Champion lui-meme : min(nerf, 0). NEVER PANIC (10 Champions et plus) : +3 points sur la passe (passCatch + le plafond de passOdds) et sur le tir (la ou vont les bonus de strategie), fin de 3e / prolongation. Fusillade : soNv.
+var CHAMP_X={base:0.30, per:0.05, max:10, panic:0.03, late:60, so:0.15}, CH_KIND={d:'Division title', l:'League Cup', c:'Champions Cup'}, CH_TM=0;
+function chOn(p){ return !!(p && p.chp && p.chp.length); }
+function chMark(p){ return chOn(p) ? ' 🏆' : ''; }
+function chCard(p){ if(!chOn(p)) return null; return {t:'Champion', won:p.chp.map(function(e){ return (CH_KIND[e[0]]||'Title')+', season '+e[1]; }).join(' · '), l:['He keeps the team calm in big moments.'], n:p.chn||p.chp.length}; }
+function chAward(c, key, kind){   // tous les joueurs du club key (finPlayers : un prete recu y est, un prete a un autre club non) ; renvoie combien
+  var T=c.teams[key]; if(!T) return 0; var n=0, s=c.season||1;
+  finPlayers(T).forEach(function(p){ var a=p.chp||(p.chp=[]); a.push([kind, s]); if(a.length>3) a.shift(); p.chn=(p.chn||0)+1; n++; });
+  if(key===c.my) CAREER_BGMSG.push('🏆 '+CH_KIND[kind]+'! All your players get the Champion badge.');
+  return n; }
+function chAwardsCheck(c){   // chaque jour / chaque coupe : un titre donne une fois (C.ch / H.ch) ; une vieille sauvegarde : ce qui est deja gagne n'est pas devine apres coup
+  if(!c || !c.teams) return; var s=c.season||1, C=c.cup, H=c.champ;
+  if(!c.chv){ c.chv=1; if(C && C.w) C.ch=1; if(H && H.w) H.ch=1; if(c.phase==='done') c.chd=s; return; }
+  if(C && C.w && !C.ch && C.s===s){ C.ch=1; chAward(c, C.w, 'l'); }
+  if(H && H.w && !H.ch && H.s===s){ H.ch=1; chAward(c, H.w, 'c'); } }
+function chDivAward(c, champs){ if(!c.chv || c.chd===c.season) return; c.chd=c.season; CAREER_DIVS.forEach(function(d){ if(champs[d]) chAward(c, champs[d], 'd'); }); }
+function chBig(){   // vrai si ce match de carriere est dans un gros moment
+  if(typeof S==='undefined' || !S || !S.score || S.tut || typeof CAREER==='undefined' || !CAREER || !CAREER_MATCH || CAREER_MATCH.camp) return false;
+  if(CAREER_MATCH.cup || S.overtime || S.so) return true;
+  return S.period>=3 && S.clock<=CHAMP_X.late && Math.abs(S.score.A-S.score.B)<=1; }
+function chPanicOn(){ return typeof S!=='undefined' && !!S && !S.tut && !!CAREER && !!CAREER_MATCH && !CAREER_MATCH.camp && (!!S.overtime || (S.period>=3 && S.clock<=CHAMP_X.late)); }
+function chInval(){ if(typeof S!=='undefined' && S) S._chN=null; }
+function chCount(side){   // les Champions de cette equipe DANS ce match : patineurs habilles (pas blesses pendant le match) + les 2 gardiens (pas blesses)
+  var T=CAREER.teams[side==='A' ? CAREER_MATCH.my : CAREER_MATCH.opp]; if(!T) return 0; var uids=[], n=0;
+  S.pieces.forEach(function(q){ if(q.team===side && q.type==='sk' && q.uid && !q.vacant && !lnInj(q)) uids.push(q.uid); });
+  if(!uids.length && CAREER_MATCH.roster && CAREER_MATCH.roster[side]) uids=CAREER_MATCH.roster[side].slice();
+  uids.forEach(function(u){ var p=careerPlayerByUid(T, u); if(p && !p.inj && chOn(p)) n++; });
+  [T.goalie, T.goalie2].forEach(function(g){ if(g && !g.inj && chOn(g)) n++; }); return n; }
+function chN(team){ if(typeof S==='undefined' || !S || typeof CAREER==='undefined' || !CAREER || !CAREER_MATCH || !S.pieces) return 0;   // mis en memoire : a chaque echange, periode, blessure (chInval : un changement de ligne)
+  var key=S.period+'|'+S.seqId+'|'+(S.overtime ? 1 : 0)+'|'+(CAREER_LOG && CAREER_LOG.inj ? Object.keys(CAREER_LOG.inj).length : 0), st=S._chN;
+  if(!st || st.k!==key){ st={k:key, A:chCount('A'), B:chCount('B')}; S._chN=st; } return st[team]||0; }
+function chNerve(team){ if(!chBig()) return 0; return Math.round((CHAMP_X.base-CHAMP_X.per*Math.min(CHAMP_X.max, chN(team)))*1e6)/1e6; }   // +30 % ... -20 % ; hors gros moment : 0
+function chIsChamp(q){ return !!q && chOn(careerPieceP(q)); }
+function chPanic(p){ return (p && chPanicOn() && chN(p.team)>=CHAMP_X.max) ? CHAMP_X.panic : 0; }   // NEVER PANIC : des POINTS (0,03)
+function soNv(sh, p){ if(!sh || typeof S==='undefined' || !S || !S.so) return p;   // fusillade : le tireur (humain ou IA) x (1 - 0,15 x nerf) ; apres tout le reste
+  var nv=chNerve(sh.team); if(nv>0 && chIsChamp(sh)) nv=0; if(!nv) return p; return Math.max(0.05, Math.min(0.75, p*(1-CHAMP_X.so*nv))); }
+function chCountT(T){ var n=0; if(!T) return 0; T.skaters.forEach(function(p){ if(chOn(p) && !p.inj && careerLuDressed(T, p.uid)) n++; }); [T.goalie, T.goalie2].forEach(function(g){ if(g && !g.inj && chOn(g)) n++; }); return n; }   // hors match : les habilles + les 2 gardiens
+function chBannerText(n, cup, panic){
+  if(n>=CHAMP_X.max) return ['🧊 NEVER PANIC', n+' Champions. '+(panic ? '+'+Math.round(CHAMP_X.panic*100)+' % on passes and shots.' : 'The team never panics.')];
+  if(n>=6) return ['😌 Big moment: the team is calm', '🏆 '+n+' Champions calm the team.'];
+  if(n>=1) return ['😬 Big moment: a little nervous', '🏆 '+(n===1 ? '1 Champion helps.' : n+' Champions help.')];
+  return ['😬 Big moment: the team is nervous', 'No Champion on the team.']; }
+function chBanner(t1, t2, cls){ var el=document.getElementById('bigMom'); if(!el) return; el.className='bm '+(cls||''); el.innerHTML='<b>'+t1+'</b><span>'+t2+'</span>'; el.hidden=false; clearTimeout(CH_TM); CH_TM=setTimeout(function(){ el.hidden=true; }, 5000); }
+function chWatch(){   // appelee au debut de chaque plan (et de la fusillade) : un gros moment qui COMMENCE = une banniere pour MON equipe (une par periode / prolongation / fusillade ; coupe : 1 au debut + NEVER PANIC a la fin)
+  if(typeof S==='undefined' || !S || typeof CAREER==='undefined' || !CAREER || !CAREER_MATCH || S.tut || S.autoSim || !chBig()) return;
+  var seen=S.chSeen || (S.chSeen={}), cup=!!CAREER_MATCH.cup, key=cup ? 'cup' : (S.so ? 'so' : (S.overtime ? 'ot' : 'p'+S.period)), n=chN(HUMAN_TEAM), pn=(n>=CHAMP_X.max && chPanicOn()), show=false;
+  if(!seen[key]){ seen[key]=1; show=true; if(pn) seen.pn=1; } else if(pn && !seen.pn){ seen.pn=1; show=true; }
+  if(!show) return; var tx=chBannerText(n, cup, pn); chBanner(tx[0], tx[1], n>=CHAMP_X.max ? 'ice' : (n>=6 ? 'ok' : 'bad'));
+  pushLog('<b>'+tx[0]+'</b> — '+tx[1]); }
+function chPgLine(){ if(typeof S==='undefined' || !S || typeof CAREER==='undefined' || !CAREER || !CAREER_MATCH || !CAREER_MATCH.cup) return ''; var a=chN('A'), b=chN('B'); return (a || b) ? '<div class="pgchamp" id="pgChamp">🏆 Champions: you '+a+', them '+b+'</div>' : ''; }
 function careerXpCalc(p, st, goalie, vmul){   // v592 : le calcul pur (sans toucher au joueur, sans hasard) -- la fin du match ET l'apercu de l'annonce ; v825 : vmul = le bon veteran (par defaut : celui de mon club, fige pendant un match)
   var mul=careerAgeMul(p.age)*(vmul!=null ? vmul : vetXpMul(p)), q={cap:p.cap}, out={gain:{}, up:{}, val:{}, xp:{}, lvlFrom:p.lvl, lvl:p.lvl, txp:p.txp}, tot=0;
   (goalie?CAREER_GATTRS:CAREER_ATTRS).forEach(function(k){ var tab=CAREER_XP[k], g=0; for(var a in tab) g+=(st[a]||0)*tab[a];
@@ -17677,7 +17741,7 @@ function offPaintLines(c){
   var opp=g ? (g.home===c.my ? g.away : g.home) : null, at=g ? (g.home===c.my ? 'vs ' : 'at ') : 'vs ';
   var tgt=Math.min(DRESS_N, T.skaters.filter(function(p){ return !p.inj; }).length), dn=L.filter(function(m){ return m.k==='F' || m.k==='D'; }).length;
   var sig=c.my+'|'+T.colors.join()+'|'+(opp ? at+opp : '')+'|'+dn+'/'+tgt+'|'+L.map(function(m){ var p=m.p;
-    return p.uid+':'+m.k+':'+m.x+','+Math.round(m.y)+':'+offRating(T, p)+':'+careerEn(p)+'/'+careerCapN(p)+':'+(p.inj ? 1 : 0)+(careerWaits(T, p) ? 'g' : '')+(p===cur ? 's' : '')+(offStampOf(c, p) ? 'v'+offStampOf(c, p) : '')+(vetOn(p) ? 'V' : '')+(vetMul(T, p)===VET_X.mate ? 'x' : ''); }).join(',');
+    return p.uid+':'+m.k+':'+m.x+','+Math.round(m.y)+':'+offRating(T, p)+':'+careerEn(p)+'/'+careerCapN(p)+':'+(p.inj ? 1 : 0)+(careerWaits(T, p) ? 'g' : '')+(p===cur ? 's' : '')+(offStampOf(c, p) ? 'v'+offStampOf(c, p) : '')+(vetOn(p) ? 'V' : '')+(chOn(p) ? 'C' : '')+(vetMul(T, p)===VET_X.mate ? 'x' : ''); }).join(',')+'|ch'+chCountT(T);
   if(OFF.paint.lines===sig) return;
   var o=offCanvas(800, 1000); if(!o) return;
   var x=o.x;
@@ -17687,6 +17751,7 @@ function offPaintLines(c){
   logoDraw(x, T.logo, 24, 26, 62);   // v707 : mon logo en haut du tableau de l'equipe
   x.fillText(opp ? at+c.teams[opp].nick : 'Lines', 100, 84, 440);
   x.textAlign='right'; x.font='bold 34px '+OFF_MARKER; x.fillStyle=(dn===tgt) ? OFF_INK.blue : OFF_INK.red; x.fillText('Dressed '+dn+'/'+tgt, 776, 80);
+  { var chn=chCountT(T); if(chn>0){ x.font='bold 22px '+OFF_SANS; x.fillStyle='#8a6a10'; x.fillText('🏆 Champions '+chn+'/'+CHAMP_X.max, 776, 106, 300); } }   // v826 : combien de Champions (sous « Dressed », au-dessus de « Goalies » ; aucune zone de toucher ne bouge)
   x.fillStyle=OFF_INK.blue; x.textAlign='center'; x.font='bold 32px '+OFF_MARKER;
   x.fillText('Forwards', M.x0+M.sx-7, 134); x.fillText('Defense', M.x0+2*M.sx+M.w/2, 134); x.fillText('Goalies', M.x0+3*M.sx+M.w/2, 134); x.fillText('Stands', M.x0+3*M.sx+M.w/2, M.sy0-14);
   x.strokeStyle='#c9ccd2'; x.lineWidth=2; x.beginPath(); x.moveTo(M.x0+3*M.sx-8, 108); x.lineTo(M.x0+3*M.sx-8, 980); x.stroke();
@@ -17703,8 +17768,8 @@ function offPaintLines(c){
       x.fillStyle=e>=60 ? '#3fbf5a' : (e>=40 ? '#f0a020' : '#e04040'); x.fillRect(m.x+70, m.y+64, Math.round(46*e/100), 20);
       offCapMark(x, careerCapN(p), m.x+70, m.y+64, 46, 20);   // v709 : le plafond de la saison
       x.fillStyle=ink; x.textAlign='right'; x.font='bold 26px '+OFF_SANS; x.fillText(String(e), m.x+M.w-8, m.y+84); }
-    var vt=vetOn(p), vx=(vetMul(T, p)===VET_X.mate);   // v825 : le bon veteran : contour or (et 🎓 au coin haut gauche : le contour or ne se voit pas sur un aimant or) ; son compagnon x2 : contour vert
-    if(vt || vx){ x.save(); x.lineWidth=6; if(vt){ x.strokeStyle='#f0b400'; offRRect(x, m.x+3, m.y+3, M.w-6, M.h-6, 10); x.stroke(); } if(vx){ x.strokeStyle='#2fae5a'; offRRect(x, m.x+(vt ? 10 : 3), m.y+(vt ? 10 : 3), M.w-(vt ? 20 : 6), M.h-(vt ? 20 : 6), 9); x.stroke(); }  if(vt){ x.shadowColor='transparent'; x.fillStyle='#ffffff'; offRRect(x, m.x-6, m.y-14, 46, 34, 8); x.fill(); x.strokeStyle='#f0b400'; x.lineWidth=3; x.stroke(); x.fillStyle='#16181d'; x.textAlign='center'; x.font='24px '+OFF_SANS; x.fillText('🎓', m.x+17, m.y+12, 42); } x.restore(); }
+    var vt=vetOn(p), vx=(vetMul(T, p)===VET_X.mate), ct=chOn(p);   // v825 : le bon veteran : contour or (et 🎓 au coin haut gauche : le contour or ne se voit pas sur un aimant or) ; son compagnon x2 : contour vert ; v826 : le Champion : 🏆 dans la meme puce (les deux : 🏆🎓, plus large, loin de STARTER)
+    if(vt || vx || ct){ x.save(); x.lineWidth=6; if(vt){ x.strokeStyle='#f0b400'; offRRect(x, m.x+3, m.y+3, M.w-6, M.h-6, 10); x.stroke(); } if(vx){ x.strokeStyle='#2fae5a'; offRRect(x, m.x+(vt ? 10 : 3), m.y+(vt ? 10 : 3), M.w-(vt ? 20 : 6), M.h-(vt ? 20 : 6), 9); x.stroke(); }  if(vt || ct){ var cw=(vt && ct) ? 66 : 46; x.shadowColor='transparent'; x.fillStyle='#ffffff'; offRRect(x, m.x-6, m.y-14, cw, 34, 8); x.fill(); x.strokeStyle='#f0b400'; x.lineWidth=3; x.stroke(); x.fillStyle='#16181d'; x.textAlign='center'; x.font=((vt && ct) ? '20px ' : '24px ')+OFF_SANS; x.fillText((ct ? '🏆' : '')+(vt ? '🎓' : ''), m.x-6+cw/2, m.y+12, cw-4); } x.restore(); }
     if(p===cur){ var sh=p.inj ? 46 : 0;   // v702 : le partant porte l'etiquette STARTER au coin haut droit (a gauche de la croix s'il est blesse)
       x.fillStyle=OFF_INK.red; offRRect(x, m.x+M.w-92-sh, m.y-14, 100, 32, 7); x.fill();
       x.fillStyle='#ffffff'; x.textAlign='center'; x.font='bold 22px '+OFF_SANS; x.fillText('STARTER', m.x+M.w-42-sh, m.y+10); }
@@ -17797,13 +17862,13 @@ function offLuMag(x, T, p, m, cur){ var U=OFF_LU, gold=careerWaits(T, p), body=g
   if(p.inj){ x.textAlign='right'; x.font='bold 20px '+OFF_SANS; x.fillText('Out '+p.inj.left+'d', m.x+U.w-6, m.y+75, 58);   // v708 : en jours (« d » : l'aimant est petit)
     x.fillStyle='#ffffff'; offRRect(x, m.x+U.w-32, m.y-10, 38, 38, 7); x.fill(); x.fillStyle='#d42a2a'; offRRect(x, m.x+U.w-29, m.y-7, 32, 32, 5); x.fill();
     x.fillStyle='#ffffff'; x.fillRect(m.x+U.w-17, m.y-2, 8, 22); x.fillRect(m.x+U.w-24, m.y+5, 22, 8); }
-  var vt=vetOn(p), vx=(vetMul(T, p)===VET_X.mate);   // v825 : le bon veteran : contour or + 🎓 ; son compagnon (XP x2) : contour vert + « XP ×2 » ; les zones de toucher ne bougent pas
-  if(vt || vx){ x.save(); x.lineWidth=5;
+  var vt=vetOn(p), vx=(vetMul(T, p)===VET_X.mate), ct=chOn(p);   // v825 : le bon veteran : contour or + 🎓 ; son compagnon (XP x2) : contour vert + « XP ×2 » ; les zones de toucher ne bougent pas ; v826 : le Champion : la puce 🏆 (seule, meme avec 🎓 : le contour or garde le veteran)
+  if(vt || vx || ct){ x.save(); x.lineWidth=5;
     if(vt){ x.strokeStyle='#f0b400'; offRRect(x, m.x+2.5, m.y+2.5, U.w-5, U.h-5, 9); x.stroke(); }
     if(vx){ x.strokeStyle='#2fae5a'; offRRect(x, m.x+(vt ? 8.5 : 2.5), m.y+(vt ? 8.5 : 2.5), U.w-(vt ? 17 : 5), U.h-(vt ? 17 : 5), 8); x.stroke(); }
     x.restore();
-    if(!p.inj && !(igp>0)){ x.fillStyle=vt ? '#ffffff' : '#2fae5a'; offRRect(x, m.x+U.w-54, m.y+52, 48, 28, 6); x.fill(); x.textAlign='center';
-      if(vt){ x.fillStyle='#16181d'; x.font='20px '+OFF_SANS; x.fillText('🎓', m.x+U.w-30, m.y+73, 40); } else { x.fillStyle='#ffffff'; x.font='bold 17px '+OFF_SANS; x.fillText('XP ×2', m.x+U.w-30, m.y+72, 44); } } }
+    if(!p.inj && !(igp>0)){ x.fillStyle=(vt || ct) ? '#ffffff' : '#2fae5a'; offRRect(x, m.x+U.w-54, m.y+52, 48, 28, 6); x.fill(); x.textAlign='center';
+      if(vt || ct){ x.fillStyle='#16181d'; x.font='20px '+OFF_SANS; x.fillText(ct ? '🏆' : '🎓', m.x+U.w-30, m.y+73, 40); } else { x.fillStyle='#ffffff'; x.font='bold 17px '+OFF_SANS; x.fillText('XP ×2', m.x+U.w-30, m.y+72, 44); } } }
   // v644 (ses notes : « pas besoin des stats de mises au jeu, juste les positions ») : plus de « FO » sur l'aimant
   if(p===cur){ var sh=p.inj ? 46 : 0;   // v702 : le partant porte l'etiquette STARTER (comme sur le tableau de l'equipe)
     x.fillStyle=OFF_INK.red; offRRect(x, m.x+U.w-92-sh, m.y-14, 100, 32, 7); x.fill();
@@ -17816,7 +17881,7 @@ function offPaintLineup(c){
   var sig=Sp ? 'lsp|'+LN_TAB+'|'+c.my+'|'+T.colors.join()+'|'+(opp ? at+opp : '')+'|'+dn+'/'+tgt+'|'+CAREER_LSEL+'|'+Sp.slots.concat(Sp.src).map(function(m){ var p=m.p;
     return m.key+':'+(p ? p.uid+':'+Math.round(m.y)+':'+offRating(T, p)+':'+careerEn(p)+'/'+careerCapN(p)+':'+spotOf(p) : '-'); }).join(',')
     : 'lu|'+c.my+'|'+T.colors.join()+'|'+(opp ? at+opp : '')+'|'+dn+'/'+tgt+'|'+T.lines.names.join('/')+'|'+CAREER_LSEL+'|'+Lo.spots.map(function(m){ var p=m.p;
-    return m.key+':'+(p ? p.uid+':'+Math.round(m.y)+':'+offRating(T, p)+':'+careerEn(p)+'/'+careerCapN(p)+':'+(p.inj ? 1 : 0)+(careerWaits(T, p) ? 'g' : '')+(p===cur ? 's' : '')+':'+spotOf(p)+':'+foRating(p)+':'+chIgPct(p)+':'+(vetOn(p) ? 'V' : '')+(vetMul(T, p)===VET_X.mate ? 'x' : '') : '-'); }).join(',')+'|'+Lo.pairs.map(function(q){ return q.ua+'.'+q.ub+':'+Math.round(chVal(T, q.ua, q.ub)*10); }).join(',')+'|'+CH_BUB;   // v744 : l'integration (-3 %), les traits de chimie, la bulle
+    return m.key+':'+(p ? p.uid+':'+Math.round(m.y)+':'+offRating(T, p)+':'+careerEn(p)+'/'+careerCapN(p)+':'+(p.inj ? 1 : 0)+(careerWaits(T, p) ? 'g' : '')+(p===cur ? 's' : '')+':'+spotOf(p)+':'+foRating(p)+':'+chIgPct(p)+':'+(vetOn(p) ? 'V' : '')+(chOn(p) ? 'C' : '')+(vetMul(T, p)===VET_X.mate ? 'x' : '') : '-'); }).join(',')+'|'+Lo.pairs.map(function(q){ return q.ua+'.'+q.ub+':'+Math.round(chVal(T, q.ua, q.ub)*10); }).join(',')+'|'+CH_BUB;   // v744 : l'integration (-3 %), les traits de chimie, la bulle
   if(OFF.paint.lines===sig) return;
   var o=offCanvas(800, 1000); if(!o) return;
   var x=o.x;
@@ -17867,6 +17932,7 @@ function offLinesLineup(c){   // ▶ Next game : les lignes sur le tableau (v625
     return; }
   var su=CAREER_LSEL!=null ? careerLuGet(T, CAREER_LSEL) : null, sp=su!=null ? careerPlayerByUid(T, su) : null;
   var say=CAREER_MSG || CAREER_LMSG || (careerGmOn(c) ? 'Your coach decides.' : LN_TAB ? lnSpSay(T) : CAREER_LSEL!=null ? (sp ? '<b>'+careerEsc(sp.name)+'</b>: tap a spot.' : 'Tap a player for this spot.') : 'Tap a magnet, then a spot. Tap a line name to rename it.');
+  { var chl=chCountT(T); if(chl>0) say+='<small>🏆 Champions '+chl+'/'+CHAMP_X.max+'</small>'; }   // v826 : combien de Champions dans l'equipe d'aujourd'hui
   sayEl.innerHTML='<div class="who">COACH</div>'+say+(careerGmOn(c) ? ctReqHtml(c) : '');   // court : la bulle ne cache pas le titre du tableau ; v777 : GM only : tes consignes (✓ done / ✗ not done)
   if(tcLineup(c)){ bar.innerHTML='<button class="mbtn play half w1" id="offLineupPlay" onclick="careerLineupGo()">▶ Play</button><button class="mbtn sm sim" id="offSimGame" style="background:#c27a12" onclick="tcSim()">⏩ Sim game</button><button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'; return; }   // v795 : un match du camp : ▶ Play (3D) ou ⏩ Sim game
   if(!careerMyGame(c)){ bar.innerHTML='<button class="mbtn play half w2" id="offNextDay" onclick="careerNextDay()">⏭ Next day</button><button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'; return; }   // v708 : un jour sans match : ⏭ Next day, ‹ Back
@@ -18027,8 +18093,8 @@ function offCardLines(p){ var o=[];   // la sante, en mots (comme careerCardHeal
 function offPaintCard(c, p){   // la carte (800 x 1120, 5:7) : cadre aux couleurs de l'equipe, la fiche sur carton
   var T=c.teams[c.my], gk=offIsGk(T, p), need=careerLevelCost(p.lvl), rows=offCardRows(T, p), H=offCardLines(p), e=careerEn(p);
   var sub=gk ? 'Goalie · '+gkStyleLabel(p)+' · age '+p.age : SPOT_LONG[spotOf(p)]+' · age '+p.age+' · '+((ARCH_INFO[p.archetype]||{}).n||p.archetype)+' · '+(p.hand==='G' ? 'Left shot' : 'Right shot');   // v626 : sa position, sa main
-  var stats=careerCardStats(p, gk).split('<br>'), vc=vetCard(p);   // v825 : le bon veteran (null avant 30 ans)
-  var sig=p.uid+'|'+JSON.stringify(vc)+'|'+T.colors.join()+'|'+p.lvl+'|'+Math.round(p.txp)+'|'+p.pts+'|'+(p.perkPick||[]).join()+'|'+[p.perk, p.perk2].join()+'|'+e+'/'+careerCapN(p)+'|'+H.map(function(l){ return l[0]; }).join()+'|'
+  var stats=careerCardStats(p, gk).split('<br>'), vc=vetCard(p), cc=chCard(p);   // v825 : le bon veteran (null avant 30 ans) ; v826 : le Champion (null sans titre)
+  var sig=p.uid+'|'+JSON.stringify(vc)+'|'+JSON.stringify(p.chp||0)+'|'+T.colors.join()+'|'+p.lvl+'|'+Math.round(p.txp)+'|'+p.pts+'|'+(p.perkPick||[]).join()+'|'+[p.perk, p.perk2].join()+'|'+e+'/'+careerCapN(p)+'|'+H.map(function(l){ return l[0]; }).join()+'|'
     +rows.map(function(r){ return r.k+':'+p[r.k]+'/'+(p[r.k]>=p.cap[r.k] ? careerMaxTxt(p, r.k) : careerCapRange(p, r.k).join('-'))+'/'+(r.at ? 'max' : Math.round(100*p.xp[r.k]/careerXpCost(p, r.k))); }).join(',')+'|'+stats.join()+'|'+careerBadgeLine(p).join()+'|'+sub+'|pg'+CAREER_CARDPG+(CAREER_CARDPG ? JSON.stringify([p.ct, p.pri, p.fam, finLtir(p) ? 1 : 0]) : '');
   if(OFF.paint.card===sig) return;
   var o=offCanvas(OFF_CARD.w, OFF_CARD.h); if(!o) return;
@@ -18051,9 +18117,11 @@ function offPaintCard(c, p){   // la carte (800 x 1120, 5:7) : cadre aux couleur
   x.fillStyle=DIM; x.font='bold 22px '+OFF_SANS; x.fillText('Season wear: max '+careerCapN(p), 440, 296, 316);
   x.font='bold 26px '+OFF_SANS;
   H.forEach(function(l, i){ x.fillStyle=l[1]; x.font='bold 26px '+OFF_SANS; x.fillText(l[0], 44, 340+i*40, W-88); });
-  if(vc && H.length<=1){ var vy=340+H.length*40; x.font='bold 24px '+OFF_SANS; x.textAlign='left';   // v825 : le bon veteran, quand la sante laisse de la place (sinon : seulement dans les badges)
-    if(vc.on){ x.fillStyle='#1f8a45'; x.fillText(gk ? 'Other goalie: XP ×2. Team: +10 %.' : 'Linemates: XP ×2. Team: +10 %.', 44, vy, W-88); }
-    else { x.fillStyle=DIM; x.fillText('🎓 '+vc.t, 44, vy, 420); x.fillStyle='#d9dbe0'; x.fillRect(480, vy-16, 276, 14); x.fillStyle='#e8b730'; x.fillRect(480, vy-16, Math.round(276*vc.pct), 14); } }
+  { var xl=[]; if(vc) xl.push('v'); if(cc) xl.push('c');   // v825 : le bon veteran, v826 : le Champion, quand la sante laisse de la place (2 lignes au plus : 340 et 380 ; sinon : seulement dans les badges)
+    xl.slice(0, Math.max(0, 2-H.length)).forEach(function(k, i){ var vy=340+(H.length+i)*40; x.font='bold 24px '+OFF_SANS; x.textAlign='left';
+      if(k==='c'){ x.fillStyle='#2a6fb0'; x.fillText('🏆 Champion: calm in big moments.', 44, vy, W-88); }
+      else if(vc.on){ x.fillStyle='#1f8a45'; x.fillText(gk ? 'Other goalie: XP ×2. Team: +10 %.' : 'Linemates: XP ×2. Team: +10 %.', 44, vy, W-88); }
+      else { x.fillStyle=DIM; x.fillText('🎓 '+vc.t, 44, vy, 420); x.fillStyle='#d9dbe0'; x.fillRect(480, vy-16, 276, 14); x.fillStyle='#e8b730'; x.fillRect(480, vy-16, Math.round(276*vc.pct), 14); } }); }
   var spend=careerCanSpend(p, gk);   // v620 : un point sans stat sous son plafond ne compte pas (bug Callaway)
   if(spend || p.perkPick){ x.fillStyle=OFF_INK.red; x.font='bold 34px '+OFF_MARKER; x.fillText(spend ? p.pts+' point'+(p.pts>1?'s':'')+' to place' : 'A perk to pick', 44, 428, W-88); }   // v618 : il les place au bureau (▶ Call)
   x.fillStyle=DIM; x.font='bold 24px '+OFF_SANS; x.textAlign='right'; x.fillText('Now', 230, OFF_CARD.y0-58); x.textAlign='left'; x.fillText('Potential', 270, OFF_CARD.y0-58); x.fillText('Next +1', 420, OFF_CARD.y0-58);
@@ -18063,8 +18131,9 @@ function offPaintCard(c, p){   // la carte (800 x 1120, 5:7) : cadre aux couleur
     x.textAlign='left'; x.font='bold 30px '+OFF_SANS; x.fillStyle=DIM; x.fillText(p[r.k]>=p.cap[r.k] ? careerMaxTxt(p, r.k) : rg[0]+'–'+rg[1], 270, r.y);   // v723 : « Max » / « Max +N » au plafond ou au-dela
     if(r.at) x.fillText('—', 420, r.y);
     else { x.fillStyle='#d9dbe0'; x.fillRect(420, r.y-20, 170, 18); x.fillStyle='#3f7fd6'; x.fillRect(420, r.y-20, Math.round(170*Math.min(1, p.xp[r.k]/careerXpCost(p, r.k))), 18); } });
-  var by=OFF_CARD.y0-58, BG=CAREER_BADGE.all.filter(function(k){ return careerBadgeN(p, k)>=1; }).slice(0, vc && vc.on ? 2 : 3);   // v819 : ses badges, a droite des barres (la fiche 3D ne les montrait pas) ; v825 : le bon veteran en prend un (3 au plus)
-  if(BG.length || (vc && vc.on)){ x.textAlign='left'; x.fillStyle=DIM; x.font='bold 24px '+OFF_SANS; x.fillText('Badges', 612, by); by+=12;
+  var by=OFF_CARD.y0-58, BG=CAREER_BADGE.all.filter(function(k){ return careerBadgeN(p, k)>=1; }).slice(0, 3-(vc && vc.on ? 1 : 0)-(cc ? 1 : 0));   // v819 : ses badges, a droite des barres (la fiche 3D ne les montrait pas) ; v825 : le bon veteran en prend un ; v826 : le Champion aussi, en premier (3 blocs au plus)
+  if(BG.length || (vc && vc.on) || cc){ x.textAlign='left'; x.fillStyle=DIM; x.font='bold 24px '+OFF_SANS; x.fillText('Badges', 612, by); by+=12;
+    if(cc){ x.fillStyle=INK; x.font='bold 22px '+OFF_SANS; by+=25; x.fillText('🏆 Champion', 612, by, 146); by+=28; x.fillStyle='#2a6fb0'; x.font='bold 24px '+OFF_SANS; x.fillText('Stays calm', 612, by, 146); by+=14; }
     if(vc && vc.on){ x.fillStyle=INK; x.font='bold 22px '+OFF_SANS; by+=25; x.fillText('🎓 Good', 612, by, 146); by+=25; x.fillText('veteran', 612, by, 146); by+=28; x.fillStyle='#1f8a45'; x.font='bold 24px '+OFF_SANS; x.fillText(gk ? 'Goalie ×2' : 'Mates ×2', 612, by, 146); by+=14; }
     BG.forEach(function(k){ var bs=careerBadgeState(p, k); x.fillStyle=INK; x.font='bold 22px '+OFF_SANS;
       careerBadgeName(k).split(' · ').forEach(function(w){ by+=25; x.fillText(w, 612, by, 146); });
@@ -19355,7 +19424,7 @@ function lmHtml(c){
   var l=lmList(c); if(!l.length) h+='<div class="msub">Nobody matches.</div>';
   l.forEach(function(e){ var p=e.p;
     h+='<div class="lmrow" id="lmRow'+p.uid+'"><div class="oftx"><div class="of1"><b>'+careerEsc(p.name)+'</b> <small>'+finPosTxt(e.H, p)+' · '+(p.age||'?')+' y · '+careerEsc(e.H.city)+' D'+e.d+'</small></div>'
-      +'<div class="of2">OVR <b>'+e.ovr+'</b> · <span class="lmgp">'+e.gp+' of '+e.cg+' games</span></div><div class="of3">'+(vetOn(p) ? '<span class="vetgold">🎓 Good veteran</span> · ' : '')+finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'year')+'</div></div>'
+      +'<div class="of2">OVR <b>'+e.ovr+'</b> · <span class="lmgp">'+e.gp+' of '+e.cg+' games</span></div><div class="of3">'+(chOn(p) ? '<span class="vetgold">🏆 Champion</span> · ' : '')+(vetOn(p) ? '<span class="vetgold">🎓 Good veteran</span> · ' : '')+finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'year')+'</div></div>'
       +'<button class="mbtn lmask" data-lmask="'+p.uid+'" onclick="lmAsk(\''+e.k+'\','+p.uid+')">📞 Ask for a loan</button></div>'; });
   return h+'</div>'; }
 function ofHtml(c){
@@ -19902,7 +19971,7 @@ function gmPickSide(side){ return side==='loan' ? (GMS.ln && GMS.ln.dir==='in' ?
 function gmPickList(c, side){ var sd=gmPickSide(side), T=c.teams[sd==='get' ? GMS.k : c.my], sel=side==='loan' ? (GMS.ln.u!=null ? [GMS.ln.u] : []) : GMS.tr[side];   // l'effectif (meilleurs en haut) sans ceux deja choisis ; No trade : grise
   return finPlayers(T).filter(function(p){ return sel.indexOf(p.uid)<0; }).sort(function(a, b){ return (finRating(b)-finRating(a)) || (a.uid-b.uid); }).map(function(p){ var full=sd==='give' && !!(p.pm && p.pm.nt), nt=full || !!trNtBlock(c, p, sd==='give' ? GMS.k : c.my), loan=!!p.ln, bad=loan || (side==='loan' && (!!p.inj || !!(full)));   // v741 : aussi grise si sa clause « No trade to » bloque ce club ; v742 : un prete ne s'echange pas, ne se re-prete pas
     var key=(side==='loan' && GMS.ln.dir==='in' && lnProtected(c, GMS.k, p));   // un des meilleurs du DG : il ne le prete pas
-    return {p:p, nt:nt || bad || key, rt:finRating(p), t:p.name+' · '+finPosTxt(T, p)+' '+finRating(p), s:'age '+(p.age||'?')+' · '+finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(vetOn(p) ? ' · 🎓 Good veteran' : '')+(loan ? ' · On loan' : '')+(p.inj ? ' · Injured' : '')+(full ? ' · No trade' : '')+(key ? ' · Key player' : '')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : '')}; }); }
+    return {p:p, nt:nt || bad || key, rt:finRating(p), t:p.name+' · '+finPosTxt(T, p)+' '+finRating(p), s:'age '+(p.age||'?')+' · '+finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(chOn(p) ? ' · 🏆 Champion' : '')+(vetOn(p) ? ' · 🎓 Good veteran' : '')+(loan ? ' · On loan' : '')+(p.inj ? ' · Injured' : '')+(full ? ' · No trade' : '')+(key ? ' · Key player' : '')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : '')}; }); }
 function gmPick(uid){ var c=CAREER; if(!c || GMS.scr!=='pick') return; if(GMS.side==='loan'){ var e0=GMS.ln ? gmPickList(c, 'loan').filter(function(q){ return q.p.uid===uid; })[0] : null; if(!e0 || e0.nt) return; GMS.ln.u=uid; GMS.scr='loan'; agRefresh(); return; }
   if(!GMS.tr) return; var e=gmPickList(c, GMS.side).filter(function(q){ return q.p.uid===uid; })[0]; if(!e || e.nt || GMS.tr[GMS.side].length>=TR_X.max) return; GMS.tr[GMS.side].push(uid); GMS.scr='trade'; agRefresh(); }
 function gmDrop(uid){ if(GMS.scr!=='trade' || !GMS.tr) return; ['get', 'give'].forEach(function(s){ GMS.tr[s]=GMS.tr[s].filter(function(u){ return u!==uid; }); }); agRefresh(); }
@@ -19968,7 +20037,7 @@ function gmAnalysis(){ var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat
 function gmoCard(c, key){   // les donnees de la carte doree : {ok, err, sides:[{lab, rows:[{t, s}], cash}], lines:[{id, l, v, k}]}
   var o=c.gmo[key], A=c.teams[c.my], B=c.teams[key], S={b:key, give:(o.give||[]).slice(), get:(o.get||[]).slice(), cash:o.cash||0}, chk=trCheck(c, S), me=chk.me, E=careerEsc;
   var row=function(T, u){ var p=careerPlayerByUid(T, u); if(!p) return {t:'?', s:'Gone'}; var y=p.ct ? p.ct.y : 1;
-    return {t:p.name+' · '+finPosTxt(T, p)+' '+finRating(p), s:'Age '+(p.age||26)+' · '+finFmt(finSalary(p))+' · '+y+(y===1 ? ' year' : ' years')+' left'+(vetOn(p) ? ' · 🎓' : '')+(p.inj ? ' · Injured' : '')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : '')}; };
+    return {t:p.name+' · '+finPosTxt(T, p)+' '+finRating(p), s:'Age '+(p.age||26)+' · '+finFmt(finSalary(p))+' · '+y+(y===1 ? ' year' : ' years')+' left'+(chOn(p) ? ' · 🏆' : '')+(vetOn(p) ? ' · 🎓' : '')+(p.inj ? ' · Injured' : '')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : '')}; };
   var K={ok:chk.ok, err:chk.errs[0]||'', sides:[{lab:'YOU GIVE', rows:S.give.map(function(u){ return row(A, u); }), cash:S.cash>0 ? '+ '+finFmt(S.cash)+' cash' : ''}, {lab:'YOU GET', rows:S.get.map(function(u){ return row(B, u); }), cash:S.cash<0 ? '+ '+finFmt(-S.cash)+' cash' : ''}], lines:[]};
   K.lines.push({id:'cap', l:'Cap after', v:finFmt(me.pay)+' / '+finFmt(me.cap)+(me.capOk ? ' ✓' : ' ✕'), k:me.capOk ? 'ok' : 'bad'});
   K.lines.push({id:'ros', l:'Roster after', v:me.sk+' / '+FA_MAX_SK+((me.skOk && me.floorOk) ? ' ✓' : ' ✕'), k:(me.skOk && me.floorOk) ? 'ok' : 'bad'});
@@ -20016,7 +20085,7 @@ function gmoAna(c, key){   // la page Analysis : l'adjoint (phrases + verdict), 
   var ratio=trWith(function(){ var vg=trValue(c, c.my, Q, 'fair')+(cash<0 ? trCashVal(c, c.my, -cash) : 0), vp=trValue(c, c.my, P, 'fair')+(cash>0 ? trCashVal(c, c.my, cash) : 0); return vp>0 ? vg/vp : 99; });
   s.push(ratio>=GMO_X.sale ? 'I like it.' : (ratio>=GMO_X.close ? 'It is close. Your call.' : 'I do not like it.'));
   var F=A.fin, cA=finCapSpace(c, c.my), cB=me.cap-me.pay, mA=F ? F.b : 0, mB=mA-cash;
-  return {P:P, Q:Q, hp:'You give · '+finPosTxt(A, P)+' '+rP+(vetOn(P) ? ' · 🎓' : ''), hq:'You get · '+finPosTxt(B, Q)+' '+rQ+(vetOn(Q) ? ' · 🎓' : ''), say:s.join(' '), rows:rows, cap:{a:cA, b:cB, t:'Your cap space', v:finFmt(cA)+' → '+finFmt(cB), g:cB>cA ? 'gd' : (cB<cA ? 'bad' : '')}, cash:{a:mA, b:mB, t:'Your cash', v:finFmt(mA)+' → '+finFmt(mB), g:mB>mA ? 'gd' : (mB<mA ? 'bad' : '')}}; }
+  return {P:P, Q:Q, hp:'You give · '+finPosTxt(A, P)+' '+rP+(chOn(P) ? ' · 🏆' : '')+(vetOn(P) ? ' · 🎓' : ''), hq:'You get · '+finPosTxt(B, Q)+' '+rQ+(chOn(Q) ? ' · 🏆' : '')+(vetOn(Q) ? ' · 🎓' : ''), say:s.join(' '), rows:rows, cap:{a:cA, b:cB, t:'Your cap space', v:finFmt(cA)+' → '+finFmt(cB), g:cB>cA ? 'gd' : (cB<cA ? 'bad' : '')}, cash:{a:mA, b:mB, t:'Your cash', v:finFmt(mA)+' → '+finFmt(mB), g:mB>mA ? 'gd' : (mB<mA ? 'bad' : '')}}; }
 function gmoAnaHtml(c, key, T){ var a=gmoAna(c, key), E=careerEsc; if(!a) return '<div class="celldate">The offer is gone.</div>';
   return '<div class="celllist gmana" id="gmAna"><div class="gmassist" id="gmAssist"><b>YOUR ASSISTANT GM</b><div>'+E(a.say)+'</div></div>'
     +'<table class="gmtbl"><tr><td><b>'+E(a.P.name)+'</b><small>'+E(a.hp)+'</small></td><td></td><td><b>'+E(a.Q.name)+'</b><small>'+E(a.hq)+'</small></td></tr>'
@@ -20386,6 +20455,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     if(!gk) h+='<div class="msub">Perks: '+[P4.perk, P4.perk2].filter(Boolean).map(function(k){ return careerEsc((PERK_INFO[k]||{}).n||k); }).join(', ')+'</div>';
     h+='<div class="msub">'+careerCardStats(P4, P4===T4.goalie || P4===T4.goalie2)+'</div>';   // v579 : la saison et la carriere
     { var bl=careerBadgeLine(P4); if(bl.length) h+='<div class="msub bchips">⭐ '+bl.map(function(x){ return '<span class="bchip">'+careerEsc(x)+'</span>'; }).join(' ')+'</div>'; }   // v715 : une puce par badge
+    { var cc4=chCard(P4); if(cc4) h+='<div class="vetbox chbox" id="chBox"><b>🏆 '+cc4.t+'</b><br>Won: '+careerEsc(cc4.won)+'.<br>'+cc4.l[0]+'</div>'; }   // v826 : le Champion (avant le bon veteran)
     { var vc=vetCard(P4); if(vc) h+=vc.on ? '<div class="vetbox" id="vetBox"><b>🎓 '+vc.t+'</b><br>'+(P4===T4.goalie || P4===T4.goalie2 ? 'The other goalie gets XP ×2 in games and practices.' : 'His linemates get XP ×2 in games and practices.')+'<br>The rest of the team gets +10 %.</div>'
       : '<div class="vetbox no" id="vetBox"><b>🎓 '+vc.t+'</b><span class="vetbar"><i style="width:'+Math.round(100*vc.pct)+'%"></i></span>'+vc.l[0]+'</div>'; }   // v825 : le bon veteran
     h+=careerCardHealth(P4);   // v489
@@ -21799,7 +21869,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5099696,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5100592,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
