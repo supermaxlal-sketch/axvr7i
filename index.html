@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v818</title>
+<title>Deck 3D v819</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1652,7 +1652,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v818';
+var GAME_VERSION='v819';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -3495,7 +3495,7 @@ function slapPokeTry(sh){
 function shotOddsDetail(sh, slap){   // ventilation du % de tir (esperance realiste), pour l'affichage ET le diagnostic ; v649 : slap = le slap shot
   if(!sh) return {prob:0, corner:'-', base:0, exp:0, boost:SHOT_BOOST, afterBoost:0, cleanFar:false, cdist:0, cap:null, wideP:0};
   var corners=['TL','TR','BL','BR','5H'], t=corners[0], bc=-1, w=[], sum=0, i;
-  for(i=0;i<corners.length;i++){ var v=shotChance(sh,corners[i]); if(v>bc){ bc=v; t=corners[i]; }   // le tireur vise le coin le plus payant
+  for(i=0;i<corners.length;i++){ var v=shotChance(sh,corners[i]), vb=v+careerBadgeBz(sh, corners[i])/100; if(vb>bc){ bc=vb; t=corners[i]; }   // le tireur vise le coin le plus payant ; v819 : son gros but compte (0 sans badge)
     var wv=Math.pow(v,1.6); w.push(wv); sum+=wv; }                                                   // meme ponderation que goalieGuess
   var base=shotChance(sh,t), exp=0;
   for(i=0;i<corners.length;i++){                                                                     // esperance sur le tirage du gardien
@@ -3508,6 +3508,7 @@ function shotOddsDetail(sh, slap){   // ventilation du % de tir (esperance reali
   var line=shotLineInfo(sh), cleanFar=(!line.screen && !line.blocker);                               // trafic devant le gardien ? (visible)
   var cdist=(sh.team==='A'?(NET_A-sh.c):(sh.c-NET_B)), cap=null;
   if(cleanFar && cdist>=3){ cap=(cdist>=4 ? (slap?0.05:0.02) : (slap?0.10:0.06)); prob=Math.min(prob, cap); }   // tir de loin sans ecran : le gardien voit tout (v649 : le slap shot un peu moins)
+  var _bzb=careerBadgeBz(sh, t); if(_bzb>0) prob=Math.min(0.95, prob+_bzb/100);   // v819 : le gros but de son badge, APRES le plafond des tirs de loin (comme onShotTarget)
   var wideP=wideOf(sh, !!slap);     // rater le filet (visible : angle+distance) ; v649 : +12 au slap shot
   prob=Math.max(0, Math.min(1, prob*(1-wideP)));
   var _prot=!!protHinder(sh); if(_prot) prob*=PROT_SHOT;   // v678 : Protect net
@@ -7170,7 +7171,7 @@ function showDefOrders(){
 }
 function aiMovesFor(p){ var out=[]; for(var k=0;k<DIRS8.length;k++){ var x=p.c,y=p.r; for(var st=1;st<=2;st++){ x+=DIRS8[k][0]; y+=DIRS8[k][1]; if(!onIce(x,y)) break; if(pieceAt(x,y)) break; out.push({c:x,r:y}); } } return out; }
 function aiHasAdjEnemy(c,r,team){ var arr=onIceSkaters(team==='A'?'B':'A'); for(var i=0;i<arr.length;i++){ if(Math.max(Math.abs(arr[i].c-c),Math.abs(arr[i].r-r))===1) return true; } return false; }
-function aiBestShot(sh){ var ts=['TL','TR','BL','BR','5H'], b=null,bp=-1; for(var i=0;i<ts.length;i++){ var pc=shotChance(sh,ts[i]); if(pc>bp){bp=pc;b=ts[i];} } return {t:b,p:bp}; }
+function aiBestShot(sh){ var ts=['TL','TR','BL','BR','5H'], b=null,bp=-1; for(var i=0;i<ts.length;i++){ var pc=shotChance(sh,ts[i])+careerBadgeBz(sh,ts[i])/100; /* v819 : son gros but compte (0 sans badge) */ if(pc>bp){bp=pc;b=ts[i];} } return {t:b,p:bp}; }
 function aiShoot(sh, skipReveal){
   if(typeof S!=='undefined'&&S)S._cineAction='shot';   // indice camera (lecture seule)
   S.aiming=sh.id;
@@ -9144,8 +9145,8 @@ function doShoot(skipReveal, slap){   // v649 : slap = le slap shot (sinon le wr
   document.getElementById('netsvg').innerHTML=buildNetSVG(goalieColorFor(sh), gloveSceneSide(g), netSceneOpts(sh));
   var ang=shotAngle(sh); document.getElementById('sscene').style.transform = ang.tilt ? ('perspective(700px) rotateY('+ang.tilt.toFixed(1)+'deg)') : 'none';
   var targets=['TL','TR','BL','BR','5H'];
-  for(var i=0;i<targets.length;i++){ var b=document.querySelector('#saim .taim[data-t="'+targets[i]+'"]'); if(b){ b.textContent=Math.round(shotChance(sh,targets[i])*100)+'%';
-    var bn=careerBadgeShot(sh, targets[i]); if(bn>0) b.setAttribute('data-bg', '+'+bn); else b.removeAttribute('data-bg'); } }   // v715 : « ⭐ +7 » sous le % d'une cible de son badge (CSS)
+  for(var i=0;i<targets.length;i++){ var b=document.querySelector('#saim .taim[data-t="'+targets[i]+'"]'); if(b){ var bz=careerBadgeBz(sh, targets[i]); b.textContent=Math.round((shotChance(sh,targets[i])+bz/100)*100)+'%';   // v819 : le gros but s'ajoute au % de la cible
+    var bn=careerBadgeShot(sh, targets[i])+bz; if(bn>0) b.setAttribute('data-bg', '+'+bn); else b.removeAttribute('data-bg'); } }   // v715 : « ⭐ +7 » sous le % d'une cible de son badge (CSS)
   document.getElementById('sctx').textContent=((S.scram&&S.scram.id===sh.id)?'GOALIE SCRAMBLING — ':'')+(slap?'Slap shot — ':'')+'Pick your corner — '+sh.name+' (Off '+sh.off+')';
   document.getElementById('sdice').innerHTML=''; document.getElementById('sresult').textContent=''; document.getElementById('sresult').className='sresult';
   document.getElementById('sflash').className='sflash';
@@ -9243,6 +9244,7 @@ function onShotTarget(t){
   var sh=byId(S.aiming); if(!sh){ S.aiming=null; return; }
   document.getElementById('saim').style.display='none';
   var _slap=!!S.slapShot && !S.oneTimerActive; S.slapShot=false;   // v649 : le slap shot
+  var _bz=careerBzStart(sh, t, _slap);   // v819 : gros but : sa cle, le % affiche et son bonus, lus AVANT que rien ne change (null hors carriere / one-timer / filet vide)
   if(_slap && slapPokeTry(sh)) return;                             // il arme : un adversaire colle peut le poker avant le tir
   if(brkTry(sh)){ brkShotFail(sh); return; }                       // v736 : le baton casse sur le tir (pas de tir, rondelle molle libre)
   if(_slap) pushLog('<b>Slap shot</b>: '+sh.name+' winds up and lets it rip!');
@@ -9366,6 +9368,7 @@ function onShotTarget(t){
   prob = Math.min(0.95, prob + feintSpaceBonus(sh.id)); consumeFeintSpace(sh.id);   // spin-o-rama : espace ouvert par la feinte -> +10% sur ce tir, consomme une fois
   prob = Math.min(0.97, prob + cycleShotBonus()); resetCycle();   // cycle : defense brouillee -> +10% par cycle (plafond +30%), consomme sur le tir
   prob = angleProb((_defl && _defl.team===sh.team) ? _defl : sh, prob);   // v575 : l'angle, apres TOUS les bonus (une deviation d'un adversaire reste sous le plafond du tireur ; celle d'un coequipier : son angle a lui)
+  if(_bz && _bz.bonus>0 && !_defl && !_ot) prob=Math.min(0.95, prob+_bz.bonus/100);   // v819 : son gros but : des points sur la probabilite finale, APRES le plafond des tirs de loin, AVANT Protect net (ni deviation, ni one-timer)
   if(protHinder(sh)) prob*=PROT_SHOT;   // v678 : Protect net (meme facteur que shotOddsDetail)
   S._shotProb = prob;   // expose pour tests/diagnostic
   var rl=Math.random();
@@ -9397,6 +9400,7 @@ function onShotTarget(t){
       var goalTxt = _tip ? ('Shot by '+shName+' — the goalie had no chance') : _defl ? ('Tipped by '+_defl.name+' — the goalie had no chance') : (rel==='exact' ? ('the goalie read it ('+gShort+') but it beat him anyway') : (rel==='adjacent' ? ('the goalie was close ('+gShort+') but a step late') : ('the goalie went the wrong way ('+gShort+')')));
       if(_pin){ sfx('ding'); goalTxt='off the '+(_pin.target==='bar'?'crossbar':'post')+' and in — '+goalTxt; }   // v495
       pushLog('<b>GOAL</b> for the '+TEAM_NAME[team]+' ('+(_tip ? _tip.name+', tipped in' : shName+', '+targetLabel(t))+') — '+goalTxt+' — '+S.score.A+' a '+S.score.B+'.');
+      if(!_defl && !_ot) careerBzGoal(sh, _bz);   // v819 : un gros but (avant Top / Low / Five-hole : la derniere place va d'abord au gros but)
       if(!_defl) careerBadgeGoal(sh, t);   // v715 : un but dans la cible d'un badge (la deviation n'a pas de cible)
       if(_ot){ var _ots=careerOtSpot(sh); if(_ots) careerBadgeHit(sh, _ots); }   // v785 : un but sur one-timer : l'endroit du tireur
       S.animating=false; render(); celebrate(team,_tip?_tip.name:shName); return; }
@@ -16447,9 +16451,20 @@ var CAREER_BADGE={keys:['top', 'low', 'hole'], name:{top:'Top corner', low:'Low 
   simShare:{top:0.35, low:0.40, hole:0.25},   // matchs simules : la cible d'un but (repartition fixe : tiree d'un melange de l'uid et d'un compteur, sans toucher au hasard du jeu)
   places:[85.8, 96.9],                       // p.cap.tir + p.tir/100 >= places[0] : 2 places ; >= places[1] : 3 places (sinon 1) -> ~70 / 25 / 5 % des patineurs de la ligue (mesure : 4320 patineurs, 6 ligues)
   aiTir:70, aiProb:0.4};                       // l'IA : un patineur de tir >= aiTir travaille un badge 2 jours de pratique sur 5 (au lieu de son point faible)
+// v819 (son apercu badge15-apercu.jpg) : les badges « GROS BUT » -- un but sur un tir affiche a MOINS de bzPct % ouvre un badge precis : 7 endroits x 3 cibles x voile ou libre = 42 cles
+// « bz:<endroit>:<cible>:<s|o> ». Memes places que les autres badges ; 1er but = +5 d'un coup, +1 % par 10 buts de plus, max +15 (n = 101) ; la pratique les compte, ne les ouvre jamais.
+CAREER_BADGE.bzPct=15;
+CAREER_BADGE.bzSpot={gl:'Goal line', nf:'Net front', ba:'Bad angle', sl:'Slot', ci:'Circle', pt:'Point', lg:'Long shot'};
+CAREER_BADGE.bzTgt={top:'High', low:'Low', hole:'Five-hole'};
+CAREER_BADGE.bz=[];
+Object.keys(CAREER_BADGE.bzSpot).forEach(function(s){ Object.keys(CAREER_BADGE.bzTgt).forEach(function(t){ ['s', 'o'].forEach(function(v){ var k='bz:'+s+':'+t+':'+v;
+  CAREER_BADGE.bz.push(k); CAREER_BADGE.nm2[k]=CAREER_BADGE.bzSpot[s]+' · '+CAREER_BADGE.bzTgt[t]+' · '+(v==='s' ? 'Screened' : 'Open'); CAREER_BADGE.ic2[k]='🚨'; }); }); });
+CAREER_BADGE.all=CAREER_BADGE.all.concat(CAREER_BADGE.bz);
+CAREER_BADGE.hint.bz='a goal on a shot under '+CAREER_BADGE.bzPct+'% opens it';
 var CAREER_BGMSG=[], CAREER_BGCNT=0;   // les messages du jour (mes joueurs ; jamais sauvegardes) ; le compteur des buts simules
 function careerBgFlush(){ var m=CAREER_BGMSG.join(' '); CAREER_BGMSG=[]; return m; }
-function careerBadgeMaxN(){ var b=CAREER_BADGE; return b.earn+b.per*Math.round((b.max-b.bonus)/b.step); }
+function careerBadgeBzIs(k){ return typeof k==='string' && k.indexOf('bz:')===0; }
+function careerBadgeMaxN(k){ var b=CAREER_BADGE; return careerBadgeBzIs(k) ? 1+b.per*Math.round((b.max-b.bonus)/b.step) : b.earn+b.per*Math.round((b.max-b.bonus)/b.step); }   // v819 : un gros but : +5 des le 1er, max +15 a 101
 function careerBadgeKeyOf(t){ var b=CAREER_BADGE; for(var i=0;i<b.keys.length;i++){ if(b.targets[b.keys[i]].indexOf(t)>=0) return b.keys[i]; } return null; }
 var CAREER_BADGE_POT=['tir', 'passe', 'maniement', 'physique', 'vitesse', 'defense'];   // v785 : ses places viennent de la MOYENNE de ses 6 potentiels (son talent global ; son choix « Moyenne des 6 » : le meilleur potentiel donnait 22 % de 3 places, 22 % des patineurs ont 99 quelque part)
 var CAREER_BADGE_PL2=[84.25, 89];   // v785 : moyenne des 6 potentiels (+ moyenne actuelle / 1000) >= [0] : 2 places ; >= [1] : 3 places -> 70,0 / 25,1 / 4,9 % des 720 patineurs d'une ligue neuve (comme la v715 : 70 / 25 / 5)
@@ -16476,13 +16491,15 @@ function careerBadgeSaucerMiss(p, q){ var m=saucerMiss(q); return (q.team===p.te
 function careerBadgeState(p, k){   // {n, state : closed / open / earned / max, bonus (en points de %), k : le chemin vers la suite, to : la prochaine valeur du bonus}
   var b=CAREER_BADGE, n=careerBadgeN(p, k);
   if(n<1) return {n:0, state:'closed', bonus:0, k:0, to:0};
+  if(careerBadgeBzIs(k)){ var ix=Math.floor((n-1)/b.per), bz=Math.min(b.max, b.bonus+ix*b.step);   // v819 : un gros but : acquis des le 1er (+5), +1 par 10 de plus
+    return bz>=b.max ? {n:n, state:'max', bonus:bz, k:0, to:0} : {n:n, state:'earned', bonus:bz, k:(n-1)-ix*b.per, to:bz+b.step}; }
   if(n<b.earn) return {n:n, state:'open', bonus:0, k:n, to:0};
   var idx=Math.floor((n-b.earn)/b.per), bo=Math.min(b.max, b.bonus+idx*b.step);
   if(bo>=b.max) return {n:n, state:'max', bonus:bo, k:0, to:0};
   return {n:n, state:'earned', bonus:bo, k:(n-b.earn)-idx*b.per, to:bo+b.step}; }
 function careerBadgeCan(p, k){ if(!p || !careerBadgeIs(k) || careerIsGoalie(p)!==(CAREER_BADGE.goal.indexOf(k)>=0)) return false; var n=careerBadgeN(p, k);   // v787 : un gardien ne voit que ses 3 badges, un patineur jamais
-  if(n>=careerBadgeMaxN()) return false; if(n>=1) return true; return careerBadgeUsed(p)<careerBadgePlaces(p); }
-function careerBadgeCanPractice(p, k){ return careerBadgeCan(p, k) && (k.indexOf('ot:')!==0 || careerBadgeN(p, k)>=1); }   // v785 : un endroit du One-timer ne s'ouvre pas en pratique
+  if(n>=careerBadgeMaxN(k)) return false; if(n>=1) return true; return careerBadgeUsed(p)<careerBadgePlaces(p); }
+function careerBadgeCanPractice(p, k){ return careerBadgeCan(p, k) && ((k.indexOf('ot:')!==0 && !careerBadgeBzIs(k)) || careerBadgeN(p, k)>=1); }   // v785 : un endroit du One-timer ne s'ouvre pas en pratique ; v819 : ni un gros but
 function careerBadgeAdd(p, k, pend, how, ctx){   // +1 reussite (pend : dans le match en cours) ; renvoie le message (ou '') ; v786 : ctx = le debut du message d'un badge physique (« Big hit! ... »)
   var b=CAREER_BADGE, n1=careerBadgeN(p, k)+1, sn=careerEsc(offSurname(p.name)), nm=careerBadgeName(k), np=(!b.where[k]);   // np : un badge de passe / feinte (v785)
   if(pend){ if(!CAREER_LOG.bg) CAREER_LOG.bg={}; var L=CAREER_LOG.bg[p.uid]||(CAREER_LOG.bg[p.uid]={}); L[k]=(L[k]||0)+1; }
@@ -16495,6 +16512,11 @@ function careerBadgeAdd(p, k, pend, how, ctx){   // +1 reussite (pend : dans le 
     if(n1===1) return '⭐ '+sn+' opens the '+nm+' badge (1 of '+b.earn+').';
     if(n1<b.earn) return how==='practice' ? '⭐ '+sn+' works on '+nm+' in practice: '+n1+' of '+b.earn+'.' : '';
     return ''; }
+  if(careerBadgeBzIs(k)){   // v819 : un gros but ; ctx = « What a goal! Bisson scores on a 9% shot. » (l'ouverture)
+    var zs=careerBadgeState(p, k), zt='+'+zs.bonus+'%'+(zs.state==='max' ? '' : ' · '+zs.k+' of '+b.per+' to +'+zs.to+'%');
+    if(n1===1) return '⭐ '+(ctx || ('What a goal! '+sn+' scores.'))+' New badge: '+nm+', +'+b.bonus+'%.';
+    if((n1-1)%b.per===0) return '⭐ '+sn+'\'s '+nm+' badge is now +'+zs.bonus+'%.';
+    return how==='practice' ? '⭐ '+sn+' works on '+nm+' in practice: '+zt+'.' : '⭐ '+nm+'! '+sn+': '+zt+'.'; }
   if(np){   // v785 : textes de l'apercu
     var ot=(k.indexOf('ot:')===0), at=b.at[k];
     if(ctx && how!=='practice'){   // v786 : badges physiques : « Big hit! #17 goes down and loses the puck. Tremblay opens the Big hitter badge. » / « ... 2 of 10. »
@@ -16515,11 +16537,55 @@ function careerBadgeHit(q, k, ctx){   // v785 : une reussite du match joue (but,
   if(!k || !CAREER_MATCH || !CAREER_LOG || !q || (S && (S.so || S.tut))) return; var p=careerPieceP(q);
   if(!p || !careerBadgeCan(p, k)) return; var m=careerBadgeAdd(p, k, true, 'goal', ctx); if(m) pushLog(m); }
 function careerBadgeCommit(){   // la fin du match : les reussites passent dans les fiches (les deux equipes)
-  if(!CAREER || !CAREER_MATCH || !CAREER_LOG || !CAREER_LOG.bg) return; var L=CAREER_LOG.bg; CAREER_LOG.bg={};
+  if(!CAREER || !CAREER_MATCH || !CAREER_LOG) return;
+  var Q=CAREER_LOG.bzo; if(Q && Q.length){ CAREER_LOG.bzo=[]; Q.forEach(function(o){ var bq=CAREER.bzq || (CAREER.bzq=[]); if(!bq.some(function(x){ return x.u===o.u && x.k===o.k; })) bq.push({u:o.u, k:o.k, pct:o.pct}); }); }   // v819 : les offres « plus de place » passent dans la carriere (une carte apres le match)
+  if(!CAREER_LOG.bg) return; var L=CAREER_LOG.bg; CAREER_LOG.bg={};
   Object.keys(L).forEach(function(u){ var p=careerPlayerByUid(CAREER.teams[CAREER_MATCH.my], +u) || careerPlayerByUid(CAREER.teams[CAREER_MATCH.opp], +u); if(!p) return;
     Object.keys(L[u]).forEach(function(k){ if(!p.bg) p.bg={}; p.bg[k]=(p.bg[k]||0)+L[u][k]; }); }); }
 function careerBadgeShot(sh, t){ if(!CAREER_MATCH || !sh || (S && (S.so || S.tut))) return 0;   // le bonus (points de %) de ce tireur sur cette cible
   var p=careerPieceP(sh), k=careerBadgeKeyOf(t); return (p && k) ? careerBadgeState(p, k).bonus : 0; }
+// ----- v819 : les badges GROS BUT -----
+function careerBzSpot(sh){   // l'endroit du tireur (les deux equipes, en miroir) : d = cases jusqu'a la colonne du filet adverse, a = rangees du centre
+  var d=(sh.team==='A') ? (NET_A-sh.c) : (sh.c-NET_B), a=Math.abs(sh.r-CTR_R);
+  if(d<=0) return 'gl'; if(d<=2) return a<=1 ? 'nf' : 'ba'; if(d<=5) return a<=1 ? 'sl' : 'ci'; return inOffZone(sh.team, sh.c) ? 'pt' : 'lg'; }
+function careerBzKey(sh, t, scr){ return 'bz:'+careerBzSpot(sh)+':'+((t==='TL' || t==='TR') ? 'top' : (t==='5H' ? 'hole' : 'low'))+':'+(scr ? 's' : 'o'); }
+function careerBzNow(sh, t){ var li=shotLineInfo(sh); return careerBzKey(sh, t, !!(li.screen || li.blocker)); }   // voile = un coequipier OU un adversaire dans la ligne du tir
+function careerBzHas(p){ var h=false; if(p && p.bg) Object.keys(p.bg).forEach(function(k){ if(careerBadgeBzIs(k) && p.bg[k]>0) h=true; });
+  var Lb=CAREER_MATCH && CAREER_LOG && CAREER_LOG.bg && p && CAREER_LOG.bg[p.uid]; if(Lb) Object.keys(Lb).forEach(function(k){ if(careerBadgeBzIs(k)) h=true; }); return h; }
+function careerBadgeBz(sh, t){   // le bonus (points de %) de son gros but sur cette cible, a sa case ; carriere seulement ; ni one-timer, ni fusillade, ni lecon (la deviation se sait plus tard : onShotTarget)
+  if(!CAREER_MATCH || !sh || sh.type!=='sk' || (S && (S.so || S.tut || S.oneTimerActive))) return 0;
+  var p=careerPieceP(sh); if(!p || !careerBzHas(p)) return 0; return careerBadgeState(p, careerBzNow(sh, t)).bonus; }
+function careerBzStart(sh, t, slap){   // au DEBUT du tir : {k : la cle, pct : le % affiche, bonus} -- ou null (hors carriere, one-timer, filet vide, fusillade, lecon, gardien)
+  if(!CAREER_MATCH || !CAREER_LOG || !sh || sh.type!=='sk' || (S && (S.so || S.tut || S.oneTimerActive))) return null;
+  if(emptyNet(sh.team==='A' ? 'B' : 'A')) return null; var p=careerPieceP(sh); if(!p || careerIsGoalie(p)) return null;
+  var k=careerBzNow(sh, t); return {k:k, pct:Math.round(shotOddsDetail(sh, !!slap).prob*100), bonus:careerBadgeState(p, k).bonus}; }
+function careerBzGoal(q, bz){   // un BUT (ni deviation, ni one-timer, ni filet vide : onShotTarget) : une reussite de plus pour sa cle, ou l'ouverture si le tir etait sous bzPct %
+  if(!bz || !CAREER_MATCH || !CAREER_LOG || !q || (S && (S.so || S.tut))) return; var p=careerPieceP(q); if(!p || careerIsGoalie(p)) return;
+  var k=bz.k, n=careerBadgeN(p, k); if(n>=1){ careerBadgeHit(q, k); return; }   // deja ouvert : tout but de la meme cle compte, peu importe le %
+  if(bz.pct>=CAREER_BADGE.bzPct) return;
+  var sn=careerEsc(offSurname(p.name)), ctx='What a goal! '+sn+' scores on a '+bz.pct+'% shot.';
+  if(careerBadgeCan(p, k)){ var m=careerBadgeAdd(p, k, true, 'goal', ctx); if(m) pushLog(m); return; }   // une place libre : ouvert, +5 tout de suite
+  if(q.team!=='A') return;   // l'IA : seulement s'il reste une place
+  var Lg=CAREER_LOG.bzo || (CAREER_LOG.bzo=[]); if(Lg.some(function(o){ return o.u===p.uid && o.k===k; })) return;   // la meme cle deux fois dans le match : une seule offre
+  Lg.push({u:p.uid, k:k, pct:bz.pct}); pushLog('⭐ '+ctx+' He can learn '+careerBadgeName(k)+': you decide after the game.'); }
+function bzoCur(c){   // la file d'offres d'apres-match (c.bzq : {u, k, pct}) : le joueur courant ; une offre dont le joueur est parti / a deja la cle tombe, une place libre : la cle s'ouvre tout de suite
+  while(c && c.bzq && c.bzq.length){ var o=c.bzq[0], T=c.teams && c.teams[c.my], p=T && careerPlayerByUid(T, o.u);
+    if(p && !careerIsGoalie(p) && careerBadgeIs(o.k) && careerBadgeN(p, o.k)<1){
+      if(careerBadgeUsed(p)<careerBadgePlaces(p)){ if(!p.bg) p.bg={}; p.bg[o.k]=1; c.bzq.shift(); continue; }
+      return p; }
+    c.bzq.shift(); }
+  if(c && c.bzq) delete c.bzq; return null; }
+function bzoHtml(c){ var p=bzoCur(c); if(!p) return ''; var o=c.bzq[0], E=careerEsc, sn=E(offSurname(p.name)), b=CAREER_BADGE;
+  var h='<div class="mtitle camptitle">🚨 NEW BADGE FOR '+sn.toUpperCase()+'</div>'+(CAREER_MSG ? '<div class="cmsg">'+CAREER_MSG+'</div>' : '')
+    +'<div class="msub">He scored on a '+o.pct+'% shot. He has no free place ('+careerBadgeUsed(p)+' of '+careerBadgePlaces(p)+').</div>'
+    +'<div class="msub">New badge: <b>🚨 '+E(careerBadgeName(o.k))+'</b> · starts at +'+b.bonus+'%. Choose one badge to lose, or keep his badges.</div>';
+  b.all.filter(function(k){ return careerBadgeN(p, k)>=1; }).forEach(function(k){ var s=careerBadgeState(p, k), v=s.bonus>0 ? careerBadgeSg(k)+s.bonus+'%' : s.n+'/'+b.earn;
+    h+='<button class="mbtn cteam" data-bzrep="'+k+'" onclick="bzoReplace(\''+k+'\')"><b>Replace '+E(careerBadgeName(k))+' '+v+'</b><small>'+E(careerBadgeName(k))+' is lost for good</small></button>'; });
+  return h+'<button class="mbtn play" id="bzoKeep" onclick="bzoKeep()">Keep his badges</button>'; }
+function bzoReplace(old){ var c=CAREER; if(!c) return; var p=bzoCur(c); if(!p) return; var o=c.bzq[0]; if(old===o.k || careerBadgeN(p, old)<1) return;
+  delete p.bg[old]; p.bg[o.k]=1; if(p.foc===old) delete p.foc; c.bzq.shift(); if(!c.bzq.length) delete c.bzq;
+  CAREER_MSG='✅ '+careerEsc(p.name)+' learns '+careerEsc(careerBadgeName(o.k))+' (+'+CAREER_BADGE.bonus+'%). '+careerEsc(careerBadgeName(old))+' is gone.'; careerSave(); careerGo('hub', true); }
+function bzoKeep(){ var c=CAREER; if(!c) return; var p=bzoCur(c); if(!p) return; c.bzq.shift(); if(!c.bzq.length) delete c.bzq; CAREER_MSG=''; careerSave(); careerGo('hub', true); }
 function careerBadgeSave(g, t){ return careerBadgeOf(g, (t==='TL' || t==='TR') ? 'ghigh' : 'glow'); }   // v787 : High saves (haut) / Butterfly (bas, entre les jambes) : les points que le tireur perd contre CE gardien (carriere seulement)
 function careerSaveBadge(g, t, prob){   // v787 : un ARRET (arret, prise, rebond ; ni un but, ni un tir a cote, ni un bloc) : compte si la chance de but affichee AVANT son propre badge etait de saveMin % et plus
   if(!g || !CAREER_MATCH || (S && (S.so || S.tut))) return; var k=(t==='TL' || t==='TR') ? 'ghigh' : 'glow', pct=Math.round((prob+careerBadgeOf(g, k)/100)*100); if(pct<CAREER_BADGE.saveMin) return;
@@ -16529,7 +16595,9 @@ function careerBadgeFocus(p){ return (p && p.foc && careerBadgeIs(p.foc) && care
 function careerBadgeHash(a, b){ var x=Math.imul(a|0, 374761393)+Math.imul(b|0, 668265263)|0; x=Math.imul(x^(x>>>13), 1274126177); x^=x>>>16; return (x>>>0)/4294967296; }
 function careerBadgeAi(p, day){   // l'IA : un bon tireur travaille parfois un badge (2 jours sur 5, tire de l'uid et du jour, sans toucher au hasard) : celui qu'il a ouvert, sinon le sien
   var b=CAREER_BADGE; if(careerIsGoalie(p) || (p.tir||0)<b.aiTir || careerBadgeHash(p.uid, day)>=b.aiProb) return null;
-  var open=b.all.filter(function(k){ return careerBadgeN(p, k)>=1 && careerBadgeCan(p, k); }).sort(function(x, y){ return careerBadgeN(p, y)-careerBadgeN(p, x); });
+  var open=b.all.filter(function(k){ return !careerBadgeBzIs(k) && careerBadgeN(p, k)>=1 && careerBadgeCan(p, k); }).sort(function(x, y){ return careerBadgeN(p, y)-careerBadgeN(p, x); });
+  if(!b.keys.some(function(k){ return careerBadgeN(p, k)>=1 && careerBadgeCan(p, k); })){   // v819 : un gros but ouvert et aucun Top / Low / Five-hole ouvert : il le travaille (meme tirage du jour)
+    var zb=b.bz.filter(function(k){ return careerBadgeN(p, k)>=1 && careerBadgeCan(p, k); }).sort(function(x, y){ return careerBadgeN(p, y)-careerBadgeN(p, x); }); if(zb.length) return zb[0]; }
   if(open.length) return open[0]; var k0=b.keys[p.uid%3]; return careerBadgeCan(p, k0) ? k0 : null; }
 function careerBadgeAiG(p, day){   // v787 : l'IA : un bon gardien (arret100 >= aiTir) travaille un badge de gardien (2 jours sur 5, meme tirage du jour) : celui qu'il a ouvert, sinon le sien
   var b=CAREER_BADGE; if((p.arret100||0)<b.aiTir || careerBadgeHash(p.uid, day)>=b.aiProb) return null;
@@ -16548,8 +16616,9 @@ function careerBadgeSimGoal(sc, mine){   // un but d'un match simule : sa cible 
   var s=CAREER_BADGE.simShare, r=careerBadgeHash(sc.uid, ++CAREER_BGCNT), k=r<s.top ? 'top' : (r<s.top+s.low ? 'low' : 'hole');
   if(!careerBadgeCan(sc, k)) return; var m=careerBadgeAdd(sc, k, false, 'goal'); if(mine && m) CAREER_BGMSG.push(m); }
 function careerBadgeLine(p){ return CAREER_BADGE.all.filter(function(k){ return careerBadgeN(p, k)>=1; }).map(function(k){ var s=careerBadgeState(p, k); return careerBadgeName(k)+' '+(s.bonus>0 ? careerBadgeSg(k)+s.bonus+'%' : s.n+'/'+CAREER_BADGE.earn); }); }   // les puces de la fiche ; v787 : le signe moins pour un gardien
-function careerBadgeHint(k){ var b=CAREER_BADGE; return b.hint[k] || b.hint[k.indexOf('ot:')===0 ? 'ot' : k]; }
+function careerBadgeHint(k){ var b=CAREER_BADGE; return b.hint[k] || b.hint[k.indexOf('ot:')===0 ? 'ot' : (careerBadgeBzIs(k) ? 'bz' : k)]; }
 function careerBadgeStatus(p, k){ var b=CAREER_BADGE, s=careerBadgeState(p, k);   // le texte d'un badge dans le choix
+  if(careerBadgeBzIs(k) && s.state!=='closed') return s.state==='max' ? 'Max +'+s.bonus+'%' : '+'+s.bonus+'% · '+s.k+' of '+b.per+' to +'+s.to+'%';   // v819 : « +5% · 3 of 10 to +6% »
   if(s.state==='closed') return careerBadgeCan(p, k) ? 'Not open · '+careerBadgeHint(k) : 'No place left ('+careerBadgeUsed(p)+' of '+careerBadgePlaces(p)+')';
   if(s.state==='open') return 'Learning: '+s.n+' of '+b.earn+(b.unit[k] ? ' · '+b.unit[k] : ' goals');
   var sg=careerBadgeSg(k), gk=(sg!=='+');   // v787 : un gardien : « Earned · shots high −5% · 2 of 10 to −6% »
@@ -16605,6 +16674,7 @@ function pracRender(){ var c=CAREER, el=document.getElementById('pracCard'); if(
           +'<div class="psub">Goalies: places from goalie potential (most 1, some 2, rare 3). A badge replaces the stat practice.</div></div>';
         else { h+='<div class="ppick"><div class="plbl">STATS</div><div class="pkeys">'+keyBtns+'</div><div class="plbl">BADGES <span class="pplc">⭐ '+careerBadgeUsed(p)+' of '+careerBadgePlaces(p)+' places used</span></div>'
           +'<div class="plbl sub">SHOOTING</div>'+CAREER_BADGE.keys.map(bbtn).join('')
+          +'<div class="plbl sub">BIG GOALS</div>'+(function(){ var op=CAREER_BADGE.bz.filter(function(k4){ return careerBadgeN(p, k4)>=1; }); return op.length ? op.map(bbtn).join('') : '<div class="psub">Score on a shot under '+CAREER_BADGE.bzPct+'% to open one.</div>'; })()   // v819 : seulement ceux qu'il a ouverts
           +'<div class="plbl sub">PASS AND DEKE</div>'+['ot:lc', 'ot:rc', 'ot:slot', 'ot:lp', 'ot:rp', 'lpass', 'saucer', 'dangle'].map(bbtn).join('')
           +'<div class="plbl sub">PHYSICAL</div>'+CAREER_BADGE.phys.map(bbtn).join('')
           +'<div class="psub">His places come from his overall potential. A badge replaces the stat practice.</div></div>'; } } });
@@ -17494,7 +17564,7 @@ function offPaintCard(c, p){   // la carte (800 x 1120, 5:7) : cadre aux couleur
   var sub=gk ? 'Goalie · '+gkStyleLabel(p)+' · age '+p.age : SPOT_LONG[spotOf(p)]+' · age '+p.age+' · '+((ARCH_INFO[p.archetype]||{}).n||p.archetype)+' · '+(p.hand==='G' ? 'Left shot' : 'Right shot');   // v626 : sa position, sa main
   var stats=careerCardStats(p, gk).split('<br>');
   var sig=p.uid+'|'+T.colors.join()+'|'+p.lvl+'|'+Math.round(p.txp)+'|'+p.pts+'|'+(p.perkPick||[]).join()+'|'+[p.perk, p.perk2].join()+'|'+e+'/'+careerCapN(p)+'|'+H.map(function(l){ return l[0]; }).join()+'|'
-    +rows.map(function(r){ return r.k+':'+p[r.k]+'/'+(p[r.k]>=p.cap[r.k] ? careerMaxTxt(p, r.k) : careerCapRange(p, r.k).join('-'))+'/'+(r.at ? 'max' : Math.round(100*p.xp[r.k]/careerXpCost(p, r.k))); }).join(',')+'|'+stats.join()+'|'+sub+'|pg'+CAREER_CARDPG+(CAREER_CARDPG ? JSON.stringify([p.ct, p.pri, p.fam, finLtir(p) ? 1 : 0]) : '');
+    +rows.map(function(r){ return r.k+':'+p[r.k]+'/'+(p[r.k]>=p.cap[r.k] ? careerMaxTxt(p, r.k) : careerCapRange(p, r.k).join('-'))+'/'+(r.at ? 'max' : Math.round(100*p.xp[r.k]/careerXpCost(p, r.k))); }).join(',')+'|'+stats.join()+'|'+careerBadgeLine(p).join()+'|'+sub+'|pg'+CAREER_CARDPG+(CAREER_CARDPG ? JSON.stringify([p.ct, p.pri, p.fam, finLtir(p) ? 1 : 0]) : '');
   if(OFF.paint.card===sig) return;
   var o=offCanvas(OFF_CARD.w, OFF_CARD.h); if(!o) return;
   var x=o.x, W=OFF_CARD.w, INK='#15171b', DIM='#6a707b', hd=offInk(T.colors[0]);
@@ -17525,6 +17595,11 @@ function offPaintCard(c, p){   // la carte (800 x 1120, 5:7) : cadre aux couleur
     x.textAlign='left'; x.font='bold 30px '+OFF_SANS; x.fillStyle=DIM; x.fillText(p[r.k]>=p.cap[r.k] ? careerMaxTxt(p, r.k) : rg[0]+'–'+rg[1], 270, r.y);   // v723 : « Max » / « Max +N » au plafond ou au-dela
     if(r.at) x.fillText('—', 420, r.y);
     else { x.fillStyle='#d9dbe0'; x.fillRect(420, r.y-20, 170, 18); x.fillStyle='#3f7fd6'; x.fillRect(420, r.y-20, Math.round(170*Math.min(1, p.xp[r.k]/careerXpCost(p, r.k))), 18); } });
+  var by=OFF_CARD.y0-58, BG=CAREER_BADGE.all.filter(function(k){ return careerBadgeN(p, k)>=1; }).slice(0, 3);   // v819 : ses badges, a droite des barres (la fiche 3D ne les montrait pas)
+  if(BG.length){ x.textAlign='left'; x.fillStyle=DIM; x.font='bold 24px '+OFF_SANS; x.fillText('Badges', 612, by); by+=12;
+    BG.forEach(function(k){ var bs=careerBadgeState(p, k); x.fillStyle=INK; x.font='bold 22px '+OFF_SANS;
+      careerBadgeName(k).split(' · ').forEach(function(w){ by+=25; x.fillText(w, 612, by, 146); });
+      by+=28; x.fillStyle=bs.bonus>0 ? '#1f8a45' : '#b07a10'; x.font='bold 26px '+OFF_SANS; x.fillText(bs.bonus>0 ? careerBadgeSg(k)+bs.bonus+'%' : bs.n+' of '+CAREER_BADGE.earn, 612, by); by+=14; }); }
   x.textAlign='left'; x.fillStyle=INK; x.font='bold 28px '+OFF_SANS;
   var sn=stats.length, sdy=sn<=3 ? 36 : (sn<=6 ? 30 : 25); if(sn>3) x.font='bold 24px '+OFF_SANS;   // v722 : les lignes de coupe : plus serrees, la fiche ne deborde pas
   stats.forEach(function(t, i){ x.fillText(t, 44, (sn>3 ? 912 : 930)+i*sdy, W-88); });
@@ -19538,9 +19613,10 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
   if(!inPrac && v==='camp' && !(c && tcPending(c))){ v='hub'; CAREER_VIEW='hub'; }
   if(!inPrac && v==='offers' && (!c || careerCoachOn(c))){ v='hub'; CAREER_VIEW='hub'; }   /* v818 : Offers n'existe pas en Coach only */
   if(!inPrac && v==='rights'){ v='minors'; CAREER_VIEW='minors'; }   /* v793 : les droits sont dans l'ecran MINORS */
-  if(!inPrac && v==='hub' && c && !c.job){ if(mnrCur(c)){ v='minrel'; CAREER_VIEW='minrel'; } else if(mnaCur(c)){ v='mnask'; CAREER_VIEW='mnask'; } }   /* v793 : « Who do you release? » (23 ans, Call him up sans place), puis le jeune impatient : une carte par-dessus le bureau */
+  if(!inPrac && v==='hub' && c && !c.job){ if(mnrCur(c)){ v='minrel'; CAREER_VIEW='minrel'; } else if(mnaCur(c)){ v='mnask'; CAREER_VIEW='mnask'; } else if(bzoCur(c)){ v='bzoffer'; CAREER_VIEW='bzoffer'; } }   // v819 : puis « NEW BADGE FOR ... » (un gros but sans place libre), un joueur a la fois   /* v793 : « Who do you release? » (23 ans, Call him up sans place), puis le jeune impatient : une carte par-dessus le bureau */
   if(!inPrac && v==='minrel' && !(c && mnrCur(c))){ v='hub'; CAREER_VIEW='hub'; }
-  if(!inPrac && v==='mnask' && !(c && mnaCur(c))){ v='hub'; CAREER_VIEW='hub'; if(c && !c.job && mnrCur(c)){ v='minrel'; CAREER_VIEW='minrel'; } }
+  if(!inPrac && v==='mnask' && !(c && mnaCur(c))){ v='hub'; CAREER_VIEW='hub'; if(c && !c.job && mnrCur(c)){ v='minrel'; CAREER_VIEW='minrel'; } else if(c && !c.job && bzoCur(c)){ v='bzoffer'; CAREER_VIEW='bzoffer'; } }
+  if(!inPrac && v==='bzoffer' && !(c && !c.job && bzoCur(c))){ v='hub'; CAREER_VIEW='hub'; }   // v819
   if(!inPrac && v==='sumct' && !(c && sumOn(c) && c.sum && c.sum.ph==='ct')){ v='hub'; CAREER_VIEW='hub'; }   /* v794 : CONTRACTS ENDING et JULY 1 n'existent que pendant l'ete */
   if(!inPrac && v==='sumj1' && !(c && sumOn(c) && c.sum && c.sum.ph==='j1')){ v='hub'; CAREER_VIEW='hub'; }
   if(!inPrac && v==='draft'){ if(c && drPending(c)) drStep(c); else { v='hub'; CAREER_VIEW='hub'; } }   /* v792 : DRAFT DAY n'existe qu'entre les rencontres de fin de saison et la nouvelle saison (l'ordi choisit jusqu'a ton tour) */
@@ -19609,6 +19685,8 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     h+=mnrHtml(c);   // v793 : Who do you release?
   } else if(v==='mnask'){
     h+=mnaHtml(c);   // v793 : Coach, when do I get my spot?
+  } else if(v==='bzoffer'){
+    h+=bzoHtml(c);   // v819 : NEW BADGE FOR ... (Replace <badge> / Keep his badges)
   } else if(v==='eos'){
     h+=eosHtml(c);   // v788 : un joueur de fin de saison (sans 3D)
   } else if(v==='ctalk'){
