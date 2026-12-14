@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v834</title>
+<title>Deck 3D v835</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -36,8 +36,9 @@
   #g3d,.g3dload{display:none;}
   :where(body.view3d,body.g3dboot) .boardwrap{position:relative;}
   body.view3d #g3d{display:block;position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;touch-action:none;}
-  body.view3d #board{visibility:hidden;}
-  body.g3dboot:not(.view3d) .g3dload{display:block;position:absolute;right:8px;bottom:8px;z-index:46;background:rgba(10,22,36,.86);color:#eaf3ff;font-size:11px;font-weight:800;padding:4px 8px;border-radius:6px;pointer-events:none;}
+  body.view3d #board{visibility:hidden;content-visibility:hidden;}   /* v835 : la 3D joue : la glace 2D n'est plus mise en page ni peinte (ses cases restent : les touchers de la 3D les lisent) */
+  body.g3dboot:not(.view3d) #board{visibility:hidden;}   /* v835 (son choix « La cacher, en secours ») : pendant le chargement de la 3D, un ecran de chargement, jamais la 2D */
+  body.g3dboot:not(.view3d) .g3dload{display:flex;align-items:center;justify-content:center;position:absolute;inset:0;z-index:2;background:#0a1624;color:#eaf3ff;font-size:16px;font-weight:800;pointer-events:none;}
   /* v479 : tir vise en 3D -- la carte de tir devient transparente en haut de l'ecran ; la 3D montre le tir vu du tireur */
   body.view3d #shotOverlay{align-items:flex-start;padding-top:52px;pointer-events:none;background:transparent !important;}
   body.view3d #shotOverlay .scard{background:transparent;border-color:transparent;box-shadow:none;pointer-events:none;}
@@ -1687,7 +1688,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v834';
+var GAME_VERSION='v835';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -12034,6 +12035,7 @@ function render(){
   if(lbn){ lbn.style.display=_callCar?'inline-block':'none'; if(_callCar){ var _cp=callPct(_callCar, sp), _st=!!strideMove(sp, _callCar); if(_st && _cp!=null) _cp=Math.min(99, _cp+STRIDE_BONUS);
       lbn.textContent='🙋 Call for it'+(_st?' — in stride':'')+(_cp!=null?(' ('+_cp+'%)'):''); } }   // v419 : passe dans la course
 
+  var in3=hj3dActive();   // v835 : la 3D joue : des cases legeres (classes, % et cibles, que la 3D lit), sans image, anneau, rondelle ni animation 2D
   var grid=document.getElementById('grid'); grid.innerHTML='';
   // la grille et le plateau suivent COLS/ROWS (plus de 17x7 code en dur dans le CSS)
   grid.style.gridTemplateColumns='repeat('+COLS+',1fr)'; grid.style.gridTemplateRows='repeat('+ROWS+',1fr)';
@@ -12084,6 +12086,7 @@ function render(){
       }
       if(S.lunge && S.lunge.id===p.id){ var lmag=S.lunge.kind==='hold'?14:42; pawn.classList.add('lunge'); pawn.classList.add(S.lunge.kind==='hold'?'hold':'press'); pawn.style.setProperty('--lx',(S.lunge.dx*lmag)+'%'); pawn.style.setProperty('--ly',(S.lunge.dy*lmag)+'%'); }
       var _sl=S.slides&&S.slides[p.id];
+      if(in3) _sl=null;   // v835
       if(_sl && _sl.pts && pawn.animate){   // v408 : COURBE -- le pion suit l'arc case par case (Web Animations)
         var _kf=[]; for(var _ki=0;_ki<_sl.pts.length;_ki++) _kf.push({transform:'translate('+(_sl.pts[_ki].dx*122)+'%,'+(_sl.pts[_ki].dy*122)+'%)'});
         _kf.push({transform:'translate(0,0)'});
@@ -12093,15 +12096,15 @@ function render(){
       if(S.rcvPop===p.id){ pawn.classList.add('rcvpop'); }
       if(_sl) pawn.classList.add('landed');
       var _ld=liveDriftOf(p.id);   // v798 : Live : il glisse DOUCEMENT vers sa case, sur tout le temps qui reste avant son instant (delai negatif = on reprend ou il en est)
-      if(_ld && !_ld.idle && pawn.animate && !S.paused){ try{ var _le=liveElapsed(), _a0=liveVisAt(_ld,_le), _a1=liveVisEnd(_ld), _left=Math.max(1, (_ld.L*_ld.T-_le)*1000); pawn.animate([{transform:'translate('+((_a0.c-p.c)*122)+'%,'+((_a0.r-p.r)*122)+'%)'}, {transform:'translate('+((_a1.c-p.c)*122)+'%,'+((_a1.r-p.r)*122)+'%)'}], {duration:_left, easing:'linear', fill:'forwards'}); }catch(e){} }   /* v800 : continu, a sa vraie vitesse (1 case par T) */
-      pawn.innerHTML='<img class="simg" src="'+(p.type==='g'?SPRITES_G:SPRITES)[p.team+spriteKeyHand(p)]+'" alt="">';
-      if(p.type==='sk' && p.team===HUMAN_TEAM && p.onIce && souOn(p)){ var _sv=Math.round(souOf(p)), _sm=souMaxOf(p), _sr=document.createElement('div');   // v716 : l'anneau de souffle sous mes patineurs (se vide comme une horloge ; vert / orange / rouge)
+      if(!in3 && _ld && !_ld.idle && pawn.animate && !S.paused){ try{ var _le=liveElapsed(), _a0=liveVisAt(_ld,_le), _a1=liveVisEnd(_ld), _left=Math.max(1, (_ld.L*_ld.T-_le)*1000); pawn.animate([{transform:'translate('+((_a0.c-p.c)*122)+'%,'+((_a0.r-p.r)*122)+'%)'}, {transform:'translate('+((_a1.c-p.c)*122)+'%,'+((_a1.r-p.r)*122)+'%)'}], {duration:_left, easing:'linear', fill:'forwards'}); }catch(e){} }   /* v800 : continu, a sa vraie vitesse (1 case par T) */
+      if(!in3) pawn.innerHTML='<img class="simg" src="'+(p.type==='g'?SPRITES_G:SPRITES)[p.team+spriteKeyHand(p)]+'" alt="">';
+      if(!in3 && p.type==='sk' && p.team===HUMAN_TEAM && p.onIce && souOn(p)){ var _sv=Math.round(souOf(p)), _sm=souMaxOf(p), _sr=document.createElement('div');   // v716 : l'anneau de souffle sous mes patineurs (se vide comme une horloge ; vert / orange / rouge)
         _sr.className='souring'; _sr.setAttribute('data-lv', souLevel(_sv)); _sr.setAttribute('data-sou', String(_sv)); _sr.setAttribute('data-max', String(_sm)); _sr.style.setProperty('--sou', String(_sv)); _sr.setAttribute('style', 'background:conic-gradient(var(--souc) '+(_sv*3.6)+'deg, rgba(10,30,50,.28) 0)'); pawn.appendChild(_sr); }
-      if(p.type==='sk' && (p.speed||0)>0){ var _sp=document.createElement('div'); _sp.className='pspeed'; _sp.textContent=(facingOf(p).dc>0?'»':'«').repeat(Math.min(5,p.speed)); pawn.appendChild(_sp); }
+      if(!in3 && p.type==='sk' && (p.speed||0)>0){ var _sp=document.createElement('div'); _sp.className='pspeed'; _sp.textContent=(facingOf(p).dc>0?'»':'«').repeat(Math.min(5,p.speed)); pawn.appendChild(_sp); }
       if(p.type==='sk'){ var _fwd=(facingOf(p).dc===dir(p.team)); pawn.setAttribute('data-facing', _fwd?'fwd':'back'); }   // data-facing sert au miroir du sprite ; la fleche visible est retiree (jugee inutile)
 
       
-      if(S.puckOwner===p.id && S._foFly!==p.id){ var pk=document.createElement('div'); pk.className='puck';
+      if(!in3 && S.puckOwner===p.id && S._foFly!==p.id){ var pk=document.createElement('div'); pk.className='puck';
         var pp2=(p.type==='g'?PUCKPOS_G:PUCKPOS)[p.team+spriteKeyHand(p)]; if(pp2){ var _pkx=(p.type==='sk' && facingOf(p).dc!==dir(p.team)) ? (100-pp2.x) : pp2.x; pk.style.right='auto'; pk.style.left=_pkx+'%'; pk.style.top=pp2.y+'%'; pk.style.transform='translate(-50%,-50%)'; pk.style.width='24%'; pk.style.height='24%'; }
         pawn.appendChild(pk); }
       cell.appendChild(pawn);
@@ -12113,7 +12116,7 @@ function render(){
       if(gq){
         var gp=document.createElement('div');
         gp.className='pawn ghostpawn '+gq.team+(gq.type==='g'?' g spr':' spr');
-        gp.innerHTML='<img class="simg" src="'+(gq.type==='g'?SPRITES_G:SPRITES)[gq.team+spriteKeyHand(gq)]+'" alt="">';
+        if(!in3) gp.innerHTML='<img class="simg" src="'+(gq.type==='g'?SPRITES_G:SPRITES)[gq.team+spriteKeyHand(gq)]+'" alt="">';
         if(gq.type==='sk'){ var _gfwd=(facingOf(gq).dc===dir(gq.team)); gp.setAttribute('data-facing', _gfwd?'fwd':'back'); }   // le fantome pivote avec le joueur (miroir du sprite)
         cell.appendChild(gp);
         clickable=true;
@@ -12696,7 +12699,8 @@ function hj3dRoom(){   // v507 : la chambre -- tous les joueurs de chaque equipe
   return out;
 }
 function hj3dActive(){ return typeof HJ3D!=='undefined' && !!HJ3D && !!HJ3D.cb && !!VIEW3D_ON && !HJ3D.failed; }
-function hj3dApplyView(){ if(!document.body) return; document.body.classList.toggle('view3d', hj3dActive()); hj3dFit(); }
+function hj3dApplyView(){ if(!document.body) return; var was=document.body.classList.contains('view3d'), on=hj3dActive(); document.body.classList.toggle('view3d', on); hj3dFit();
+  if(was && !on && typeof S!=='undefined' && S && S.pieces){ try{ render(); }catch(e){} } }   // v835 : la 2D de secours revient : elle se redessine au complet (images, rondelle)
 function hj3dFit(){   // le canevas prend la taille de la glace, en pixels reels (plafond x2 : les petits telephones)
   if(typeof HJ3D==='undefined' || !HJ3D) return;
   var cv=document.getElementById('g3d'), bw=document.querySelector('.boardwrap'); if(!cv || !bw) return;
