@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v829</title>
+<title>Deck 3D v830</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1680,7 +1680,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v829';
+var GAME_VERSION='v830';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -15289,7 +15289,7 @@ var GM_NAMES=['Hall','Rossi','Okafor','Berg','Lund','Moreau','Novak','Tremblay',
 var GM_STY={tough:'Tough', fair:'Fair', youth:'Likes youth', win:'Win now'};
 var GM_HINT={tough:'He is a tough one.', fair:'He is a fair man.', youth:'He loves young players.', win:'He wants to win now.'};
 var GM_POSN={F:'forward', D:'defenseman', G:'goalie'}, GM_POSP={F:'forwards', D:'defensemen', G:'goalies'};
-var TR_X={thr:{tough:1.20, fair:1.05, youth:1.10, win:1.10}, ownYoung:1.5, short:0.80, step:250000, cash:30, need:1.15, young:1.15, old:0.85, ageOld:31, rdy:1.05, win:1.15, max:3, weekly:3, know:3, offer:0.4, ai:1/3, mt:-3, mtMin:-12, since:3, morLoyal:-15, morTop:-8, morWin:10, tries:60, cashMax:0.5, over:1, fcRoom:0.02, fcWorth:5, fvMin:2, fvMax:6, fvExp:2, fvYes:0.95, fvNo:1.05, bidLo:0, bidHi:0.15, limLo:1.1, limHi:1.4, raiseLo:0.10, raiseHi:0.15};   // v767 : la surenchere (bid : son depart = ce que le DG demande x 1 a 1,15 ; lim : sa limite cachee = depart x 1,10 a 1,40 ; raise : il monte de 10 a 15 % au-dessus de ta valeur)   // v741 : fcRoom = un club avec moins de 2 % de place sous son plafond se debarrasse de n'importe qui ; fvMin / fvMax = la faveur arrive 2 a 6 semaines apres ; fvExp = sans reponse en 2 semaines : Non ; fvYes / fvNo = son seuil, une fois
+var TR_X={thr:{tough:1.20, fair:1.05, youth:1.10, win:1.10}, ownYoung:1.5, short:0.80, step:250000, fine:10000, cash:30, need:1.15, young:1.15, old:0.85, ageOld:31, rdy:1.05, win:1.15, max:3, weekly:3, know:3, offer:0.4, ai:1/3, mt:-3, mtMin:-12, since:3, morLoyal:-15, morTop:-8, morWin:10, tries:60, cashMax:0.5, over:1, fcRoom:0.02, fcWorth:5, fvMin:2, fvMax:6, fvExp:2, fvYes:0.95, fvNo:1.05, bidLo:0, bidHi:0.15, limLo:1.1, limHi:1.4, raiseLo:0.10, raiseHi:0.15};   // v767 : la surenchere (bid : son depart = ce que le DG demande x 1 a 1,15 ; lim : sa limite cachee = depart x 1,10 a 1,40 ; raise : il monte de 10 a 15 % au-dessus de ta valeur)   // v741 : fcRoom = un club avec moins de 2 % de place sous son plafond se debarrasse de n'importe qui ; fvMin / fvMax = la faveur arrive 2 a 6 semaines apres ; fvExp = sans reponse en 2 semaines : Non ; fvYes / fvNo = son seuil, une fois
 var TR_MEMO=null;
 function trBegin(){ TR_MEMO={need:{}, lg:null, st:{}}; }
 function trEnd(){ TR_MEMO=null; }
@@ -15347,10 +15347,11 @@ function trCheck(c, S){   // la proposition est-elle permise ? {ok, errs, me, th
   if(!th.capOk) errs.push(B.city+' would be over the cap.'); if(!th.skOk || !th.gOk) errs.push(B.city+'\'s roster would be full.'); if(!th.floorOk) errs.push(B.city+' would be short of players.'); if(!th.cashOk) errs.push(B.city+' cannot pay that.'); if(!th.starOk) errs.push(B.city+' already has '+FIN_STAR.max+' players rated '+FIN_STAR.at+'+.');
   return {ok:!errs.length, errs:errs, me:me, th:th}; }
 function trPosTxt(c, key, p){ return finPosTxt(c.teams[key], p); }
+function trFmt(n){ var a=Math.abs(Math.round(n)); return a>=999500 && a<1e7 ? (n<0 ? '−' : '')+'$'+(Math.round(a/1e4)/100).toFixed(2).replace(/0$/, '')+'M' : finFmt(n); }   // v830 : l'argent d'un echange au 10 K$ pres : $1.04M (finFmt dirait $1.0M)
 function trText(c, S){ var B=c.teams[S.b], A=c.teams[c.my], g=S.get.map(function(u){ var p=careerPlayerByUid(B, u); return p ? p.name : '?'; }), v=S.give.map(function(u){ var p=careerPlayerByUid(A, u); return p ? p.name : '?'; });   // « Novak for Pinard + Lemire + $250K »
-  if(!g.length || !v.length){ var FC='future considerations', mc=S.cash>0 ? ' + '+finFmt(S.cash) : '', hc=S.cash<0 ? ' + '+finFmt(-S.cash) : '';   // v741 : un cote vide : « Girard for future considerations. » (les joueurs d'abord ; l'argent de leur cote)
+  if(!g.length || !v.length){ var FC='future considerations', mc=S.cash>0 ? ' + '+trFmt(S.cash) : '', hc=S.cash<0 ? ' + '+trFmt(-S.cash) : '';   // v741 : un cote vide : « Girard for future considerations. » (les joueurs d'abord ; l'argent de leur cote)
     return g.length ? g.join(' + ')+hc+' for '+FC+mc : v.join(' + ')+mc+' for '+FC+hc; }
-  return g.join(' + ')+(S.cash<0 ? ' + '+finFmt(-S.cash) : '')+' for '+v.join(' + ')+(S.cash>0 ? ' + '+finFmt(S.cash) : ''); }
+  return g.join(' + ')+(S.cash<0 ? ' + '+trFmt(-S.cash) : '')+' for '+v.join(' + ')+(S.cash>0 ? ' + '+trFmt(S.cash) : ''); }
 function trWhyAdd(c, key, q){ var pos=trPos(q), st=(c.teams[key].gm||{}).st; if(trNeeds(c, key)[pos]) return 'I need a '+GM_POSN[pos]+'.'; if(st==='youth' && (q.age||26)<=24) return 'We like young players.'; return 'I need a bit more.'; }
 function trCounter(c, S, needV, thr){   // il manque needV (points) : ajouter le joueur de ton cote qui comble le mieux, ou garder son joueur le moins cher qui suffit, ou de l'argent (le dernier recours)
   var key=S.b, A=c.teams[c.my], B=c.teams[key], pl=[], best=null, mkS=function(g, t, ca){ return {b:key, give:g, get:t, cash:ca}; };
@@ -19751,7 +19752,7 @@ function ofRecv(c){   // les offres RECUES encore valides (rien n'est change : t
       rows.push({kind:'gmloan', key:k, title:H.city, sub:'GM · Loan', l1:'<b>'+careerEsc(p.name)+'</b> '+finPosTxt(H, p)+' '+finRating(p)+', age '+(p.age||26)+', until '+lnUnTxt(L.until||L.un), l2:'You pay '+Math.round(L.sh*100)+' %'+(L.fee ? ' · Fee '+finFmt(L.fee) : '')+' · Expires Monday', btn:'gm'}); return; }
     var S={b:k, give:(o.give||[]).slice(), get:(o.get||[]).slice(), cash:o.cash||0}; if(!trCheck(c, S).ok) return;
     var nm=function(Tm, l){ return l.map(function(u){ var q=careerPlayerByUid(Tm, u); return q ? '<b>'+careerEsc(q.name)+'</b> '+finPosTxt(Tm, q)+' '+finRating(q) : '?'; }).join(' + '); };
-    rows.push({kind:'gmtrade', key:k, title:H.city, sub:'GM · Trade', l1:'You give '+nm(T, S.give)+(S.cash>0 ? ' + '+finFmt(S.cash) : ''), l2:'You get '+nm(H, S.get)+(S.cash<0 ? ' + '+finFmt(-S.cash) : ''), l3:'Ends '+gmoEndTxt(c, o), btn:'gm'}); });   // v824 : la vraie fin (le lundi, ou la date de « I will get back to you »)
+    rows.push({kind:'gmtrade', key:k, title:H.city, sub:'GM · Trade', l1:'You give '+nm(T, S.give)+(S.cash>0 ? ' + '+trFmt(S.cash) : ''), l2:'You get '+nm(H, S.get)+(S.cash<0 ? ' + '+trFmt(-S.cash) : ''), l3:'Ends '+gmoEndTxt(c, o), btn:'gm'}); });   // v824 : la vraie fin (le lundi, ou la date de « I will get back to you »)
   ofAgentList(c).forEach(function(p){ rows.push({kind:'agent', uid:p.uid, title:p.name, sub:'his agent', l1:'Wants a new contract', l2:'His contract ends this season', btn:'agent'}); });
   return rows; }
 function ofCount(c){ return ofRecv(c).length; }   // la pastille du bouton : les offres recues encore valides
@@ -20211,8 +20212,8 @@ function agBtns(c, p){   // les boutons du bas de la conversation : [{t, f, g : 
   var m=agMode(c, p), n=p.ag ? p.ag.n||0 : 0, B=[]; if(m==='none') return B;
   if(m==='counter'){ var co=p.ag.co; B.push({t:'Accept '+finFmt(co.s)+' × '+co.y, f:agAccept, g:1}); B.push((n<AG_X.max || p.ag.bid) ? {t:(p.ag.bid ? 'New offer' : 'New offer ('+(AG_X.max-n)+' left)'), f:agNewOffer} : {t:'Hang up', f:agHang}); return B; }
   B.push({t:'What does he want?', f:function(){ agAsk('want'); }}); B.push({t:'How is his family?', f:function(){ agAsk('fam'); }}); if(m==='offer') B.push({t:'Make an offer ▸', f:agOfferOpen, g:1}); return B; }
-function cellBtn(x, B, t, fill, line){ offRR(x, B, fill); if(line){ x.strokeStyle=line; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(B.x, B.y, B.w, B.h, 10); else x.rect(B.x, B.y, B.w, B.h); x.stroke(); }
-  x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold 30px '+OFF_SANS; x.fillText(t, B.x+B.w/2, B.y+B.h/2+11, B.w-24); }
+function cellBtn(x, B, t, fill, line, fs){ offRR(x, B, fill); if(line){ x.strokeStyle=line; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(B.x, B.y, B.w, B.h, 10); else x.rect(B.x, B.y, B.w, B.h); x.stroke(); }
+  x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold '+(fs||30)+'px '+OFF_SANS; x.fillText(t, B.x+B.w/2, B.y+B.h/2+(fs ? fs*0.36 : 11), B.w-(fs ? 8 : 24)); }   // v830 : fs : un petit bouton
 function cellToneRow(x, Z, y, h, fn, dis){   // v772 : Mean / Neutral / Nice cote a cote (rouge, gris, vert) ; dis : grise, sans zone
   REL_TONES.forEach(function(t, i){ var B={x:20+i*163, y:y, w:154, h:h}; cellBtn(x, B, REL_NAME[t], dis ? '#3a4350' : REL_COL[t][0], dis ? '#4a5566' : REL_COL[t][1]); if(!dis) Z.push({B:B, f:function(){ fn(t); }}); }); }
 function cellRelBar(x, c, key, X0, Y, W){   // v772 : la barre « Relation » (couleur selon la valeur), « Relation » a gauche et le chiffre a droite (+ Not now.)
@@ -20349,7 +20350,11 @@ function gmBtns(c, key){ if(careerCoachOn(c)) return []; var g=c.teams[key].gm, 
 function gmBtnGo(i){ var c=CAREER; if(!c || !GMS.k) return; var B=gmBtns(c, GMS.k); if(B[i] && !B[i].dis) B[i].f(); }
 function gmOpen(key){ var c=CAREER; if(!c || !c.teams[key]) return; GMS.k=key; GMS.scr='chat'; GMS.tr=null; GMS.ln=null; GMS.off=0; CELL.off=0; gmIntro(c, key); cellReadNow(c); agRefresh(); }
 function gmBack(){ if(GMS.scr==='pick') GMS.scr=GMS.side==='loan' ? 'loan' : 'trade'; else if(GMS.scr==='loan'){ GMS.scr='chat'; GMS.ln=null; } else if(GMS.scr==='trade'){ GMS.scr='chat'; GMS.tr=null; } else if(GMS.scr==='ana'){ GMS.scr='chat'; } else if(GMS.scr==='chat'){ GMS.scr='list'; GMS.k=null; CELL.off=0; } agRefresh(); }   // d'un ecran en arriere : liste d'un effectif -> proposition -> conversation -> liste
-function gmMake(){ if(careerCoachOn()) return; var c=CAREER; if(!c || !GMS.k || GMS.scr!=='chat' || gmMode(c, GMS.k)!=='make') return; GMS.tr={get:[], give:[], cash:0}; GMS.scr='trade'; agRefresh(); }
+function gmMake(){ if(careerCoachOn()) return; var c=CAREER; if(!c || !GMS.k || GMS.scr!=='chat' || gmMode(c, GMS.k)!=='make') return; GMS.tr=gmLast(c, GMS.k); GMS.scr='trade'; agRefresh(); }   // v830 : la derniere offre manquee est deja dedans
+function gmLast(c, key){   // v830 (sa demande) : g.lt = ta derniere offre a ce DG qui n'a pas marche (ou la sienne, refusee) ; sans les joueurs partis ou pretes, l'argent borne par les soldes ; on enleve ou on ajoute ensuite
+  var l=c.teams[key].gm.lt, A=c.teams[c.my], B=c.teams[key], o={get:[], give:[], cash:0}, keep=function(T, L){ return (Array.isArray(L) ? L : []).filter(function(u){ var p=careerPlayerByUid(T, u); return !!p && !p.ln; }); };
+  if(!l || typeof l!=='object') return o; o.get=keep(B, l.get); o.give=keep(A, l.give); if(!o.get.length && !o.give.length) return o;
+  var st=TR_X.fine, hi=Math.floor(Math.max(0, A.fin ? A.fin.b : 0)/st)*st, lo=-Math.floor(Math.max(0, B.fin ? B.fin.b : 0)/st)*st; o.cash=Math.max(lo, Math.min(hi, typeof l.cash==='number' && isFinite(l.cash) ? l.cash : 0))||0; return o; }
 function gmAdd(side){ if(side==='loan'){ if(GMS.scr!=='loan' || !GMS.ln) return; GMS.side='loan'; GMS.scr='pick'; GMS.po=0; agRefresh(); return; } if(GMS.scr!=='trade' || !GMS.tr) return; if(GMS.tr[side].length>=TR_X.max) return; GMS.side=side; GMS.scr='pick'; GMS.po=0; agRefresh(); }
 function gmPickSide(side){ return side==='loan' ? (GMS.ln && GMS.ln.dir==='in' ? 'get' : 'give') : side; }   // l'ecran du pret choisit dans l'effectif de celui qui prete
 function gmPickList(c, side){ var sd=gmPickSide(side), T=c.teams[sd==='get' ? GMS.k : c.my], sel=side==='loan' ? (GMS.ln.u!=null ? [GMS.ln.u] : []) : GMS.tr[side];   // l'effectif (meilleurs en haut) sans ceux deja choisis ; No trade : grise
@@ -20359,20 +20364,21 @@ function gmPickList(c, side){ var sd=gmPickSide(side), T=c.teams[sd==='get' ? GM
 function gmPick(uid){ var c=CAREER; if(!c || GMS.scr!=='pick') return; if(GMS.side==='loan'){ var e0=GMS.ln ? gmPickList(c, 'loan').filter(function(q){ return q.p.uid===uid; })[0] : null; if(!e0 || e0.nt) return; GMS.ln.u=uid; GMS.scr='loan'; agRefresh(); return; }
   if(!GMS.tr) return; var e=gmPickList(c, GMS.side).filter(function(q){ return q.p.uid===uid; })[0]; if(!e || e.nt || GMS.tr[GMS.side].length>=TR_X.max) return; GMS.tr[GMS.side].push(uid); GMS.scr='trade'; agRefresh(); }
 function gmDrop(uid){ if(GMS.scr!=='trade' || !GMS.tr) return; ['get', 'give'].forEach(function(s){ GMS.tr[s]=GMS.tr[s].filter(function(u){ return u!==uid; }); }); agRefresh(); }
-function gmCash(d){ var c=CAREER; if(!c || GMS.scr!=='trade' || !GMS.tr) return; var st=TR_X.step, mine=c.teams[c.my].fin, his=c.teams[GMS.k].fin, hi=Math.floor(Math.max(0, mine ? mine.b : 0)/st)*st, lo=-Math.floor(Math.max(0, his ? his.b : 0)/st)*st;   // positif = tu donnes (borne par ton solde), negatif = tu recois (borne par le sien)
-  GMS.tr.cash=Math.max(lo, Math.min(hi, GMS.tr.cash+d*st)); agRefresh(); }
+function gmCash(d, by){ var c=CAREER; if(!c || GMS.scr!=='trade' || !GMS.tr) return; var st=TR_X.fine, mine=c.teams[c.my].fin, his=c.teams[GMS.k].fin, hi=Math.floor(Math.max(0, mine ? mine.b : 0)/st)*st, lo=-Math.floor(Math.max(0, his ? his.b : 0)/st)*st;   // positif = tu donnes (borne par ton solde), negatif = tu recois (borne par le sien)
+  GMS.tr.cash=Math.max(lo, Math.min(hi, GMS.tr.cash+d*(by||TR_X.step))); agRefresh(); }   // v830 (sa demande) : par 250 K$ ou par 10 K$ (TR_X.fine), bornes au 10 K$ pres
 function gmCard(c){ var key=GMS.k, A=c.teams[c.my], B=c.teams[key], tr=GMS.tr, S={b:key, give:tr.give.slice(), get:tr.get.slice(), cash:tr.cash}, chk=trCheck(c, S), me=chk.me;   // tout ce que l'ecran de la proposition montre
   var pl=function(T, l){ return l.map(function(u){ return careerPlayerByUid(T, u); }).filter(Boolean); }, get=pl(B, tr.get), give=pl(A, tr.give), inj=get.concat(give).filter(function(p){ return p.inj; }).map(function(p){ return p.name; });
   var other=chk.errs.filter(function(e){ return !/^(Over your cap|Your roster|You would have|Your lineup|Pick at least)/.test(e); }), gk=get.concat(give).some(finIsG) || !me.gOk;
-  return {S:S, ok:chk.ok, get:get, give:give, cash:finFmt(tr.cash), cap:'Your cap after: '+finFmt(me.pay)+' / '+finFmt(me.cap)+(me.capOk ? ' ✓' : ' ✕')+((!get.length || !give.length) && finCapPay(A)-me.pay>0 ? ' (+'+finFmt(finCapPay(A)-me.pay)+' space)' : ''), capOk:me.capOk,   /* v741 : Future considerations : la place gagnee */ ros:'Roster after: '+me.sk+' / '+FA_MAX_SK+((me.skOk && me.floorOk) ? ' ✓' : ' ✕'), rosOk:me.skOk && me.floorOk,
+  return {S:S, ok:chk.ok, get:get, give:give, cash:trFmt(tr.cash), cap:'Your cap after: '+finFmt(me.pay)+' / '+finFmt(me.cap)+(me.capOk ? ' ✓' : ' ✕')+((!get.length || !give.length) && finCapPay(A)-me.pay>0 ? ' (+'+finFmt(finCapPay(A)-me.pay)+' space)' : ''), capOk:me.capOk,   /* v741 : Future considerations : la place gagnee */ ros:'Roster after: '+me.sk+' / '+FA_MAX_SK+((me.skOk && me.floorOk) ? ' ✓' : ' ✕'), rosOk:me.skOk && me.floorOk,
     gk:gk ? 'Goalies after: '+me.g+' / '+FA_MAX_G+((me.gOk && me.g>=1) ? ' ✓' : ' ✕') : '', gkOk:me.gOk && me.g>=1, inj:inj.length ? 'Injured: '+inj.join(', ')+'.' : '', err:other.slice(0, 2).join(' ')}; }
 function gmCoAct(c, key, co){ var A=c.teams[c.my], B=c.teams[key];   // ce qu'il demande : ajouter un joueur, de l'argent, ou garder un des siens
   if(co.k==='add'){ var p=careerPlayerByUid(A, co.add); return 'Add '+(p ? p.name : 'a player')+' and we have a deal.'; }
   if(co.k==='keep'){ var q=careerPlayerByUid(B, co.keep); return 'I keep '+(q ? q.name : 'him')+' and we have a deal.'; }
-  return 'Add '+finFmt(co.amt)+' and we have a deal.'; }
+  return 'Add '+trFmt(co.amt)+' and we have a deal.'; }
 function gmDeal(c, key, S, fcMsg){ var chk=trCheck(c, S);   // l'echange se fait (rien n'a change depuis : plafond, effectif, plancher, date limite verifies encore une fois)
   if(!chk.ok){ gmPush(c, key, false, 'Sorry, the deal is off. '+chk.errs[0], 'bad'); return false; }
   var txt=trText(c, S), g=c.teams[key].gm, fc=!S.get.length || !S.give.length; trDo(c, S); gmPush(c, key, false, fcMsg || ('Deal! '+txt+'.'), 'good');
+  if(g) delete g.lt;   // v830 : conclu : la prochaine proposition repart vide
   if(g){ if(fc){ trFavorPlan(c, key); } else if(g.fm){ delete g.fm; } }   // v741 : un Future considerations programme la faveur ; un echange normal use le x0,95 / x1,05 (une seule fois)
   return true; }
 function gmFcMsg(c, key, S, r){ var names=function(T, l){ var n=l.map(function(u){ var p=careerPlayerByUid(T, u); return p ? p.name : '?'; }); return (n.length>1 ? n.slice(0, -1).join(', ')+' and '+n[n.length-1] : n[0]); };   // v741 : « Deal! We have the cap space. Girard is worth it. » / « Deal! His contract is too big for us. Girard is yours. »
@@ -20380,7 +20386,7 @@ function gmFcMsg(c, key, S, r){ var names=function(T, l){ var n=l.map(function(u
   return 'Deal! '+r.why+' '+names(c.teams[key], S.get)+(S.get.length>1 ? ' are' : ' is')+' yours.'; }
 function gmSend(tone){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='trade' || !GMS.tr) return; var g=c.teams[key].gm, S={b:key, give:GMS.tr.give.slice(), get:GMS.tr.get.slice(), cash:GMS.tr.cash}; tone=REL_TONES.indexOf(tone)>=0 ? tone : 'neutral';
   if(!trCheck(c, S).ok || gmBlock(c, key)) return;
-  g.w++; g.kn++; g.co=null; var txt=trText(c, S); gmPush(c, key, true, (tone==='mean' ? 'Take it or leave it. ' : (tone==='nice' ? 'I hope this works for you. ' : ''))+txt+'.'); relTone(c, 'gm:'+key, tone); var r=trAnswer(c, S), bid=(r.k==='deal' && !r.fc) ? trBidRun(c, key, S, r) : null;   // v767 : un rival de l'ordi veut aussi le joueur
+  g.w++; g.kn++; g.co=null; g.lt={get:S.get.slice(), give:S.give.slice(), cash:S.cash}; var txt=trText(c, S); gmPush(c, key, true, (tone==='mean' ? 'Take it or leave it. ' : (tone==='nice' ? 'I hope this works for you. ' : ''))+txt+'.'); relTone(c, 'gm:'+key, tone); var r=trAnswer(c, S), bid=(r.k==='deal' && !r.fc) ? trBidRun(c, key, S, r) : null;   // v767 : un rival de l'ordi veut aussi le joueur
   if(bid && bid.k!=='stop') gmPush(c, key, false, bid.city+(bid.k==='more' ? ' offers more.' : ' raised its offer.'));
   else if(r.k==='deal'){ if(bid) gmPush(c, key, false, bid.city+' will not go higher.'); gmDeal(c, key, S, r.fc ? gmFcMsg(c, key, S, r) : null); }
   else if(r.k==='no') gmPush(c, key, false, 'No, thanks. '+r.why);
@@ -20398,7 +20404,7 @@ function gmChange(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c 
   if(o && o.k==='loan'){ GMS.ln=Object.assign({}, o.L); delete c.gmo[key]; GMS.scr='loan'; agRefresh(); return; }   // v742 : l'ecran du pret, rempli
   if(!o && g.co && g.co.k==='loan'){ GMS.ln=Object.assign({}, g.co.L); GMS.scr='loan'; agRefresh(); return; }
   if(o){ GMS.tr={get:o.get.slice(), give:o.give.slice(), cash:o.cash}; delete c.gmo[key]; } else if(g.co) GMS.tr={get:g.co.get.slice(), give:g.co.give.slice(), cash:g.co.cash}; else return; GMS.scr='trade'; agRefresh(); }
-function gmNo(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat' || !(c.gmo && c.gmo[key])) return; delete c.gmo[key]; gmPush(c, key, true, 'No, thanks.'); gmPush(c, key, false, 'OK, maybe next time.'); CELL.off=0; careerSave(); agRefresh(); }
+function gmNo(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat' || !(c.gmo && c.gmo[key])) return; var o=c.gmo[key]; if(!o.k) c.teams[key].gm.lt={get:(o.get||[]).slice(), give:(o.give||[]).slice(), cash:o.cash||0}; delete c.gmo[key]; gmPush(c, key, true, 'No, thanks.'); gmPush(c, key, false, 'OK, maybe next time.'); CELL.off=0; careerSave(); agRefresh(); }
 // ===== v824 : L'OFFRE COMPLETE DU DG (apercu v824-apercu.jpg) : la carte doree sous son texto court, Analysis, « I will get back to you » =====
 // c.gmo[club] = {give, get, cash, d} ; tenue : + un = son dernier jour (INCLUS : « You have until Mon Dec 28 » = encore bonne ce lundi-la, partie le mardi) ; l'offre normale, elle, part quand le lundi arrive. Une offre sans `un` (vieille sauvegarde) = le prochain lundi.
 // Tenir une offre : le lundi + GMO_X.extra[caractere] jours (+ GMO_X.up si la relation >= hi, + GMO_X.down si <= lo) ; jamais apres la date limite ; une seule fois. L'ete (la date ne bouge pas) : une semaine = 7 jours de moins sur `un`.
@@ -20422,7 +20428,7 @@ function gmoCard(c, key){   // les donnees de la carte doree : {ok, err, sides:[
   var o=c.gmo[key], A=c.teams[c.my], B=c.teams[key], S={b:key, give:(o.give||[]).slice(), get:(o.get||[]).slice(), cash:o.cash||0}, chk=trCheck(c, S), me=chk.me, E=careerEsc;
   var row=function(T, u){ var p=careerPlayerByUid(T, u); if(!p) return {t:'?', s:'Gone'}; var y=p.ct ? p.ct.y : 1;
     return {t:p.name+' · '+finPosTxt(T, p)+' '+finRating(p), s:'Age '+(p.age||26)+' · '+finFmt(finSalary(p))+' · '+y+(y===1 ? ' year' : ' years')+' left'+(chOn(p) ? ' · 🏆' : '')+(vetOn(p) ? ' · 🎓' : '')+capTxt(p)+(p.inj ? ' · Injured' : '')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : '')}; };
-  var K={ok:chk.ok, err:chk.errs[0]||'', sides:[{lab:'YOU GIVE', rows:S.give.map(function(u){ return row(A, u); }), cash:S.cash>0 ? '+ '+finFmt(S.cash)+' cash' : ''}, {lab:'YOU GET', rows:S.get.map(function(u){ return row(B, u); }), cash:S.cash<0 ? '+ '+finFmt(-S.cash)+' cash' : ''}], lines:[]};
+  var K={ok:chk.ok, err:chk.errs[0]||'', sides:[{lab:'YOU GIVE', rows:S.give.map(function(u){ return row(A, u); }), cash:S.cash>0 ? '+ '+trFmt(S.cash)+' cash' : ''}, {lab:'YOU GET', rows:S.get.map(function(u){ return row(B, u); }), cash:S.cash<0 ? '+ '+trFmt(-S.cash)+' cash' : ''}], lines:[]};
   K.lines.push({id:'cap', l:'Cap after', v:finFmt(me.pay)+' / '+finFmt(me.cap)+(me.capOk ? ' ✓' : ' ✕'), k:me.capOk ? 'ok' : 'bad'});
   K.lines.push({id:'ros', l:'Roster after', v:me.sk+' / '+FA_MAX_SK+((me.skOk && me.floorOk) ? ' ✓' : ' ✕'), k:(me.skOk && me.floorOk) ? 'ok' : 'bad'});
   var before={F:0, D:0, G:faGoalies(A).length}; A.skaters.forEach(function(p){ if(before[p.pos]!=null) before[p.pos]++; }); var after={F:me.nF, D:me.nD, G:me.g};
@@ -20462,7 +20468,7 @@ function gmoAna(c, key){   // la page Analysis : l'adjoint (phrases + verdict), 
   if(capLetter(P)==='C') s.push('He is your captain. The players will not like it.');   // v827
   if(dr>=2) s.push(nQ+' is '+(yg ? 'younger and better' : (ol ? 'better but older' : 'better'))+' than '+nP+'.'); else if(dr<=-2) s.push(nQ+' is '+(yg ? 'younger but worse' : (ol ? 'older and worse' : 'worse'))+' than '+nP+'.'); else s.push(nQ+' is about as good as '+nP+(yg ? ', and younger.' : (ol ? ', but older.' : '.')));
   var sa=finSalary(P), sb=finSalary(Q), sd=sa-sb, big=Math.max(sa, sb)>0 && Math.abs(sd)/Math.max(sa, sb)>=GMO_X.saveMin;
-  if(big) s.push(sd>0 ? 'We save '+finFmt(sd)+' a year.' : 'He costs '+finFmt(-sd)+' more a year.'); else if(cash) s.push(cash<0 ? 'We also get '+finFmt(-cash)+'.' : 'We also pay '+finFmt(cash)+'.');
+  if(big) s.push(sd>0 ? 'We save '+finFmt(sd)+' a year.' : 'He costs '+finFmt(-sd)+' more a year.'); else if(cash) s.push(cash<0 ? 'We also get '+trFmt(-cash)+'.' : 'We also pay '+trFmt(cash)+'.');
   var pos=trPos(P), mates=(pos==='G' ? faGoalies(A) : A.skaters.filter(function(q){ return q.pos===pos; })).slice().sort(function(a, b){ return (finRating(b)-finRating(a)) || (a.uid-b.uid); }), ix=mates.indexOf(P);
   if(ix>=0 && ix<3 && !(trPos(Q)===pos && dr>=0)) s.push((dr>=2 ? 'But we' : 'We')+' lose our '+['best', 'second best', 'third best'][ix]+' '+GM_POSN[pos]+'.');
   var bf={F:0, D:0, G:faGoalies(A).length}; A.skaters.forEach(function(q){ if(bf[q.pos]!=null) bf[q.pos]++; }); var af={F:me.nF, D:me.nD, G:me.g};
@@ -20504,7 +20510,7 @@ function gmsPanelHtml(c){   // sans 3D : la meme chose en HTML (vrais clics : da
   if(s==='trade' && GMS.tr){ var K=gmCard(c), row=function(T2, p){ return '<div class="trrow" data-tr="'+p.uid+'"><span class="agtx"><b>'+E(p.name+' · '+finPosTxt(T2, p)+' '+finRating(p))+'</b><small>'+E(finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : ''))+'</small></span><button class="mbtn sm" data-trx="'+p.uid+'" onclick="gmDrop('+p.uid+')">✕</button></div>'; };
     h=hd('GM '+T.gm.n, gmTrSub(c, key), true)+'<div class="celllist agoffer" id="cellList"><div class="agbox"><div class="aghead trhd">YOU GET</div>'+(K.get.length ? '' : '<div class="trfc" id="trFcGet">Future considerations</div>')+K.get.map(function(p){ return row(T, p); }).join('')+(K.get.length<TR_X.max ? '<button class="mbtn trdash" id="trAddGet" onclick="gmAdd(\'get\')">+ Add their player</button>' : '')
       +'<div class="aghead trhd">YOU GIVE</div>'+(K.give.length ? '' : '<div class="trfc" id="trFcGive">Future considerations</div>')+K.give.map(function(p){ return row(c.teams[c.my], p); }).join('')+(K.give.length<TR_X.max ? '<button class="mbtn trdash" id="trAddGive" onclick="gmAdd(\'give\')">+ Add your player</button>' : '')
-      +'<div class="agsal"><span>Cash</span><button class="mbtn sm" data-trc="m" onclick="gmCash(-1)">−</button><b id="trCash">'+K.cash+'</b><button class="mbtn sm" data-trc="p" onclick="gmCash(1)">+</button></div>'
+      +'<div class="agsal"><span>Cash</span><button class="mbtn sm" data-trc="m" onclick="gmCash(-1)">−250K</button><button class="mbtn sm" data-trc="m1" onclick="gmCash(-1,TR_X.fine)">−10K</button><b id="trCash">'+K.cash+'</b><button class="mbtn sm" data-trc="p1" onclick="gmCash(1,TR_X.fine)">+10K</button><button class="mbtn sm" data-trc="p" onclick="gmCash(1)">+250K</button></div>'
       +'<small id="trCap" class="'+(K.capOk ? 'ok' : 'bad')+'">'+K.cap+'</small><small id="trRos" class="'+(K.rosOk ? 'ok' : 'bad')+'">'+K.ros+'</small>'+(K.gk ? '<small id="trGk" class="'+(K.gkOk ? 'ok' : 'bad')+'">'+K.gk+'</small>' : '')+(K.inj ? '<small id="trInj">'+E(K.inj)+'</small>' : '')+(K.err ? '<small id="trErr" class="bad">'+E(K.err)+'</small>' : '')+'</div></div>'
       +'<div class="agbtns">'+relSendHtml('trSend', 'gmSend', !K.ok)+'<button class="mbtn" id="trHang" onclick="gmBack()">Hang up</button></div>'; return h; }
   if(s==='ana') return hd('Analysis', 'Offer from '+T.city, false)+gmoAnaHtml(c, key, T);   // v824 : la page Analysis
@@ -20559,10 +20565,11 @@ function cellDrawGms(x, c){
         x.fillStyle='#8fa0b5'; x.font='bold 20px '+OFF_SANS; x.fillText(finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : ''), R.x+14, R.y+53, 350); var X={x:R.x+R.w-64, y:R.y+4, w:56, h:56}; x.textAlign='center'; x.fillStyle='#e0453a'; x.font='bold 34px '+OFF_SANS; x.fillText('✕', X.x+X.w/2, X.y+X.h/2+12); Z.push({B:X, f:function(){ gmDrop(p.uid); }}); y+=72; });
       if(list.length<TR_X.max){ var D={x:36, y:y, w:448, h:60}; cellBtn(x, D, add, '#161d27', '#3a4658'); Z.push({B:D, f:function(){ gmAdd(sd); }}); y+=70; } };
     side2('YOU GET', K.get, T, '+ Add their player', 'get'); side2('YOU GIVE', K.give, c.teams[c.my], '+ Add your player', 'give');
-    x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 30px '+OFF_SANS; x.fillText('Cash', 40, y+40); var sm={x:236, y:y+4, w:64, h:60}, sp={x:424, y:y+4, w:64, h:60}; cellBtn(x, sm, '−', '#2a6df0'); cellBtn(x, sp, '+', '#2a6df0'); Z.push({B:sm, f:function(){ gmCash(-1); }}); Z.push({B:sp, f:function(){ gmCash(1); }});
-    x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold 32px '+OFF_SANS; x.fillText(K.cash, 362, y+44, 110); y+=76;
-    var ln=function(t, ok){ x.textAlign='left'; x.fillStyle=ok ? '#4fc27d' : '#e0453a'; x.font='bold 22px '+OFF_SANS; x.fillText(t, 40, y+22, 440); y+=30; };
-    ln(K.cap, K.capOk); ln(K.ros, K.rosOk); if(K.gk) ln(K.gk, K.gkOk); if(K.inj){ x.textAlign='left'; x.fillStyle='#8fa0b5'; x.font='bold 21px '+OFF_SANS; x.fillText(K.inj, 40, y+22, 440); y+=30; } if(K.err) ln(K.err, false);
+    x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 28px '+OFF_SANS; x.fillText('Cash', 40, y+28); x.textAlign='right'; x.font='bold 30px '+OFF_SANS; x.fillText(K.cash, 478, y+28, 300); y+=40;   // v830 : le montant, puis 4 boutons larges pour le doigt
+    [[36, -1, 0, '−250K'], [150, -1, 1, '−10K'], [264, 1, 1, '+10K'], [378, 1, 0, '+250K']].forEach(function(b){ var R={x:b[0], y:y, w:106, h:60}; cellBtn(x, R, b[3], b[2] ? '#2a6df0' : '#1d4aa8', null, 28); Z.push({B:R, f:function(){ gmCash(b[1], b[2] ? TR_X.fine : TR_X.step); }}); }); y+=68;
+    var nl=2+(K.gk ? 1 : 0)+(K.inj ? 1 : 0)+(K.err ? 1 : 0), lh=Math.min(30, Math.floor((888-y)/nl)), lf=lh<26 ? 19 : 22;   // 3 contre 3 avec toutes les lignes : plus serre, jamais sur Mean / Neutral / Nice
+    var ln=function(t, ok){ x.textAlign='left'; x.fillStyle=ok ? '#4fc27d' : '#e0453a'; x.font='bold '+lf+'px '+OFF_SANS; x.fillText(t, 40, y+lf, 440); y+=lh; };
+    ln(K.cap, K.capOk); ln(K.ros, K.rosOk); if(K.gk) ln(K.gk, K.gkOk); if(K.inj){ x.textAlign='left'; x.fillStyle='#8fa0b5'; x.font='bold '+(lf-1)+'px '+OFF_SANS; x.fillText(K.inj, 40, y+lf, 440); y+=lh; } if(K.err) ln(K.err, false);
     x.strokeStyle='#3a4658'; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(20, 164, 480, y-156, 14); else x.rect(20, 164, 480, y-156); x.stroke();
     var bh={x:20, y:996, w:480, h:84}; cellToneRow(x, Z, 900, 84, gmSend, !K.ok); cellBtn(x, bh, 'Hang up', '#232b38', '#3a4658'); Z.push({B:bh, f:gmBack}); return; }   // v772 : Send = Mean / Neutral / Nice
   if(s==='ana'){ gmoAnaDraw(x, c, key, Z, T); return; }   // v824 : la page Analysis
