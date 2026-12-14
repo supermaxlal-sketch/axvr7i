@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v828</title>
+<title>Deck 3D v829</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1680,7 +1680,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v828';
+var GAME_VERSION='v829';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -20136,8 +20136,16 @@ function cellTapEv(ev){   // un toucher pendant que le telephone est monte : sur
   if(!uv){ cellClose(); return; } cellTapAt(uv[0]*CELL_W, uv[1]*CELL_H); }
 function cellSwitch(k){ var c=CAREER; if(!c || !CELL.on) return; CELL.conv=k; CELL.off=0; AGS.scr='list'; AGS.u=null; AGS.off=0; AGS.of=null; GMS.scr='list'; GMS.k=null; GMS.off=0; GMS.tr=null; GMS.ln=null; cellReadNow(c); if(CELL.three) cellPaint(); else cellPanelShow(); }   // v738 : l'autre conversation (ses textos sont lus)
 function cellIn(B, x, y, pad){ pad=pad||0; return x>=B.x-pad && x<=B.x+B.w+pad && y>=B.y-pad && y<=B.y+B.h+pad; }
+function cellLastNew(c){ var un=cellMsgs(c).filter(function(m){ return !m.r; }); return un[un.length-1] || null; }   // le texto de l'ecran verrouille : le dernier non lu
+function cellFrom(c, m){ var k=cellConvOf(m), p;   // v829 : qui ecrit (la notification) : le DG, l'agent de tel joueur, le capitaine ; sinon le nom de l'onglet
+  if(k==='gms' && m.u!=null && c.teams[m.u] && c.teams[m.u].gm) return 'GM '+c.teams[m.u].gm.n;
+  if(k==='agents' && m.u==='cap') return capHead(c)[0]; if(k==='agents' && m.u!=null && (p=agFind(c, m.u))) return p.name+"'s agent";
+  return cellConv(k).n; }
+function cellGoMsg(c){ var m=cellLastNew(c); CELL.scr='msg'; CELL.off=0; if(m){ var k=cellConvOf(m); CELL.conv=k;   // v829 : toucher le texto : SA conversation, pas la liste
+    if(k==='gms' && m.u!=null && c.teams[m.u]){ gmOpen(m.u); return; } if(k==='agents'){ agOpen(m.u==null ? 'news' : m.u); return; } }
+  cellReadNow(c); CELL.sig=''; cellPaint(); }
 function cellTapAt(ix, iy){ var c=CAREER, U=CELL_UI; if(!c || !CELL.on) return;
-  if(CELL.scr==='lock'){ if(cellIn(U.notif, ix, iy)){ CELL.scr='msg'; CELL.off=0; cellReadNow(c); cellPaint(); } else if(cellIn(U.home, ix, iy, 10)) cellClose(); return; }
+  if(CELL.scr==='lock'){ if(cellIn(U.notif, ix, iy)) cellGoMsg(c); else if(cellIn(U.home, ix, iy, 10)) cellClose(); return; }
   if(cellIn(U.back, ix, iy, 8)){ if(CELL.conv==='agents' && AGS.scr!=='list') agBack(); else if(CELL.conv==='gms' && GMS.scr!=='list') gmBack(); else cellClose(); return; }   // v739 : Agents : Back = d'un ecran en arriere (offre -> conversation -> liste), puis le telephone ; v740 : GMs pareil
   if(CELL.conv==='agents' || CELL.conv==='gms'){ var Z=CELL.zn||[]; for(var zi=Z.length-1;zi>=0;zi--) if(cellIn(Z[zi].B, ix, iy, 4)){ Z[zi].f(); return; } return; }   // v739 : l'onglet Agents : ses zones (peintes avec l'ecran : onglets, lignes, boutons)
   for(var ti=0;ti<CELL_CONVS.length;ti++) if(cellIn(U.tab[ti], ix, iy, 4)){ cellSwitch(CELL_CONVS[ti].k); return; }   // v738 : Owner | Agents
@@ -20154,7 +20162,7 @@ function cellDrawLock(x, c){   // l'ecran verrouille : la date en gros, la notif
   cellStatus(x, c); var U=CELL_UI, un=cellMsgs(c).filter(function(m){ return !m.r; }), m=un[un.length-1], n=un.length;
   x.textAlign='center'; x.fillStyle='#ffffff'; x.font='300 92px '+OFF_SANS; x.fillText(CAREER_DOW[careerDateOf(c, c.date).dow], CELL_W/2, 210); x.fillStyle='#b8c6d8'; x.font='bold 36px '+OFF_SANS; x.fillText(careerDateTxt(c, c.date).replace(/^\S+\s/, ''), CELL_W/2, 268);
   x.fillStyle='#2b3442'; offRR(x, U.notif, '#2b3442'); x.strokeStyle='#e0453a'; x.lineWidth=4; if(x.stroke){ x.beginPath(); if(x.roundRect) x.roundRect(U.notif.x, U.notif.y, U.notif.w, U.notif.h, 18); else x.rect(U.notif.x, U.notif.y, U.notif.w, U.notif.h); x.stroke(); }
-  cellAvatar(x, U.notif.x+44, U.notif.y+44, 24); x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 36px '+OFF_SANS; x.fillText(m ? cellConv(cellConvOf(m)).n : 'Owner', U.notif.x+84, U.notif.y+56);
+  cellAvatar(x, U.notif.x+44, U.notif.y+44, 24); x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 36px '+OFF_SANS; x.fillText(m ? cellFrom(c, m) : 'Owner', U.notif.x+84, U.notif.y+56, 280);
   x.fillStyle='#9fb0c6'; x.font='bold 24px '+OFF_SANS; x.textAlign='right'; x.fillText(m ? cellWhen(c, m) : '', U.notif.x+U.notif.w-18, U.notif.y+54);
   x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 34px '+OFF_SANS; cellWrap(x, m ? m.t : '', U.notif.w-40, 4).forEach(function(l, i){ x.fillText(l, U.notif.x+20, U.notif.y+112+i*42, U.notif.w-36); });
   x.textAlign='center'; x.fillStyle='#9fb0c6'; x.font='bold 28px '+OFF_SANS; x.fillText(n+' new message'+(n===1 ? '' : 's'), CELL_W/2, U.notif.y+U.notif.h+52);
