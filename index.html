@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v835</title>
+<title>Deck 3D v836</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1688,7 +1688,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v835';
+var GAME_VERSION='v836';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -6770,6 +6770,7 @@ var STRAT_PACK=[
   {id:'fc212',   btn:'2-1-2',               name:'2-1-2 forecheck',     side:'def', ref:'carrier', gen:'forecheck', shape:'212', spots:null, fc:true,  when:'fc'},
   {id:'trap131', btn:'1-3-1',               name:'1-3-1 trap',          side:'def', ref:'fixed',   spots:{C:[15,5], AG:[12,1], DG:[12,5], AD:[12,9], DD:[8,5]}, fc:false, when:'trap'},
   {id:'backup',  btn:'Back up',             name:'Back up',             side:'def', ref:'carrier', gen:'backup', spots:null, fc:false, when:'backup'},
+  {id:'zonedef', btn:'Zone D',        name:'Zone defense',        side:'def', ref:'carrier', gen:'zonedef', spots:null, fc:false, when:'zonedef'},   // v836
   {id:'box',     btn:'Box',                 name:'Box',                 side:'def', ref:'fixed',   spots:{C:[6,3], W:[6,7], DG:[3,3], DD:[3,7]}, fc:false, when:'box'},
   {id:'zoneout', btn:'Get out of the zone', name:'Get out of the zone', side:'atk', ref:'special', gen:'zoneout', spots:null, fc:false, when:'zoneout'},
   {id:'pp131',   btn:'1-3-1',               name:'1-3-1 umbrella',      side:'atk', ref:'fixed',   spots:{DG:[17,5], AG:[20,1], C:[20,5], DD:[20,9], AD:[23,5]}, fc:false, when:'pp'}
@@ -6782,6 +6783,7 @@ var STRAT_START=[
   {id:'fc212',   name:'2-1-2',               btn:'2-1-2',               ref:'calc',  gen:'forecheck', shape:'212', fc:true,  sit:{n:['ev', 'pp'], puck:['them'], zone:['off']}},
   {id:'trap131', name:'1-3-1 trap',          btn:'1-3-1',               ref:'fixed', spots:{C:[15,5], AG:[12,1], DG:[12,5], AD:[12,9], DD:[8,5]}, fc:false, sit:{n:['ev', 'pp'], puck:['them'], zone:['neu', 'off']}},
   {id:'backup',  name:'Back up',             btn:'Back up',             ref:'calc',  gen:'backup',    fc:false, sit:{n:['ev', 'pp'], puck:['them'], zone:['neu']}},
+  {id:'zonedef', name:'Zone defense',        btn:'Zone D',        ref:'calc',  gen:'zonedef',   fc:false, sit:{n:['ev', 'pp'], puck:['them'], zone:['own']}},
   {id:'box',     name:'Box',                 btn:'Box',                 ref:'fixed', spots:{C:[6,3], W:[6,7], DG:[3,3], DD:[3,7]}, fc:false, sit:{n:['pk'], puck:['them'], zone:['own']}},
   {id:'zoneout', name:'Get out of the zone', btn:'Get out of the zone', ref:'calc',  gen:'zoneout',   fc:false, sit:{n:['ev', 'pp', 'pk'], puck:['us'], zone:['own', 'off']}},
   {id:'pp131',   name:'1-3-1 umbrella',      btn:'1-3-1',               ref:'fixed', spots:{DG:[17,5], AG:[20,1], C:[20,5], DD:[20,9], AD:[23,5]}, fc:false, sit:{n:['pp'], puck:['us'], zone:['off']}}
@@ -6822,6 +6824,7 @@ function stratWhen(s, team){
     if(s.when==='fc') return forecheckSituation(team) && me>=op;   // le porteur dans SA zone ; 5c5 ou avantage
     if(s.when==='trap') return !inOwnZone(team, car.c) && me>=op;   // dans sa zone OU en zone neutre
     if(s.when==='backup') return backupSituation(team) && me>=op;   // zone neutre
+    if(s.when==='zonedef') return inOwnZone(team, car.c) && me>=op;   // v836 : ta zone, pas en desavantage
     if(s.when==='box') return me<op && inOwnZone(team, car.c);   // toi en desavantage, le porteur dans TA zone
     return false; }
   if(car.team!==team) return false;
@@ -6859,10 +6862,26 @@ function stratFixed(team, spots){
     var sp=spots[k], c=(team==='A') ? sp[0] : COLS-1-sp[0], f=fcFree(c, sp[1], who[k].id, used); used[f.c+','+f.r]=1; out.push({id:who[k].id, c:f.c, r:f.r}); }
   return out;
 }
+// v836 (le concepteur, son match P2 0:22 : « Defense de zone », « Oui, ces places ») : la defense a 5 dans sa zone, les places suivent la rondelle.
+// Dessin de l'equipe A, porteur du cote des rangees hautes (DD / AD = ce cote) ; l'autre cote = miroir. Coin ou bande : le D de ce cote dessus,
+// l'autre D devant le filet, le centre en aide. Bleue : l'ailier de ce cote dessus, les 2 D au filet. Devant le filet : le centre dessus.
+// Moins de 5 joueurs : les premieres places de la liste pri. Ordre des coups : le plus pres de la rondelle d'abord.
+function zoneDefTargets(team){
+  var car=byId(S.puckOwner), cc=(team==='A') ? car.c : COLS-1-car.c, low=car.r<CTR_R, r=low ? ROWS-1-car.r : car.r, M=CTR_R, sp, pri;
+  if(cc>=7 || (cc===6 && r>=M+2)){ sp={AD:[cc-1, Math.max(M, r-1)], DG:[3, M-1], C:[5, M+1], DD:[3, M+1], AG:[6, M-2]}; pri=['AD', 'DG', 'C', 'DD', 'AG']; }
+  else if(cc>=2 && r<=M+1){ sp={C:[Math.max(2, cc-1), M], DG:[3, M-1], DD:[3, M+1], AD:[6, M+2], AG:[6, M-2]}; pri=['C', 'DG', 'DD', 'AD', 'AG']; }
+  else { sp={DD:[cc<=2 ? cc+1 : (cc===3 ? 3 : cc-1), Math.max(M+1, r-1)], DG:[3, M-1], C:[Math.max(4, Math.min(5, cc+2)), Math.max(M+1, r-2)], AD:[7, M+3], AG:[6, M-1]}; pri=['DD', 'DG', 'C', 'AD', 'AG']; }
+  var FL={AG:'AD', AD:'AG', DG:'DD', DD:'DG', C:'C'}, out={}; pri.slice(0, onIceSkaters(team).length).forEach(function(k){ out[low ? FL[k] : k]=[sp[k][0], low ? ROWS-1-sp[k][1] : sp[k][1]]; });
+  return stratFixed(team, out).sort(function(x, y){ return cheb(x, car)-cheb(y, car); });
+}
+// une carriere en cours recoit la strategie une seule fois (c.zd), apres Back up, verrouillee comme toute nouvelle strategie (v820) ; effacee, elle ne revient pas
+function zoneDefAdd(c){ if(!c || c.zd || !c.strats) return; c.zd=1; if(c.strats.some(function(s){ return s.id==='zonedef'; })) return;
+  var i=c.strats.map(function(s){ return s.id; }).indexOf('backup'), z=STRAT_START.filter(function(s){ return s.id==='zonedef'; })[0]; c.strats.splice(i<0 ? c.strats.length : i+1, 0, stratClone(z)); }
 // les cases visees de la strategie s pour team : [{id,c,r}] dans l'ordre ou ils bougent
 function stratPackTargets(team, s){
   if(s.gen==='forecheck') return forecheckTargets(team, s.shape);
   if(s.gen==='backup') return backupTargets(team);
+  if(s.gen==='zonedef') return zoneDefTargets(team);
   if(s.ref==='fixed') return stratFixed(team, s.spots);
   if(s.ref==='carrier' && s.spots) return stratFixed(team, stratCarrierSpots(team, s));   // v764 : les siennes, autour du porteur
   return [];
@@ -7067,7 +7086,7 @@ function aiStyleNow(team){   // en 3e periode ou en prolongation, s'il perd : Pr
 function aiStratLog(id, team){
   var n='The <b>'+TEAM_NAME[team]+'</b>';
   if(id==='fc212') return n+' press high (2-1-2).'; if(id==='fc122') return n+' press high (1-2-2).';
-  if(id==='trap131') return n+' set a 1-3-1 trap.'; if(id==='backup') return n+' back up.'; if(id==='box') return n+' set a box.';
+  if(id==='trap131') return n+' set a 1-3-1 trap.'; if(id==='backup') return n+' back up.'; if(id==='box') return n+' set a box.'; if(id==='zonedef') return n+' play a zone defense.';
   if(id==='pp131') return n+' set a 1-3-1 umbrella.'; if(id==='zoneout') return n+' get out of the zone.';
   return n+' call a strategy.';
 }
@@ -7075,6 +7094,7 @@ function aiDefStratId(team){   // la strategie de son style qui va au moment (ou
   var ok=function(id){ var s=stratById(id, team); return !!s && stratWhen(s, team); };   // v764 : l'ordi garde le paquet d'origine
   if(ok('box')) return 'box';
   var st=aiStyleNow(team);
+  if(ok('zonedef')) return (st==='safe' || st==='trap' || Math.random()<0.5) ? 'zonedef' : null;   // v836 (son choix « Selon le club ») : Safe et Trap ~2 fois sur 3, les autres ~1 sur 3
   if(st==='press') return ok('fc212') ? 'fc212' : null;
   if(st==='trap') return ok('trap131') ? 'trap131' : null;
   if(st==='balanced'){ if(ok('fc122')) return 'fc122'; return (ok('backup') && aiWantsBackup(team)) ? 'backup' : null; }
@@ -16376,6 +16396,7 @@ function careerUpgrade(c, keep13){   // v1 (v483) -> v2 : age, plafonds, experie
   if(c && c.teams && !c.sl){   // v820 (SANS nouvelle version : c.sl) : les niveaux des strategies (c.sl : blocs pratiques par id) et le plan des jours (c.pp) ; carriere neuve : tout verrouille ; carriere en cours : chaque strategie qu'il a deja (c.strats ou le paquet de depart) a 1 bloc = 1 etoile, il ne perd rien
     c.sl={}; if(!c.pp) c.pp={};
     if(!wasNew) (c.strats || STRAT_START).forEach(function(s){ if(s && s.id) c.sl[s.id]=1; }); }
+  if(c && c.teams) zoneDefAdd(c);   // v836
   if(c && c.teams && !c.pp) c.pp={};
   if(c && c.teams && !c.cap){ var _cpS=CAREER; CAREER=c; try{ capEnsure(c, wasNew ? 'new' : 'old'); }finally{ CAREER=_cpS; } }   /* les caracteres se lisent avec la graine de CETTE carriere (CAREER n'est pas encore pose ici) */   // v827 (SANS nouvelle version : c.cap) : un C et 2 A choisis tout seuls (les meilleurs candidats) ; un message
   if(c && c.cap) capVFix(c);   // v828 (SANS nouvelle version : c.cap.v optionnel) : la visite du capitaine : un c.cap.v abime est repare a la charge
@@ -17655,7 +17676,7 @@ function careerOpenPlayer(uid){ CAREER_PUID=uid; CAREER_BACK=CAREER_VIEW; CAREER
 // de situation. Sans CAREER.strats = le paquet de depart (copie a l'ouverture). En match : stratListFor / stratWhen / stratRowHtml.
 var STRAT_UI={view:'list', ed:null, idx:-1, sel:null, confirm:false, name0:'', msg:'', tab:'strat', sp:null, spIdx:-1, spSel:null, spMsg:'', spConf:-1, spPts0:''};   // v822 : tab = 'strat' | 'sp' (onglet Set plays) ; sp = le set play en dessin
 var STRAT_ROLE_LBL={C:'C', AG:'LW', AD:'RW', W:'W', DG:'LD', DD:'RD'};
-function stratOpen(){ if(!CAREER) return; if(!CAREER.strats){ CAREER.strats=stratClone(STRAT_START); careerSave(); }
+function stratOpen(){ if(!CAREER) return; if(!CAREER.strats){ CAREER.strats=stratClone(STRAT_START); CAREER.zd=1; careerSave(); }
   spEnsure(CAREER);
   STRAT_UI={view:'list', ed:null, idx:-1, sel:null, confirm:false, name0:'', msg:'', tab:'strat', sp:null, spIdx:-1, spSel:null, spMsg:'', spConf:-1, spPts0:''}; stratRender(); _show('stratOverlay'); }
 function stratClose(){ STRAT_UI.ed=null; STRAT_UI.sel=null; STRAT_UI.sp=null; _hide('stratOverlay'); }
@@ -17665,7 +17686,7 @@ function stratResetAsk(){ STRAT_UI.confirm=true; stratRender(); }
 function stratResetNo(){ STRAT_UI.confirm=false; stratRender(); }
 function stratResetYes(){ if(!CAREER) return; var _ids=STRAT_START.map(function(s){ return s.id; }), _gone=(CAREER.strats || []).map(function(s){ return s.id; }).filter(function(k){ return _ids.indexOf(k)<0; }); _gone.forEach(function(k){ pdDropBlocks(CAREER, k); });   // v822 : les strategies retirees : leurs blocs planifies deviennent i
   if(CAREER.sl){ var _sp=spList(CAREER).map(function(s){ return s.id; }); Object.keys(CAREER.sl).forEach(function(k){ if(_ids.indexOf(k)<0 && _sp.indexOf(k)<0) delete CAREER.sl[k]; }); }   // v820 : les 7 du paquet gardent leur niveau ; v822 : et les set plays aussi
-  CAREER.strats=stratClone(STRAT_START); STRAT_UI.confirm=false; careerSave(); stratRender(); }
+  CAREER.strats=stratClone(STRAT_START); CAREER.zd=1; STRAT_UI.confirm=false; careerSave(); stratRender(); }
 function stratIsFour(e){ return e.sit.n.length===1 && e.sit.n[0]==='pk'; }   // seulement en desavantage : 4 pastilles (C, W, LD, RD) comme le Box
 function stratSyncSpots(e){   // 4 <-> 5 pastilles : l'ailier W <-> les deux ailiers (AG / AD), rangee miroir
   if(!e.spots) return;
