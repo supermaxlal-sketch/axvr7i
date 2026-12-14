@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v832</title>
+<title>Deck 3D v833</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -382,10 +382,10 @@
 #tutMenu .mcard{max-height:92vh;overflow-y:auto;}
 #careerOverlay .mcard{max-height:92vh;overflow-y:auto;width:min(440px,94vw);}   /* v483 : carriere */
 /* v608 : le bureau du coach = le menu de carriere (3D) -- le canevas plein ecran derriere, la bulle, la barre (v609 : les ecrans sont peints sur les objets, dans la 3D) */
-body.office #g3d{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:249;}
+body.office #g3d{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:249;}
 body.office .boardwrap{z-index:249;}   /* son parent fixe fait une couche : sans ca, les ecrans du jeu (l'alignement, z 60) passent devant le bureau */
 /* v720 : la presentation d'avant-match -- les visiteurs en haut, les locaux en bas, une bande VS ; en 3D le canevas plein ecran derriere (body.pregame), le texte par-dessus */
-body.pregame #g3d{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:249;} body.pregame .boardwrap{z-index:249;}
+body.pregame #g3d{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:249;} body.pregame .boardwrap{z-index:249;}
 /* v734 (le concepteur, sur l'ordi : « je vois juste la moitie de l'ecran » ; son choix : « Bureau en plein ecran sur l'ordi ») : en vue ordi
    (vdesk) le body a un transform (v576) -- le canevas fixe se placait dans la colonne et debordait a droite. On le recule de la marge
    gauche de la colonne : le bureau et l'avant-match prennent tout l'ecran, les panneaux HTML restent dans la colonne */
@@ -1687,7 +1687,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v832';
+var GAME_VERSION='v833';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -15298,8 +15298,11 @@ function agAiLimit(c, k, p){   // v766 : le salaire max que ce club de l'IA paie
   var lim=Math.round(ask*(AG_X.limLo+(AG_X.limHi-AG_X.limLo)*f)/10000)*10000, space=Math.floor((finCapOf(c, k)-finCapPay(T))/10000)*10000; return Math.min(lim, space); }
 function agAiCan(c, k, p, o){ var T=c.teams[k]; if(p.pos==='G' ? faGoalies(T).length>=FA_MAX_G : T.skaters.length>=FA_MAX_SK) return false; if(finCapPay(T)+o.s>finCapOf(c, k)) return false; return !!finStarOk(c, k, [], [p]); }   // v765 : une offre qu'agMarket pourrait completer (effectif, plafond, vedettes) -- la meme verification pour l'ordi et pour toi
 function agRefresh(){ if(!CELL.on) return; if(CELL.three){ CELL.sig=''; cellPaint(); } else cellPanelShow(); }
+function agWho(c, uid){   // v833 : le joueur du texto, meme s'il n'est plus a toi (un autre club, les mineures) : {p, w : ou il est}
+  var p=agFind(c, uid), ks, i, T, l, j; if(p) return {p:p, w:''}; if(uid==null) return null; ks=Object.keys(c.teams);
+  for(i=0;i<ks.length;i++){ T=c.teams[ks[i]]; if(p=careerPlayerByUid(T, uid)) return {p:p, w:T.full}; l=(T.minors||[]).concat(T.rights||[]); for(j=0;j<l.length;j++) if(l[j].uid===uid) return {p:l[j], w:T.full+' · minors'}; } return null; }
 function agOpen(uid){ var c=CAREER; if(!c) return; AGS.u=(uid==null || uid==='news') ? null : uid; AGS.scr='chat'; AGS.of=null; CELL.off=0;
-  if(AGS.u!=null && AGS.u!=='cap'){ var p=agFind(c, AGS.u); if(!p){ AGS.scr='list'; AGS.u=null; agRefresh(); return; } agIntro(c, p); }   // v828 : 'cap' = le fil du capitaine (pas un joueur)
+  if(AGS.u!=null && AGS.u!=='cap'){ var p=agFind(c, AGS.u); if(p) agIntro(c, p); }   /* v833 : parti ailleurs : son fil s'ouvre quand meme (a lire, sans boutons) -- avant : la liste, et le texto restait non lu */   // v828 : 'cap' = le fil du capitaine (pas un joueur)
   cellReadNow(c); agRefresh(); }
 function agBack(){ if(AGS.scr==='offer'){ AGS.scr='chat'; AGS.of=null; } else if(AGS.scr==='chat'){ AGS.scr='list'; AGS.u=null; CELL.off=0; } agRefresh(); }
 function agHang(){ agBack(); }   // « Hang up » : l'offre en cours est laissee (retour a la conversation) ; dans la conversation : la liste
@@ -20225,7 +20228,7 @@ function cellIn(B, x, y, pad){ pad=pad||0; return x>=B.x-pad && x<=B.x+B.w+pad &
 function cellLastNew(c){ var un=cellMsgs(c).filter(function(m){ return !m.r; }); return un[un.length-1] || null; }   // le texto de l'ecran verrouille : le dernier non lu
 function cellFrom(c, m){ var k=cellConvOf(m), p;   // v829 : qui ecrit (la notification) : le DG, l'agent de tel joueur, le capitaine ; sinon le nom de l'onglet
   if(k==='gms' && m.u!=null && c.teams[m.u] && c.teams[m.u].gm) return 'GM '+c.teams[m.u].gm.n;
-  if(k==='agents' && m.u==='cap') return capHead(c)[0]; if(k==='agents' && m.u!=null && (p=agFind(c, m.u))) return p.name+"'s agent";
+  if(k==='agents' && m.u==='cap') return capHead(c)[0]; if(k==='agents' && m.u!=null && (p=agWho(c, m.u))) return p.p.name+"'s agent";
   return cellConv(k).n; }
 function cellGoMsg(c){ var m=cellLastNew(c); CELL.scr='msg'; CELL.off=0; if(m){ var k=cellConvOf(m); CELL.conv=k;   // v829 : toucher le texto : SA conversation, pas la liste
     if(k==='gms' && m.u!=null && c.teams[m.u]){ gmOpen(m.u); return; } if(k==='agents'){ agOpen(m.u==null ? 'news' : m.u); return; } }
@@ -20288,8 +20291,11 @@ function agSub(c, p){   // la ligne du bas d'un contact : « Asks $2.9M · 💰 
   if(p.proud) parts.push('😤 Proud'); return parts.join(' · '); }
 function agItems(c){ var K=agContacts(c), it=[]; if(capThread(c).length) it.push({k:'cap'}); if(K.news.length) it.push({k:'news'});   /* v828 : le capitaine : son fil en haut de la liste */
   if(K.last.length){ it.push({k:'hdr', t:'LAST YEAR OF CONTRACT'}); K.last.forEach(function(p){ it.push({k:'p', p:p}); }); }
-  if(K.fa.length){ it.push({k:'hdr', t:'FREE AGENTS'}); K.fa.forEach(function(p){ it.push({k:'p', p:p}); }); } return it; }
+  if(K.fa.length){ it.push({k:'hdr', t:'FREE AGENTS'}); K.fa.forEach(function(p){ it.push({k:'p', p:p}); }); }
+  var sn={}, ex=[]; it.forEach(function(e){ if(e.k==='p') sn[e.p.uid]=1; }); cellMsgs(c, 'agents').forEach(function(m){ if(!m.r && m.u!=null && m.u!=='cap' && !sn[m.u]){ sn[m.u]=1; ex.push({k:'msg', u:m.u}); } });   // v833 : un texto non lu a toujours sa ligne, en haut
+  return ex.length ? [{k:'hdr', t:'NEW MESSAGES'}].concat(ex, it) : it; }
 function agRow(c, it){ if(it.k==='cap'){ var ct=capThread(c); return {n:capHead(c)[0], s:ct.length ? ct[ct.length-1].t : '', u:cellUnread(c, 'agents', 'cap')}; }   // v828
+  if(it.k==='msg'){ var W=agWho(c, it.u), tm=agThread(c, it.u); return {n:W ? W.p.name : 'Agents', s:tm.length ? tm[tm.length-1].t : '', u:cellUnread(c, 'agents', it.u)}; }   // v833
   if(it.k==='news'){ var th=agThread(c, null); return {n:'Agent news', s:th.length ? th[th.length-1].t : '', u:cellUnread(c, 'agents', null)}; }
   var p=it.p; return {n:p.name+' · '+agPosTxt(c, p)+' '+finRating(p), s:agSub(c, p), u:cellUnread(c, 'agents', p.uid), rel:'ag:'+p.uid}; }
 function agBtns(c, p){   // les boutons du bas de la conversation : [{t, f, g : vert}]
@@ -20337,7 +20343,7 @@ function cellDrawAgents(x, c){
       var r=agRow(c, e); x.fillStyle='#1d2633'; x.fillRect(20, e.y+e.h-2, 480, 2); if(r.rel) cellRelBar(x, c, r.rel, 94, e.y+84, 394); x.fillStyle='#5aa0e8'; x.beginPath(); x.arc(52, e.y+AU.row/2, 24, 0, 6.2832); x.fill();
       x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 30px '+OFF_SANS; x.fillText(r.n, 94, e.y+40, 320); x.fillStyle='#8fa0b5'; x.font='bold 22px '+OFF_SANS; x.fillText(r.s, 94, e.y+72, r.u ? 330 : 400);
       if(r.u){ x.fillStyle='#e0262a'; x.beginPath(); x.arc(468, e.y+AU.row/2, 20, 0, 6.2832); x.fill(); x.fillStyle='#ffffff'; x.textAlign='center'; x.font='bold 24px '+OFF_SANS; x.fillText(String(r.u), 468, e.y+AU.row/2+9); }
-      Z.push({B:{x:0, y:e.y, w:CELL_W, h:e.h}, f:(function(q){ return function(){ agOpen(q.k==='news' ? 'news' : (q.k==='cap' ? 'cap' : q.p.uid)); }; })(e)}); }
+      Z.push({B:{x:0, y:e.y, w:CELL_W, h:e.h}, f:(function(q){ return function(){ agOpen(q.k==='news' ? 'news' : (q.k==='cap' ? 'cap' : (q.k==='msg' ? q.u : q.p.uid))); }; })(e)}); }
     var ar=function(B, t, f){ offRR(x, B, '#2b3a4a'); x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold 30px '+OFF_SANS; x.fillText(t, B.x+B.w/2, B.y+B.h/2+10); Z.push({B:B, f:f}); };
     if(off>0) ar(U.up, '▲', function(){ AGS.off=Math.max(0, AGS.off-1); agRefresh(); }); if(last<n-1) ar(U.dn, '▼', function(){ AGS.off++; agRefresh(); }); return; }
   if(s==='offer' && p && AGS.of){ var o=AGS.of, r=agValue(c, p, o, c.my), n=p.ag ? p.ag.n||0 : 0;
@@ -20359,7 +20365,8 @@ function cellDrawAgents(x, c){
     x.textAlign='left'; x.fillStyle='#8fa0b5'; x.font='bold 21px '+OFF_SANS; cellWrap(x, 'Each division: he takes 3 % less (6 % if Win or City is his first want).', 440, 2).forEach(function(l, k){ x.fillText(l, 40, ey2+114+k*26, 440); }); x.fillText('A broken promise: his morale goes down.', 40, ey2+168, 440);
     var bh={x:20, y:998, w:480, h:70}; cellToneRow(x, Z, 914, 72, agSend, false); cellBtn(x, bh, 'Hang up', '#232b38', '#3a4658'); Z.push({B:bh, f:agHang}); return; }   // v772 : Send = Mean / Neutral / Nice
   var cpt=(AGS.u==='cap'), M=agThread(c, AGS.u), B=cpt ? capBtns(c) : (p ? agBtns(c, p) : []), top=B.length ? 1082-B.length*96+12 : ((careerCoachOn(c) && !cpt) ? 1036 : AU.bot), N=p ? relRxNeed(c) : null, tTop=p ? 222 : 166, bot=top-14;   // v772 : la barre « Relation » en haut ; la rangee de reaction au-dessus des boutons ; v828 : cpt = le fil du capitaine
-  cellAgHead(x, c, Z, cpt ? capHead(c)[0] : (p ? p.name+"'s agent" : 'Agent news'), cpt ? capHead(c)[1] : (p ? agPosTxt(c, p)+' · '+finRating(p)+' · age '+(p.age||'?') : 'Your players\' agents'), !!p || cpt);
+  var gw=(p || cpt) ? null : agWho(c, AGS.u);   // v833
+  cellAgHead(x, c, Z, cpt ? capHead(c)[0] : (p ? p.name+"'s agent" : (gw ? gw.p.name+"'s agent" : 'Agent news')), cpt ? capHead(c)[1] : (p ? agPosTxt(c, p)+' · '+finRating(p)+' · age '+(p.age||'?') : (gw ? gw.w : 'Your players\' agents')), !!p || cpt || !!gw);
   if(p) cellRelBar(x, c, 'ag:'+p.uid, 20, 160, 480);
   if(N){ var ry=top-84; cellToneRow(x, Z, ry, 64, agReact, false); x.textAlign='left'; x.fillStyle='#8fa0b5'; x.font='bold 22px '+OFF_SANS; x.fillText('Answer:', 26, ry-10); bot=ry-34; }
   cellThread(x, c, M, tTop, bot, Z, {up:{x:AU.aup.x, y:tTop+8, w:76, h:76}, dn:{x:AU.aup.x, y:bot-80, w:76, h:76}});
@@ -20369,7 +20376,7 @@ function agPanelHtml(c){   // sans 3D : la meme chose en HTML (boutons a vrais c
   var s=AGS.scr, p=AGS.u!=null ? agFind(c, AGS.u) : null, E=careerEsc, h='', hd=function(t, sub, av){ return '<div class="cellhd"><button class="mbtn sm" id="cellBack" onclick="'+(s==='list' ? 'cellClose()' : 'agBack()')+'">‹ Back</button>'+(av ? '<span class="cellav"></span>' : '')+'<b>'+E(t)+'</b><small>'+E(sub)+'</small></div>'; };
   if(s==='list'){ h=hd('Messages', c.teams[c.my].full, false)+'<div class="celltabs">'+CELL_CONVS.map(function(cc){ var un=cellUnread(c, cc.k); return '<button class="mbtn sm'+(cc.k===CELL.conv ? ' on' : '')+'" data-conv="'+cc.k+'" onclick="cellSwitch(\''+cc.k+'\')">'+cc.n+(un ? ' ('+un+')' : '')+'</button>'; }).join('')+'</div><div class="celllist" id="cellList">';
     agItems(c).forEach(function(e){ if(e.k==='hdr'){ h+='<div class="aghead">'+e.t+'</div>'; return; } var r=agRow(c, e);
-      h+='<div class="agrow" data-ag="'+(e.k==='news' ? 'news' : (e.k==='cap' ? 'cap' : e.p.uid))+'" onclick="agOpen('+(e.k==='news' ? '\'news\'' : (e.k==='cap' ? '\'cap\'' : e.p.uid))+')"><span class="agdot"></span><span class="agtx"><b>'+E(r.n)+'</b><small>'+E(r.s)+'</small>'+(r.rel ? relBarHtml(c, r.rel) : '')+'</span>'+(r.u ? '<i class="agbadge">'+r.u+'</i>' : '')+'</div>'; });
+      h+='<div class="agrow" data-ag="'+(e.k==='news' ? 'news' : (e.k==='cap' ? 'cap' : (e.k==='msg' ? e.u : e.p.uid)))+'" onclick="agOpen('+(e.k==='news' ? '\'news\'' : (e.k==='cap' ? '\'cap\'' : (e.k==='msg' ? e.u : e.p.uid)))+')"><span class="agdot"></span><span class="agtx"><b>'+E(r.n)+'</b><small>'+E(r.s)+'</small>'+(r.rel ? relBarHtml(c, r.rel) : '')+'</span>'+(r.u ? '<i class="agbadge">'+r.u+'</i>' : '')+'</div>'; });
     return h+'</div>'; }
   if(s==='offer' && p && AGS.of){ var o=AGS.of, rr=agValue(c, p, o, c.my), n=p.ag ? p.ag.n||0 : 0;
     h=hd(p.name+"'s agent", (p.ag && p.ag.bid) ? 'Bidding war' : 'Offer '+Math.min(AG_X.max, n+1)+' of '+AG_X.max+' this week', true)+'<div class="celllist agoffer" id="cellList"><div class="agbox"><div class="agsal"><span>Salary</span><button class="mbtn sm" data-ago="sm" onclick="agSal(-1)">−</button><b id="agSal">'+finFmt(o.s)+'</b><button class="mbtn sm" data-ago="sp" onclick="agSal(1)">+</button></div>'
@@ -20380,7 +20387,8 @@ function agPanelHtml(c){   // sans 3D : la meme chose en HTML (boutons a vrais c
       +'<small id="agNtNote">Each division: he takes 3 % less (6 % if Win or City is his first want).</small><small>A broken promise: his morale goes down.</small></div></div>'
       +'<div class="agbtns">'+relSendHtml('agSend', 'agSend', false)+'<button class="mbtn" id="agHang" onclick="agHang()">Hang up</button></div>'; return h; }
   var cpt=(AGS.u==='cap'), M=agThread(c, AGS.u), B=cpt ? [] : (p ? agBtns(c, p) : []);   // v828 : cpt = le fil du capitaine (ses boutons : capA0..2)
-  h=hd(cpt ? capHead(c)[0] : (p ? p.name+"'s agent" : 'Agent news'), cpt ? capHead(c)[1] : (p ? agPosTxt(c, p)+' · '+finRating(p)+' · age '+(p.age||'?') : 'Your players\' agents'), !!p || cpt)+(p ? relBarHtml(c, 'ag:'+p.uid) : '')+'<div class="celllist" id="cellList">'+(M.length ? M.map(function(m, i){ return (i===0 || cellWhen(c, M[i-1])!==cellWhen(c, m) ? '<div class="celldate">'+E(cellWhen(c, m))+'</div>' : '')+'<div class="cellb'+(m.me ? ' me' : '')+(m.x ? ' '+m.x : '')+'">'+E(m.t)+'</div>'; }).join('') : '<div class="celldate">No messages yet.</div>')+'</div>';
+  var gw=(p || cpt) ? null : agWho(c, AGS.u);
+  h=hd(cpt ? capHead(c)[0] : (p ? p.name+"'s agent" : (gw ? gw.p.name+"'s agent" : 'Agent news')), cpt ? capHead(c)[1] : (p ? agPosTxt(c, p)+' · '+finRating(p)+' · age '+(p.age||'?') : (gw ? gw.w : 'Your players\' agents')), !!p || cpt || !!gw)+(p ? relBarHtml(c, 'ag:'+p.uid) : '')+'<div class="celllist" id="cellList">'+(M.length ? M.map(function(m, i){ return (i===0 || cellWhen(c, M[i-1])!==cellWhen(c, m) ? '<div class="celldate">'+E(cellWhen(c, m))+'</div>' : '')+'<div class="cellb'+(m.me ? ' me' : '')+(m.x ? ' '+m.x : '')+'">'+E(m.t)+'</div>'; }).join('') : '<div class="celldate">No messages yet.</div>')+'</div>';
   var ids=['want', 'fam', 'offer'], rr0=p ? relRowHtml(c) : ''; h+=rr0; if(cpt){ var cb=capBtns(c); if(cb.length) h+='<div class="agbtns">'+cb.map(function(b, i){ return '<button class="mbtn" id="capA'+i+'" onclick="capBtnGo('+i+')">'+E(b.t)+'</button>'; }).join('')+'</div>'; return h; }   /* v828 : le capitaine : 3 reponses */ if(careerCoachOn(c)) h+='<div class="celldate" id="gmDecides">Your GM decides.</div>'; if(B.length) h+='<div class="agbtns">'+B.map(function(b, i){ var m=agMode(c, p), id=m==='counter' ? (i===0 ? 'agAccept' : (b.t==='Hang up' ? 'agHang' : 'agNew')) : ids[i]; return '<button class="mbtn'+(b.g ? ' play' : '')+'" '+(m==='counter' ? 'id="'+id+'"' : 'data-agq="'+id+'"')+' onclick="agBtnGo('+i+')">'+E(b.t)+'</button>'; }).join('')+'</div>';
   return h; }
 function agBtnGo(i){ var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null; if(!p) return; var B=agBtns(c, p); if(B[i]) B[i].f(); }
