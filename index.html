@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v830</title>
+<title>Deck 3D v831</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1680,7 +1680,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v830';
+var GAME_VERSION='v831';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
@@ -1888,7 +1888,9 @@ function defStepMove(seq, dMove, df){
   if(spot.c===df.c && spot.r===df.r) return null;
   var oc=df.c, orr=df.r;
   S.checkRun={id:df.id, dist:Math.max(Math.abs(spot.c-oc), Math.abs(spot.r-orr))};
+  var _xs=xcSnap(df);   // v831 : l'etat d'avant son patinage (le coup au croisement peut le couper : xcCut)
   skateToSpot(df, spot);   // v381 : la defense est sous inertie (elan + direction), comme l'attaque ; v408 : courbe
+  xcSnapEnd(df, _xs, spot);
   mirrorMoveNow(seq, df, oc, orr, spot.c, spot.r);   // MIROIR EN DEFENSE : le partenaire (ailier/D de l'autre cote) suit gratuitement, comme en attaque
   seq.revealIdx=seq.rank+1;
   if(dMove.order){ S.defOrders.push({defId:df.id, order:dMove.order, used:false}); pushLog('<b>'+df.name+'</b> jumps in and takes his post.'); }
@@ -2365,6 +2367,7 @@ function liveCellFree(p, k, f){   // v800 : la k-ieme case devant lui (dans sa d
   var sp=clampGlideOffside(p, {c:tc, r:tr}); if(sp.c!==tc || sp.r!==tr) return null;
   return {c:tc, r:tr}; }
 function liveStart(){   // un plan / une embuscade s'ouvre : qui glissera (jusqu'a 2 cases), qui derive a l'ecran, qui fait de petits pas
+  boardsStopAll();   // v831 : un plan / une embuscade s'ouvre (Stop comme Live) : qui est a la bande, face a elle, a freine
   S.liveDrift=null; S._liveSl3d=null; S._liveMoved=false;
   if(!liveGlideOK()) return;
   var D={}, SL={};
@@ -2391,6 +2394,7 @@ function liveAdvance(){   // chaque dixieme : qui est arrive a son instant entre
     if(!p || !p.onIce || isDown(p) || !((p.mom||0)>0) || p.c!==d.cur.c || p.r!==d.cur.r || !onIce(st.c,st.r) || pieceAt(st.c,st.r)){ d.steps=[]; d.L=Math.min(d.L, e/d.T); continue; }   // case prise : il reste (sa derive s'arrete la)
     var L=S.puckLoose; var onPuck=!!(L && !S.puckOwner && L.c===st.c && L.r===st.r); if(onPuck && battleHolds(p)){ d.steps=[]; d.L=Math.min(d.L, e/d.T); continue; }
     p.c=st.c; p.r=st.r; d.cur={c:st.c, r:st.r}; S._liveMoved=true; moved=true;
+    if(boardsStop(p)){ d.steps=[]; d.L=Math.min(d.L, e/d.T); }   // v831 : il arrive a la bande : il freine, plus de glisse (il repart de tous les cotes)
     if(onPuck){ var ot=pickupLoose(p, p.c, p.r);   // il ramasse la rondelle libre comme en glissant (glide)
       if(S.puckOwner===p.id){ S.planning=false; S.atkPlan=[]; S.ghost={}; S.defCommit=null; S.planClock=null; S.aiPlan=null; S.bonus=null; S.liveDrift=null; S._liveSl3d=null; clearSel(); renderPlanBar(); renderDefBar(); glidePickupTakeover({p:p, ot:ot||null}); return; } }
     liveFollow(p); } }
@@ -4486,7 +4490,7 @@ function clearSel(){ S.sel=null; S._grpAim=null; S.saucerAim=false; S.flipAim=fa
 function endTurn(){
     S.turn=S.turn==='A'?'B':'A'; S.gestes=5; S.coachPush=null; S.passBonus=null; S.aiming=null; clearSel(); render();
 }
-function addTrail(c1,r1,c2,r2){
+function addTrail(c1,r1,c2,r2,who){   // v831 : who = le patineur (la trace se retire si son patinage est coupe : xcCut)
   var g=document.getElementById('skateTrails'); if(!g) return;
   if(c1===c2 && r1===r2) return;
   var x1=(c1+0.5)*100, y1=(r1+0.5)*100, x2=(c2+0.5)*100, y2=(r2+0.5)*100;
@@ -4500,21 +4504,22 @@ function addTrail(c1,r1,c2,r2){
     p.setAttribute('d','M'+(x1+px*off).toFixed(1)+' '+(y1+py*off).toFixed(1)+' Q '+(mx+px*off).toFixed(1)+' '+(my+py*off).toFixed(1)+' '+(x2+px*off).toFixed(1)+' '+(y2+py*off).toFixed(1));
     p.setAttribute('stroke-width','2.4');
     p.setAttribute('opacity',(0.12+Math.random()*0.06).toFixed(2));
+    if(who) p.setAttribute('data-who', who);
     g.appendChild(p);
   }
   while(g.childNodes.length>140){ g.removeChild(g.firstChild); }
 }
 function clearTrails(){ var g=document.getElementById('skateTrails'); if(g) g.innerHTML=''; }
-function addCurveTrail(A){   // v411 : trace de patins le long de la spline (deux lames legerement decalees)
+function addCurveTrail(A, who){   // v411 : trace de patins le long de la spline (deux lames legerement decalees) ; v831 : who
   var g=document.getElementById('skateTrails'); if(!g || !A || A.length<2) return;
   for(var k=-1;k<=1;k+=2){ var off=k*0.035, B=[];
     for(var i=0;i<A.length;i++){ var a=A[Math.max(0,i-1)], b=A[Math.min(A.length-1,i+1)], dx=b.c-a.c, dy=b.r-a.r, L=Math.sqrt(dx*dx+dy*dy)||1; B.push({c:A[i].c-dy/L*off, r:A[i].r+dx/L*off}); }
     var p=document.createElementNS('http://www.w3.org/2000/svg','path');
     p.setAttribute('d', routeCurveD(B)); p.setAttribute('stroke-width','2.4'); p.setAttribute('fill','none');
-    p.setAttribute('opacity',(0.12+Math.random()*0.06).toFixed(2)); g.appendChild(p); }
+    p.setAttribute('opacity',(0.12+Math.random()*0.06).toFixed(2)); if(who) p.setAttribute('data-who', who); g.appendChild(p); }
   while(g.childNodes.length>140){ g.removeChild(g.firstChild); }
 }
-function addSlide(id,dx,dy){ if(!S.slides) S.slides={}; S.slides[id]={dx:dx,dy:dy}; var pp=byId(id); if(pp && (dx||dy)) matchEv('skate', {id:id, pts:[[pp.c+dx, pp.r+dy],[pp.c, pp.r]]}); if(pp){ if(dx) pp._stepDC=(dx<0?1:-1); addTrail(pp.c+dx, pp.r+dy, pp.c, pp.r); sfx('skate'); } }   // _stepDC = sens reel du pas (dx = ancienne-nouvelle colonne, donc pas = -sign(dx)) : sert au poke directionnel
+function addSlide(id,dx,dy){ if(!S.slides) S.slides={}; S.slides[id]={dx:dx,dy:dy}; var pp=byId(id); if(pp && (dx||dy)) matchEv('skate', {id:id, pts:[[pp.c+dx, pp.r+dy],[pp.c, pp.r]]}); if(pp){ if(dx) pp._stepDC=(dx<0?1:-1); addTrail(pp.c+dx, pp.r+dy, pp.c, pp.r, id); sfx('skate'); } }   // _stepDC = sens reel du pas (dx = ancienne-nouvelle colonne, donc pas = -sign(dx)) : sert au poke directionnel
 function spend(){
   if(S.planResume && S.planResume.v2seq){ var pr0=S.planResume; S.planResume=null; S.gestes=1;
     if(pr0.v2seq===S.currentSeq){ if(pr0.v2seq._rp){ routePassRest(pr0.v2seq); return; } seqAdvance(pr0.v2seq); } return; }
@@ -5296,7 +5301,7 @@ function curveTo(p, tc, tr, st, fc, fr, busy){ var o=curvePaths(p, fc, fr, st, b
 function skateCurve(p, cv){
   var oc=p.c, orr=p.r, prev={c:oc, r:orr}, pts=[];
   for(var i=0;i<cv.path.length;i++){ var q=cv.path[i]; markSkated(p, prev.c, prev.r, q.c, q.r); prev=q; }
-  addCurveTrail([{c:oc, r:orr}].concat(cv.path));   // v411 : une trace de patins courbe (plus des segments)
+  addCurveTrail([{c:oc, r:orr}].concat(cv.path), p.id);   // v411 : une trace de patins courbe (plus des segments)
   var end=cv.path[cv.path.length-1];
   p.c=end.c; p.r=end.r;
   p._lastKind=classifyMove(p, oc, orr, end.c, end.r).kind;   // v552 : le porteur qui recule
@@ -5448,6 +5453,18 @@ function glideEnd(p){   // ou sa glisse finirait (meme calcul que glide, sans ri
   var spot=clampGlideOffside(p, pathBlocked(p, tc, tr).spot);
   return {spot:spot, crash:!onIce(spot.c+f.dc, spot.r+f.dr) && (p.mom||0)>=BOARDS_FALL};
 }
+// v831 (son export v829, P3 1:00 : A_LA ramasse la rondelle derriere son filet en 1,4, vitesse 3 vers la bande du fond ; la glisse Live le mene en 0,4 ; la, de
+// 0,4 avec l'elan 3 et le regard (-1,0), le jeu n'offrait qu'une case : on pouvait le choisir sans pouvoir le bouger ; son choix : « un joueur qui arrive a la bande
+// ralentit, il peut repartir de tous les cotes ») : un patineur dont la case suivante, dans sa direction, est hors de la glace a FREINE (elan et vitesse a 0 :
+// depart libre dans toutes les directions, comme un joueur arrete). Un joueur qui glisse le long de la bande (la case suivante est sur la glace) garde sa vitesse.
+// Appele a l'ouverture d'un echange / d'un plan / d'une embuscade, apres chaque case de la glisse Live et apres les glisses de fin de plan ; jamais DANS un plan
+// (boardsCheck, v669, ne change pas : la chute a la bande a pleine vitesse).
+function boardsStop(p){
+  if(!p || p.type!=='sk' || !p.onIce || !((p.mom||0)>0)) return false;
+  var f=(p.vel && (p.vel.dc||p.vel.dr)) ? p.vel : facingOf(p); if(!f || (!f.dc && !f.dr)) return false;
+  if(onIce(p.c+f.dc, p.r+f.dr)) return false;
+  p.mom=0; p.speed=0; return true; }
+function boardsStopAll(){ for(var i=0;i<S.pieces.length;i++) boardsStop(S.pieces[i]); }
 function aiBrake(p){   // l'IA freine : sa glisse l'ecraserait dans la bande, ou l'eloignerait de la rondelle
   if(!p || p.team===HUMAN_TEAM || S.tut) return false;
   var g=glideEnd(p); if(!g) return false;
@@ -5482,6 +5499,7 @@ function resolveGlide(){
     else if((p.mom||0)>0){ var g=glideOrBrake(p); if(g && !got) got=g; }   // v384 : frottement -2 ; v672 : ou il freine
     p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0;
   }
+  boardsStopAll();   // v831 : arrive a la bande, il a freine
   return got;
 }
 // v382 : ramassage PAR GLISSE -> possession (ou hors-jeu si la rondelle etait marquee), comme un ramassage au pas
@@ -5525,6 +5543,7 @@ function seqEndGlide(){
     p._skatedLastStep=false; p._skatedInPlan=false;
   }
   S.brakes={};   // v672 : un frein ne vaut que pour ce plan
+  boardsStopAll();   // v831 : arrive a la bande, il a freine
   souPlanEnd();   // v716 : la fin du plan : qui n'a pas force reprend son souffle
   return got;
 }
@@ -6506,6 +6525,7 @@ function startExchange(){
   if(S.currentSeq && !S.currentSeq.dead) return;   // une sequence joue encore : on nen empile pas une autre
   if(S.faceoff && !S.tut) return;   // v706 : une mise au jeu est en cours (entracte compris) : c'est elle qui relance l'echange, pas un gainPuck en retard
   if(periodClockOut()){ endPeriod(); return; }   // v442 : 0:00 au tableau -> plus de nouvelle possession
+  boardsStopAll();   // v831 : le plan de l'ordi se construit avec des patineurs qui ont freine a la bande
   if(S.puckOwner) matchSave('x');   // v499 : moment calme -- la reprise rejoue ce debut d'echange
   var _pow=S.puckOwner?byId(S.puckOwner):null; if(_pow && penStop(_pow.team)) return;   // v445 : l equipe fautive a la rondelle -> sifflet
   penRelease();   // v445 : les punis dont le temps est fini reviennent
@@ -8576,6 +8596,37 @@ function passByOr(p, cells, om){ return passByMeet(p, cells, om) || om; }
 // cherche sur les CASES de son trajet (pas sur les sommets) la premiere case k (avant la derniere) ou l'adversaire, au meme moment, est a 1 case. Il
 // patine jusque-la ; le coup se joue la (crossStage) ; rate / poke rate / il encaisse : il continue le reste du trajet (avec l'avant, jamais en arriere).
 // cells = le trajet sans la case de depart ; renvoie {k, cell, d, dcell, full} ou null (jamais a 2 cases : pas de coup).
+// v831 : le frappeur est coupe LUI AUSSI a sa case du croisement (xcCut) ; sans de quoi le couper, un croisement qui le ramenerait en arriere n'a pas de coup.
+function xcJ(o){ return o==null ? o : JSON.parse(JSON.stringify(o)); }
+function xcPut(p, k, v){ if(v===undefined) delete p[k]; else p[k]=v; }
+function xcSnap(p){ var id=p.id, L=S._rankMoves, ev=S.match&&S.match.events;   // v831 : l'etat d'un defenseur AVANT son patinage (defStepMove), pour pouvoir le couper au croisement
+  return {c:p.c, r:p.r, facing:xcJ(p.facing), vel:xcJ(p.vel), speed:p.speed, inA:xcJ(p._inA), prof:xcJ(p._prof), sd:p._skatedDist, st:p._skatedThisAction, run:p._run, back:p._back, lk:p._lastKind, sdc:p._stepDC, route:p.route,
+    rm0:!!(L && L[id]), slide0:S.slides&&S.slides[id], se0:S._skateEnd&&S._skateEnd[id], evLen:ev ? ev.length : -1}; }
+function xcSnapEnd(p, sn, spot){ sn.L=S._rankMoves; sn.slide=S.slides&&S.slides[p.id]; sn.spot=spot; sn.endC=p.c; sn.endR=p.r; (S._xcSnap||(S._xcSnap={}))[p.id]=sn; }
+// l'etat range est-il encore bon (meme temps, un seul patinage, rien n'a ete rendu depuis) ? sinon null : on ne le coupe pas
+function xcValid(q){ var sn=S._xcSnap&&S._xcSnap[q.id], L=S._rankMoves;
+  if(!sn || sn.rm0 || !sn.L || sn.L!==L || !L || !L[q.id] || !sn.slide || !S.slides || S.slides[q.id]!==sn.slide || sn.endC!==q.c || sn.endR!==q.r) return null;
+  var ev=S.match&&S.match.events; if(ev && sn.evLen>=0){ var n=0; for(var i=sn.evLen;i<ev.length;i++) if(ev[i].k==='ev' && ev[i].e==='skate' && ev[i].id===q.id) n++; if(n>1) return null; }
+  return sn; }
+// coupe le patinage du frappeur a la case m.s de son trajet : etat remis comme avant, evenement et trace retires, il re-patine jusque-la ; le reste = m.dRest
+function xcCut(m){
+  var q=m.q, sn=m.sn, id=q.id, full=m.mq.pts.slice(), si=Math.min(m.s, full.length-1), n=full.length-1, i;
+  if(si>=n) return;   // il est deja a sa case du croisement (la fin de son trajet) : rien a couper
+  var cs=careerStatOf(id); if(cs){ cs.cells-=n; careerCost(id, -n/CAREER_EN.cells); }   // les cases du trajet entier etaient deja comptees (fatigue comprise) : elles se recomptent par morceaux
+  var ev=S.match&&S.match.events; if(ev && sn.evLen>=0){ for(i=ev.length-1;i>=sn.evLen;i--) if(ev[i].k==='ev' && ev[i].e==='skate' && ev[i].id===id){ ev.splice(i, 1); break; } }
+  q.c=sn.c; q.r=sn.r; q.speed=sn.speed; q.route=sn.route;
+  xcPut(q, 'facing', sn.facing); xcPut(q, 'vel', sn.vel); xcPut(q, '_inA', sn.inA); xcPut(q, '_prof', sn.prof); xcPut(q, '_skatedDist', sn.sd); xcPut(q, '_skatedThisAction', sn.st);
+  xcPut(q, '_run', sn.run); xcPut(q, '_back', sn.back); xcPut(q, '_lastKind', sn.lk); xcPut(q, '_stepDC', sn.sdc);
+  delete S._rankMoves[id];
+  if(sn.slide0===undefined) delete S.slides[id]; else S.slides[id]=sn.slide0;
+  if(S._skateEnd){ if(sn.se0===undefined) delete S._skateEnd[id]; else S._skateEnd[id]=sn.se0; }
+  var g=document.getElementById('skateTrails'); if(g){ var k=0; for(i=g.childNodes.length-1;i>=0 && k<2;i--){ var nd=g.childNodes[i]; if(nd.getAttribute && nd.getAttribute('data-who')===id){ g.removeChild(nd); k++; } } }
+  if(si>0){ var cut=full.slice(1, si+1).map(function(x){ return {c:x.c, r:x.r}; }), e=cut[cut.length-1];
+    skateToSpot(q, sn.spot.path ? {c:e.c, r:e.r, path:cut, keep:false, rest:[], kind:sn.spot.kind} : {c:e.c, r:e.r}); }
+  m.dRest={cells:full.slice(si+1).map(function(x){ return {c:x.c, r:x.r}; }), curve:!!sn.spot.path, kind:sn.spot.kind};
+  if(S.checkRun && S.checkRun.id===id) S.checkRun.dist=si;
+  if(S._tempoCheck && S._tempoCheck.id===id) S._tempoCheck.to={c:q.c, r:q.r};
+}
 function crossMeet(p, cells){
   if(!p || p.type!=='sk' || S.puckOwner!==p.id || S.tut || S.so || !cells || cells.length<2) return null;
   var L=S._rankMoves||{}, mp=[{c:p.c, r:p.r}].concat(cells), best=null;
@@ -8586,9 +8637,11 @@ function crossMeet(p, cells){
       for(var s=k;s<=k+1;s++){ var o=ptsAt(mq.pts, s), oc={c:Math.round(o.c), r:Math.round(o.r)};
         if(!touch(cells[k], oc)) continue;
         var occ=pieceAt(oc.c, oc.r); if(occ && occ.id!==q.id) continue;
-        if(!best || k<best.k) best={k:k, cell:{c:cells[k].c, r:cells[k].r}, d:q, dcell:oc, full:{c:cells[cells.length-1].c, r:cells[cells.length-1].r}};
+        var sn=xcValid(q); if(!sn && !(oc.c===q.c && oc.r===q.r)) continue;   // v831 : le couper est impossible et il faudrait le ramener en arriere : pas de coup
+        if(!best || k<best.k) best={k:k, cell:{c:cells[k].c, r:cells[k].r}, d:q, dcell:oc, full:{c:cells[cells.length-1].c, r:cells[cells.length-1].r}, q:q, sn:sn, mq:mq, s:s};
         break; }
       if(best && best.d===q) break; } }
+  if(best && best.sn) xcCut(best);   // v831 : le frappeur s'arrete lui aussi au croisement
   return best;
 }
 // v811 : le coup au croisement, la ou le porteur a coupe son patinage (m = crossMeet). L'adversaire glisse a sa case (s'il n'y est pas deja), le coup se
@@ -8607,9 +8660,13 @@ function crossStage(seq, p, m, again){
     var fc=p.c, fr=p.r;
     if(tgt && m.curve) skateToSpot(p, {c:tgt.c, r:tgt.r, path:ok, keep:false, rest:[], kind:'atk'});   // la suite de l'arc
     else if(tgt){ p.c=tgt.c; p.r=tgt.r; addSlide(p.id, fc-tgt.c, fr-tgt.r); applyMoveKinematics(p, fc, fr, tgt.c, tgt.r); }
+    var dMoved=false;   // v831 : le frappeur (coupe au croisement) finit SON patinage vers l'avant, en meme temps que le porteur, jusqu'a sa case
+    if(m.dRest && d.onIce && !isDown(d) && !(res && res.success)){ var rc=[];
+      for(var j=0;j<m.dRest.cells.length;j++){ var rq=m.dRest.cells[j], ro=pieceAt(rq.c, rq.r); if(ro && ro.id!==d.id) break; rc.push(rq); }
+      if(rc.length){ var re=rc[rc.length-1]; skateToSpot(d, m.dRest.curve ? {c:re.c, r:re.r, path:rc, keep:false, rest:[], kind:m.dRest.kind} : {c:re.c, r:re.r}); dMoved=true; } }
     S._ordTried=d.id;   // il a deja tente son coup (une seule fois par patinage)
     S.animating=true; sfx('skate'); render();
-    setTimeout(function(){ if(seq!==S.currentSeq) return; again(); }, tgt ? TEMPO.slide+TEMPO.settle : 0);
+    setTimeout(function(){ if(seq!==S.currentSeq) return; again(); }, (tgt || dMoved) ? TEMPO.slide+TEMPO.settle : 0);
   }
   function hit(){
     if(seq!==S.currentSeq) return;
@@ -22269,7 +22326,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5100592,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5104080,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
