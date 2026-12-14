@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v833</title>
+<title>Deck 3D v834</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1687,10 +1687,11 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v833';
+var GAME_VERSION='v834';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves){
+  S._shotSeq=null;   // v834
   S._drop=null; S._spPlay=null; S.spOT=null; S._spOK=null;   // v823 : un set play ne survit pas a son plan   // v684 : un nouvel echange : la rondelle laissee n'a plus de marque
   S._souPlan=true;   // v716 : un plan commence (le souffle compte son effort jusqu'a sa fin)
   if(S.hiddenDef) S.defRevealIdx=S.hiddenDef.length;   // v459 (ecart 11) : la sequence prend le devoilement (une passe ou un deplacement ne le rejoue plus)
@@ -2156,7 +2157,7 @@ function resolveSeq(seq){
     S.animating=true; render();
     setTimeout(function(){ S.animating=false; render();
       if(seq!==S.currentSeq) return;
-      killSeq(seq); S.currentSeq=null;
+      killSeq(seq); S.currentSeq=null; shotSeqAside(seq);   // v834 : le reste du plan attend la fin du tir (rondelle libre : il continue)
       if(p.team===AI_TEAM){ aiShoot(p, true); } else if(a.sp){ spShootNow(p, a); } else { setSel(p.id); doShoot(true, !!a.slap); }   // v649 : slap shot planifie ; v823 : un set play : le tir dessine part tout seul (pas d'ecran de visee)
     }, TEMPO.slide+TEMPO.settle);
     return;
@@ -4028,7 +4029,7 @@ function icingCan(team, c){ return (team==='A' ? c<COLS/2 : c>=COLS/2) && !short
 function crossesGoalLine(team, pts){ for(var i=0;i<pts.length;i++){ if(team==='A' ? pts[i].c>NET_A : pts[i].c<NET_B) return true; } return false; }
 function triggerIcing(team, row){ S.lunge=null; S.slide=null; var dot=penZoneDot(team, row); S.animating=true; clearSel(); render();
   showWhistle(function(){ S.animating=false; pushLog('⛔ Icing — faceoff in the '+TEAM_NAME[team]+' zone.'); startFaceoffRPS(dot.c, dot.r, false); }, '⛔', 'ICING', 'Faceoff in the '+TEAM_NAME[team]+' zone'); }
-function triggerOffside(team,atRow){ if(typeof team==='string' && team.indexOf('icing:')===0){ var _ic=team.split(':'); triggerIcing(_ic[1], +_ic[2]); return; }   // v514
+function triggerOffside(team,atRow){ S._shotSeq=null; if(typeof team==='string' && team.indexOf('icing:')===0){ var _ic=team.split(':'); triggerIcing(_ic[1], +_ic[2]); return; }   // v514
   if(S.tut) S.tut.offside=true;   /* v453 */ if(team===HUMAN_TEAM) tipTrigger('offside');   /* v456 */ S.lunge=null; S.slide=null; var dot=offsideDot(team,atRow); S.animating=true; clearSel(); render(); showWhistle(function(){ S.animating=false; doFaceoffNeutral(dot.c,dot.r); }); }
 function shotDist(p){ var colD=p.team==='A'?(NET_A-p.c):(p.c-NET_B); return colD + Math.floor(Math.abs(p.r-CTR_R)/2); }
 function shotPenalty(d){ return d<=3?0 : d<=7?1 : d<=10?2 : d<=13?4 : 5; }   // echelle 32x13 (x1.68), etait 2/4/6/8
@@ -4537,7 +4538,7 @@ function spend(){
   if(S._prepaidPass){ S._prepaidPass=false; } else if(S.gestes>0) S.gestes--;   // v380 : la passe pre-payee (Alerte) ne redepense pas de geste
   var _gp=resolveGlide();   // v379 : temps de glisse -- les pieces non commandees derivent sur leur elan apres chaque geste
   if(glidePickupTakeover(_gp)) return;   // v382 : une glisse a ramasse la rondelle libre -> possession
-  if(S.gestes<=0){ if(S.puckOwner){ endExchange(); } else { passTurn(); } return; } clearSel(); render(); }
+  if(S.gestes<=0){ if(S.puckOwner){ endExchange(); } else { if(S.puckLoose && looseRace(S.puckLoose, false, function(p){ gainPuck(p.team); })) return; /* v834 : apres chaque geste, le premier arrive la prend avant que le tour passe */ passTurn(); } return; } clearSel(); render(); }
 function gkBehindLine(gk, c){ var cc=(c===undefined)?gk.c:c; return gk.team==='A' ? cc<NET_B : cc>NET_A; }   // v597 (ses notes) : derriere SA ligne de but (A defend NET_B) -- il ne peut pas y geler la rondelle
 // v613 (le concepteur, export v611 P2 1:42 : « gardien gele la rondelle apres un dump meme si elle etait loin devant lui » ;
 // son choix « dans son demi-cercle ») : le gardien couvre une rondelle libre seulement si elle s'arrete VRAIMENT dans son
@@ -5079,7 +5080,7 @@ function targetPct(sel, c, r){
   if(pc && passEntry(pc.id)) return oddsFromPlanPos(sel, function(){ return oddsFromPlanPos(pc, function(){ return actionOdds(sel,'pass', pc); }); });   // projeter AUSSI le receveur vers sa case fantome : le badge suit ou il ARRIVE, pas ou il est
   return null;
 }
-function gainPuck(team){ S._drop=null; S._bothDown=null; S._hitRecover=null;   /* v468 : le bonus du plaqueur ne vaut que pour cette rondelle */ if(penStop(team)) return;   /* v445 : l equipe fautive touche la rondelle -> sifflet */ decaySpeed(S.turn); S.aiZoneTurns=0;   /* v437 : nouvelle possession */ for(var _gi=0;_gi<S.pieces.length;_gi++) S.pieces[_gi].route=null;   /* v410 : changement de possession -> les traces tombent */ S.foEdge=null; S.loosePrio=null; S._looseLoser=null; S.foPress=null; S._stratDef=null; S._pressLogged=false;
+function gainPuck(team){ S._shotSeq=null; S._drop=null; S._bothDown=null; S._hitRecover=null;   /* v468 : le bonus du plaqueur ne vaut que pour cette rondelle */ if(penStop(team)) return;   /* v445 : l equipe fautive touche la rondelle -> sifflet */ decaySpeed(S.turn); S.aiZoneTurns=0;   /* v437 : nouvelle possession */ for(var _gi=0;_gi<S.pieces.length;_gi++) S.pieces[_gi].route=null;   /* v410 : changement de possession -> les traces tombent */ S.foEdge=null; S.loosePrio=null; S._looseLoser=null; S.foPress=null; S._stratDef=null; S._pressLogged=false;
   if(S.foDrawPending){ var _fp=S.foDrawPending; S.foDrawPending=null; var _fo=S.puckOwner?byId(S.puckOwner):null;   // recuperation d'un scramble de mise au jeu : le recuperateur pres du point, avec un adversaire colle, est sous pression et doit passer
     if(_fo && _fo.type==='sk' && Math.max(Math.abs(_fo.c-_fp.c),Math.abs(_fo.r-_fp.r))<=2){ var _fopp=nearestSkater(_fo.team==='A'?'B':'A', _fp.c, _fp.r);
       if(_fopp && Math.max(Math.abs(_fopp.c-_fo.c),Math.abs(_fopp.r-_fo.r))<=1){ S.foPress={id:_fo.id, oppId:_fopp.id}; pushLog('<b>'+_fo.name+'</b> digs it out of the scramble — '+_fopp.name+' is right on him.'); } } }
@@ -5729,6 +5730,68 @@ function takeLooseSolo(L, onDone){
   }, TEMPO.slide);
   return true;
 }
+// v834 (son match v829, P3 0:18.7 et 0:09 : « mon gars arrivait avant l'autre pour recuperer la rondelle mais ne l'a pas eue » ; sa regle approuvee : « le premier
+// arrive, par la vitesse ET la distance, la prend ») : la COURSE pour une rondelle libre. Avant, a plus de 1 case chaque camp bougeait un patineur A SON TOUR (jusqu'a ~4 cases) :
+// c'etait le tour qui decidait. Maintenant : evaluee au debut de la phase libre (looseBall, apres le rebond d'enclave, la bataille a 1 case et le ramassage seul) ET apres chaque
+// geste (spend), avant que le tour passe. Les patineurs a LR_X.max cases ou moins, au trajet degage et a portee normale (reachOK), ont un temps d'arrivee looseEta ; le plus petit la
+// prend (meme ramassage que takeLooseSolo, hors-jeu compris) pendant que son meilleur rival de l'autre camp patine vers elle et se colle a cote ; presque egal (LR_X.tie) : les
+// deux se collent a la rondelle et c'est la bataille. Personne a portee : la phase tour par tour d'avant. Le gardien : inchange (s'il peut couvrir, pas de course).
+var LR_X={max:4, tie:0.12, side:0.5, turn:0.5, gain:1, vmin:1, head:0.7};
+var LR_TOK=0;
+function looseSpeed0(p){ return Math.max((p && p.mom)||0, (p && p._skatedThisAction) ? skatedMom(p) : 0); }
+function looseEta(p, L){   // temps pour arriver sur la case : 1/v par case, v part de son elan (vers la rondelle : tout ; de cote : la moitie ; derriere : 0 + demi-tour), +gain par case jusqu'a son plafond
+  var dc=L.c-p.c, dr=L.r-p.r, d=Math.max(Math.abs(dc), Math.abs(dr)); if(!d) return 0;
+  var v=looseSpeed0(p), t=0;
+  if(v>0){ var hv=p.vel||facingOf(p), vl=Math.hypot(hv.dc||0, hv.dr||0), dl=Math.hypot(dc, dr), dot=(vl && dl) ? ((hv.dc||0)*dc+(hv.dr||0)*dr)/(vl*dl) : 1;
+    if(dot>LR_X.head){ } else if(dot>=0){ v=v*LR_X.side; } else { v=0; t=LR_X.turn; } }
+  var cap=Math.max(LR_X.vmin, ceilingMom(p)); v=Math.max(LR_X.vmin, v);
+  for(var k=0;k<d;k++){ t+=1/v; v=Math.min(cap, Math.max(LR_X.vmin, v+LR_X.gain)); }
+  return t; }
+function raceCell(p, L, taken){   // la case libre la plus proche de lui, collee a la rondelle (jamais a travers quelqu'un)
+  var best=null, bd=1e9;
+  for(var k=0;k<DIRS8.length;k++){ var x=L.c+DIRS8[k][0], y=L.r+DIRS8[k][1];
+    if(!onIce(x,y) || taken[x+','+y]) continue;
+    var o=pieceAt(x,y); if(o && o.id!==p.id) continue;
+    if(!(x===p.c && y===p.r) && !looseCan(p, {c:x, r:y})) continue;
+    var pb=pathBlocked(p, x, y); if(pb.spot.c!==x || pb.spot.r!==y) continue;
+    var d=Math.max(Math.abs(x-p.c), Math.abs(y-p.r))*10+Math.hypot(x-p.c, y-p.r); if(d<bd){ bd=d; best={c:x, r:y}; } }
+  return best; }
+function raceSkate(p, c, r){ var oc=p.c, orr=p.r; if(oc===c && orr===r) return; p.c=c; p.r=r; markSkated(p, oc, orr, c, r); addSlide(p.id, oc-c, orr-r); }
+function looseRace(L, first, onDone){   // rend true si la course est partie (S.animating reste vrai jusqu'a la rondelle prise)
+  if(!L || S.puckOwner || !S.puckLoose || S.tut || S.so || S.gameEnded || S.paused || (S.currentSeq && !S.currentSeq.dead)) return false;
+  var i, p, cands=[];
+  for(i=0;i<S.pieces.length;i++){ p=S.pieces[i]; if(!p.onIce || p.type!=='g') continue; if(canReachLoose(p, L)) return false; }   // le gardien qui peut couvrir couvre d'abord : regles inchangees
+  for(i=0;i<S.pieces.length;i++){ p=S.pieces[i];
+    if(!p.onIce || p.type!=='sk' || isDown(p) || dropFrom(p) || battleHolds(p) || (S._bothDown && S._bothDown.indexOf(p.id)>=0)) continue;
+    if(first && p.id===S._looseLoser) continue;   // celui qui vient de la perdre ne se la re-sert pas au premier instant (comme avant)
+    var d=Math.max(Math.abs(p.c-L.c), Math.abs(p.r-L.r)); if(d<1 || d>LR_X.max) continue;
+    if(!looseCan(p, L)) continue;   // la regle de pas (inTry), cases de freinage exclues : une rondelle juste devant lui, il la prend en passant (comme la bataille et le ramassage seul)
+    var pb=pathBlocked(p, L.c, L.r); if(pb.spot.c!==L.c || pb.spot.r!==L.r) continue;
+    cands.push({p:p, eta:looseEta(p, L)}); }
+  if(!cands.length) return false;
+  cands.sort(function(a,b){ return a.eta-b.eta; });
+  var w=cands[0], rv=null; for(i=1;i<cands.length;i++){ if(cands[i].p.team!==w.p.team){ rv=cands[i]; break; } }
+  var tie=!!(rv && rv.eta-w.eta <= LR_X.tie*w.eta), taken={}, ca=null, cb=null;
+  if(tie){ ca=raceCell(w.p, L, taken); if(ca) taken[ca.c+','+ca.r]=1; cb=ca ? raceCell(rv.p, L, taken) : null; if(!ca || !cb) tie=false; }
+  var tok=++LR_TOK; S.animating=true; S.planResume=null; S.planNext=null; clearSel();
+  if(tie){ raceSkate(w.p, ca.c, ca.r); raceSkate(rv.p, cb.c, cb.r);
+    pushLog('<b>'+w.p.name+'</b> and <b>'+rv.p.name+'</b> get there together.'); }
+  else { raceSkate(w.p, L.c, L.r);
+    if(rv){ var rc=raceCell(rv.p, L, {}); if(rc) raceSkate(rv.p, rc.c, rc.r); } }
+  render();
+  setTimeout(function(){
+    if(tok!==LR_TOK || S.puckOwner || !S.puckLoose || S.gameEnded){ S.animating=false; render(); return; }
+    if(tie){ puckBattle({a:w.p, b:rv.p, sa:0, sb:0}, L, function(ch){ onDone(ch); }); return; }
+    S.animating=false;
+    var ot=pickupLoose(w.p, w.p.c, w.p.r);
+    if(S.puckOwner!==w.p.id && S.puckLoose){ S.puckOwner=w.p.id; S.puckLoose=null; }
+    pushLog('<b>'+w.p.name+'</b> gets there first.');
+    document.getElementById('outcome').innerHTML='<b>'+w.p.name+'</b> gets there first.';
+    sfx('catch'); render();
+    if(ot){ triggerOffside(ot, w.p.r); return; }
+    onDone(w.p);
+  }, TEMPO.slide);
+  return true; }
 // v497 (choix du concepteur : « le gagnant la garde toujours ») : pendant une bataille, la rondelle libre est RESERVEE aux
 // deux joueurs qui se la disputent -- un autre (glisse, course, ramasse) ne la prend pas. Vrai pour p hors de la paire.
 function battleHolds(p){
@@ -5862,7 +5925,18 @@ function seqLooseWon(seq, ch){
     if(seq===S.currentSeq) killSeq(seq); S.currentSeq=null; gainPuck(ch.team); return; }
   S.animating=true; render();
   setTimeout(function(){ S.animating=false; if(S.currentSeq!==seq || seq.dead) return; pushLog('<b>'+ch.name+'</b> has the puck — the play goes on.'); resolveSeq(seq); }, TEMPO.beat); }
-function looseBall(team, prio){ if(looseKeep(team, prio)) return; S._lk=null; decaySpeed(S.turn); S.foPress=null; S.seqDef=null; S.feintBeaten=null; S.feintSpace=null; S.cycleN=0; S.stepDone=null;   // toute sequence en cours est morte ici
+// v834 (son match v829, P2 0:40 : « apres un lancer et une rondelle libre, les actions restantes doivent se jouer ») : le tir tue le plan AVANT de partir (killSeq) ;
+// s'il reste des rangs, on le garde de cote (S._shotSeq). Si le tir laisse une rondelle LIBRE, looseBall le ressuscite et looseKeep (v676) joue le reste ; partout ailleurs
+// (but, gel, sifflet, hors-jeu, nouvelle possession, nouveau plan, mise au jeu) il est vide : aucun plan ne survit dans une mise au jeu.
+function shotSeqAside(seq){ S._shotSeq=null; if(!seq || seq.isBonus || S.tut || S.so) return; if(seq.rank+1 < Math.max(seq.atk.length, seq.def.length)) S._shotSeq=seq; }
+function shotSeqRevive(){
+  var q=S._shotSeq; S._shotSeq=null;
+  if(!q || S.currentSeq || !S.puckLoose || S.puckOwner || S.tut || S.so || S.gameEnded || S.paused) return false;
+  var L={c:S.puckLoose.c, r:S.puckLoose.r}, cr=creaseRebound(L);   // le rebond d'enclave garde sa priorite : le gardien dispute avant que le plan continue
+  if(cr){ if(cr.da<=1) careerContact(cr.gk.id, 'crease', cr.atk); var dz=S._postDaze; S._postDaze=false;
+    if(Math.random() < cr.pGoalie*(dz?0.5:1)){ goalieCoverRebound(cr.gk, L); return true; } }
+  q.dead=false; S.currentSeq=q; return false; }   // true : le gardien la couvre, le sifflet s'en vient (looseBall s'arrete la)
+function looseBall(team, prio){ if(shotSeqRevive()) return; if(looseKeep(team, prio)) return; S._lk=null; decaySpeed(S.turn); S.foPress=null; S.seqDef=null; S.feintBeaten=null; S.feintSpace=null; S.cycleN=0; S.stepDone=null;   // toute sequence en cours est morte ici
   S.wearId=null; S.wearN=0; S.lunge=null; S.slide=null; S.anticip=null; S.turn=team;
   S.loosePrio=(prio===undefined?team:prio);   // qui a la premiere chance ; null = course neutre
   S.gestes=1; S.carrierMoved=false; S.campStreak=0;
@@ -5884,6 +5958,7 @@ function looseBall(team, prio){ if(looseKeep(team, prio)) return; S._lk=null; de
       }
       // personne ne conteste de proche : le mieux place la ramasse
       if(takeLooseSolo(_L, function(p){ gainPuck(p.team); })) return;
+      if(looseRace(_L, true, function(p){ gainPuck(p.team); })) return;   // v834 : le premier arrive (vitesse + distance) la prend ; personne a portee : tour par tour
     }
     S._bothDown=null;   // v657 : ils se relevent pour la suite
     cineExit();   // v501 (rapport du concepteur) : phase de CHOIX -> la camera 3D remonte (avant : elle restait en bas, dans l'action)
@@ -9459,7 +9534,7 @@ function autoOneTimer(tid){
     document.getElementById('outcome').innerHTML=sh.name+' whiffs on the one-timer!';
     var _wf=from||{c:sh.c-dir(sh.team), r:sh.r}, _wc=sh.c+2*Math.sign(sh.c-_wf.c), _wr=sh.r+2*Math.sign(sh.r-_wf.r);   // la rondelle file DERRIERE lui, dans le sens de la passe
     _wc=Math.max(0,Math.min(COLS-1,_wc)); _wr=Math.max(0,Math.min(ROWS-1,_wr));
-    S.aiming=null; S.oneTimerActive=false; S.otNoScene=false; S.otInfo=null; S.puckOwner=null; placeLooseNear(_wc, _wr);
+    S.aiming=null; S.oneTimerActive=false; S.otNoScene=false; S.otInfo=null; S.puckOwner=null; placeLooseNear(_wc, _wr); S._looseLoser=sh.id;   /* v834 : il a rate sa reprise : il ne se la re-sert pas au premier instant (la course) */
     S.animating=false; render(); looseBall(sh.team, sh.team==='A'?'B':'A'); return;
   }
   // D : pression -> blocage, sinon tir presse
@@ -9843,7 +9918,7 @@ function stShot(sh){ var k=stState(sh); return (k==='angry' || k==='panic') ? 1-
 function stStep(p, b){ return (b>1 && stState(p)==='stun') ? 1 : 0; }   // sonne : 1 case de moins
 function stTag(p){ var tp=tempOf(p); if(!tp) return ''; var k=stState(p);
   return '<span class="dcp-temp" title="Temperament">'+TEMP_NAME[tp]+'</span>'+(k ? '<span class="dcp-st st-'+k+'" title="'+ST_NAME[k]+'">'+ST_ICON[k]+' '+ST_NAME[k]+'</span>' : ''); }
-function celebrate(team,who){ if(S.celebrating) return; (S.goalLog=S.goalLog||[]).push({team:team, per:S.period, clock:S.clock, ot:!!S.overtime, by:who});   /* v558 : pour les fins dramatiques ; v827 : by = le marqueur (les gros buts du capitaine) */ var _scp=null; for(var _sci=0;_sci<S.pieces.length;_sci++){ if(S.pieces[_sci].team===team && S.pieces[_sci].name===who){ _scp=S.pieces[_sci]; break; } }
+function celebrate(team,who){ S._shotSeq=null; if(S.celebrating) return; (S.goalLog=S.goalLog||[]).push({team:team, per:S.period, clock:S.clock, ot:!!S.overtime, by:who});   /* v558 : pour les fins dramatiques ; v827 : by = le marqueur (les gros buts du capitaine) */ var _scp=null; for(var _sci=0;_sci<S.pieces.length;_sci++){ if(S.pieces[_sci].team===team && S.pieces[_sci].name===who){ _scp=S.pieces[_sci]; break; } }
   momAdd(team, MOM_GOAL, 'goal', _scp);   /* v554 : le but fait basculer le momentum ; v827 : le capitaine */ if(_scp){ stGood(_scp); morAdd(_scp, MOR_GOAL, 0); capMates(_scp); }   /* v555 : le marqueur ; v827 : son but reveille ses coequipiers */ if(S.tut){ if(team===HUMAN_TEAM) S.tut.goals=(S.tut.goals||0)+1; else S.tut.against=(S.tut.against||0)+1; }   /* v453 */ matchEv('goal', {team:team, by:who});   /* v447 */ penOnGoal(team);   /* v445 : differee annulee / avantage numerique */ S.celebrating=true; if(CAREER_MATCH && !S.tut && !S.overtime) gkWindowOpen(); /* v691 : changer de gardien, jusqu'a la mise au jeu */ S.stop=true; /* v613 : le but arrete le chrono jusqu'a la mise au jeu */ S.animating=true; S.cheer=team; S.rebStreak=0; S.rebTeam=null; sfx('goal'); musicGoal(team);   /* v732 : la musique du but, a domicile */ crowd(team===HUMAN_TEAM?'cheer':'groan');   /* v402 : foule a domicile (Harfangs) */
   flashGoalLight(team==='A'?'right':'left');
   render();
@@ -10013,6 +10088,7 @@ function goalieHolding(){
   return (p && p.type==='g' && p.onIce!==false) ? p : null;
 }
 function gkFreeze(gk){
+  S._shotSeq=null;   // v834
   if(S._gkCover) return;
   if(gk && gkBehindLine(gk)){ S.gkClock=null; S.gkBeep=0; return; }   // v597 : derriere son but, il ne peut pas la geler
   if(S.gameEnded) return;
@@ -10337,7 +10413,7 @@ function deployLineup(){
   if(CAREER_MATCH) careerOnIce();   // v489 : la fatigue au debut de la periode
   if(S.puckOwner){ var _po=byId(S.puckOwner); if(!_po || !_po.onIce) S.puckOwner=null; }   // v515 : pas de porteur hors de la glace (l'ancien, avant la mise au jeu)
 }
-function startFaceoffRPS(dotC,dotR,reset){ if(S.so) return; S._lnReset=!!reset && !!S.needDraft;   /* v750 : le debut d'une periode (S.needDraft), pas la mise au jeu qui suit un but (reset aussi) */ gkStartRun(); S.down={}; brkRestock();   /* v736 : le sifflet : un baton neuf a tous */   /* v679 : la mise au jeu les releve */   /* v536 : pas de mise au jeu pendant la fusillade (une mise au jeu en attente s'eteint) */
+function startFaceoffRPS(dotC,dotR,reset){ S._shotSeq=null; if(S.so) return; S._lnReset=!!reset && !!S.needDraft;   /* v750 : le debut d'une periode (S.needDraft), pas la mise au jeu qui suit un but (reset aussi) */ gkStartRun(); S.down={}; brkRestock();   /* v736 : le sifflet : un baton neuf a tous */   /* v679 : la mise au jeu les releve */   /* v536 : pas de mise au jeu pendant la fusillade (une mise au jeu en attente s'eteint) */
   if(periodClockOut()){ endPeriod(); return; }   // v442 : 0:00 au tableau -> pas de mise au jeu, fin de periode
   matchSave('fo', [dotC, dotR, !!reset]);   // v499 : moment calme -- la reprise rejoue cette mise au jeu
   if(S.pen){ var _pt=penWhistle(); if(_pt && !reset){ var _pd=penZoneDot(_pt, dotR); dotC=_pd.c; dotR=_pd.r; } penRestoreGoalies(); penRelease(); }   // v445 : un arret de jeu siffle la differee (mise au jeu dans sa zone)
