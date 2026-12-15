@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v838</title>
+<title>Deck 3D v839</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1688,7 +1688,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v838';
+var GAME_VERSION='v839';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -3375,9 +3375,9 @@ function carrierExposed(car){ return facingOf(car).dc !== dir(car.team); }
 function redirectFacesPass(def, fromC){ var s=Math.sign(fromC - def.c); return s===0 ? true : (facingOf(def).dc===s); }
 // v421 : TOUT SUR 100, famille 2 -- les PASSES (spec 2026-09-27-passes-sur-100-design.md)
 function n100(v){ return (typeof v==='number') ? v : 60; }
-function passRolls(p,t){ return !!(t && t.type==='sk' && (cheb(p,t)>5 || passFacingThr(p,t)<0)); }   // la passe « roule » : longue OU dos au jeu
+function passRolls(p,t){ return !!(t && t.type==='sk' && (passLen(p,t)>5 || passFacingThr(p,t)<0)); }   // la passe « roule » : longue OU dos au jeu
 function passCatchProb(p,t){   // reception d'une passe longue / dos au jeu : 60 + 0,5 x (passe - 60) - 7 / case au-dela de 6 ; face +15 / dos -35
-  var f=passFacingThr(p,t), pr=0.60 + 0.005*(n100(p.passe)-60) - 0.07*(cheb(p,t)-6) + (f>0 ? 0.15 : (f<0 ? -0.35 : 0)) + 0.005*speechK(p.team, 'con') + MOM_BONUS*momK(p.team) + MOR_BONUS*morK(p) + stPts(p, 'pass');   /* v559 */ // v504 ; v554 : le momentum ; v555 : son moral
+  var f=passFacingThr(p,t), pr=0.60 + 0.005*(n100(p.passe)-60) - 0.07*(passLen(p,t)-6) + (f>0 ? 0.15 : (f<0 ? -0.35 : 0)) + 0.005*speechK(p.team, 'con') + MOM_BONUS*momK(p.team) + MOR_BONUS*morK(p) + stPts(p, 'pass');   /* v559 */ // v504 ; v554 : le momentum ; v555 : son moral
   return Math.max(0.05, Math.min(0.95, pr)); }
 function recvBackDrop(p,t){ if(!p||!t||t.type!=='sk' || S.tut) return 0;   /* v630 : pas dans les lecons (la passe du cycle de la lecon 8 ratait 1 fois sur 5) */ var tc=Math.sign(p.c-t.c), f=facingOf(t).dc; if(!(tc && f && f!==tc)) return 0;   // v628 : receveur de dos au porteur (passe courte)
   return (f===dir(t.team) && (t.mom||0)>0) ? 0.10 : 0.20; }   // son choix : -10 s'il file vers le filet adverse (la passe dans sa course), -20 s'il est arrete ou recule
@@ -3396,7 +3396,7 @@ function passVigPts(p){ return (p && typeof p.passe==='number') ? p.passe : 75; 
 function passVigK(p){ return Math.max(PASS_VIG.kMin, Math.min(PASS_VIG.kMax, PASS_VIG.kBase+PASS_VIG.kPer*(passVigPts(p)-60))); }
 function lateN(df){ return rxOf(df)>=PASS_VIG.rxFast ? 3 : 2; }   // v790 : a combien de cases a patiner il arrive trop tard : 2 (comme v757), 3 s'il a 85+ de Reaction
 function passFreeFloor(p){ return Math.max(PASS_FREE.min, Math.min(PASS_FREE.max, PASS_FREE.base+PASS_FREE.per*n100(p.passe))); }
-function passFreeBase(p,t){ return (t && cheb(p,t)<=PASS_FREE.shortMax) ? PASS_FREE.short : passFreeFloor(p); }
+function passFreeBase(p,t){ return (t && passLen(p,t)<=PASS_FREE.shortMax) ? PASS_FREE.short : passFreeFloor(p); }
 function passFree(p,t){ return !!(p && t && !S.tut && p.type==='sk' && t.type==='sk' && !laneThreat(p,t).def); }
 function passCatch(p,t){
   var old=passRolls(p,t) ? passCatchProb(p,t) : 1-recvBackDrop(p,t), cc=ddPass(p,t) ? Math.max(old, ddPassProb(p)) : old;   /* v683 */
@@ -3963,7 +3963,7 @@ function brkTry(p){ if(!p || p.type!=='sk' || p.nostk || !S || S.tut || S.so) re
 function brkBreak(p, why){ p.nostk=true; var f=facingOf(p), bc=Math.max(0, Math.min(COLS-1, p.c+(f.dc||0))), br=p.r;
   (S.brkBits||(S.brkBits=[])).push({id:p.id, c:bc, r:br}); matchEv('stk', {k:'brk', id:p.id, c:p.c, r:p.r, bc:bc, br:br, why:why}); checkFx('stickbrk', p.c, p.r);
   pushLog('<b>Broken stick</b>: '+p.name+"'s stick snaps"+(why==='pass' ? ' on the pass' : ' on the shot')+'.'); }
-function brkPassFail(p, t, flow){   // la passe rate : la rondelle molle roule a 1-2 cases du passeur vers le receveur, libre
+function brkPassFail(p, t, flow){ gkReturnHome(p);   // v839   // la passe rate : la rondelle molle roule a 1-2 cases du passeur vers le receveur, libre
   var pc=p.c, pr=p.r, d=Math.max(1, cheb(p, t)), k=Math.max(1, Math.min(2, Math.floor(d/2))), c=pc+Math.round((t.c-pc)*k/d), r=pr+Math.round((t.r-pr)*k/d);
   S.animating=true; S.puckOwner=null; S.puckLoose=null; clearSel(); brkBreak(p, 'pass'); morPass(p, false);
   if(!onIce(c, r) || (pieceAt(c, r) && pieceAt(c, r).id!==p.id)){ c=pc; r=pr; }
@@ -4110,6 +4110,29 @@ function netBetween(a, b){ if(!a || !b || a.r!==CTR_R || b.r!==CTR_R) return fal
   return (ca===NET_B-1 && cb===NET_B) || (ca===NET_A && cb===NET_A+1); }   // 0,5 <-> 1,5 et 24,5 <-> 25,5
 // touch(a, b) : colles (1 case) ET pas separes par un filet -- le contact (poke, mise en echec, stick lift, chasseur, marqueur, feinte)
 function touch(a, b){ return !!a && !!b && cheb(a, b)===1 && !netBetween(a, b); }
+// v839 (son match v836, P3 : le gardien derriere son but passe a Bures en 5,6 ; la passe ratee a frappe l'arriere de SA cage) : une passe ne traverse
+// jamais un filet -- netDetour(a, b) = null si la droite a->b ne coupe aucune cage, sinon {c, r, len} : le point de passage juste a cote du poteau
+// (case goalCol, CTR_R -/+ 1, le cote le plus court) et la longueur du chemin a -> point -> b. Un passeur ou un receveur DANS la case de la cage
+// (le gardien chez lui) n'est pas concerne. Les deux filets, les deux equipes.
+function segHitsRect(ax, ay, bx, by, x0, y0, x1, y1){   // Liang-Barsky : le segment entre-t-il dans l'interieur du rectangle ?
+  var t0=0, t1=1, dx=bx-ax, dy=by-ay, P=[-dx, dx, -dy, dy], Q=[ax-x0, x1-ax, ay-y0, y1-ay];
+  for(var i=0;i<4;i++){
+    if(P[i]===0){ if(Q[i]<=0) return false; }
+    else { var r=Q[i]/P[i]; if(P[i]<0){ if(r>t1) return false; if(r>t0) t0=r; } else { if(r<t0) return false; if(r<t1) t1=r; } } }
+  return t0<t1-1e-9; }
+function netDetour(a, b){ if(!a || !b) return null;
+  var nets=[NET_A, NET_B];
+  for(var i=0;i<nets.length;i++){ var n=nets[i];
+    if((a.c===n && a.r===CTR_R) || (b.c===n && b.r===CTR_R)) continue;
+    if(!segHitsRect(a.c, a.r, b.c, b.r, n-0.45, CTR_R-0.45, n+0.45, CTR_R+0.45)) continue;
+    var best=null;
+    for(var s=-1;s<=1;s+=2){ var w={c:n, r:CTR_R+s};
+      if(segHitsRect(a.c, a.r, w.c, w.r, n-0.45, CTR_R-0.45, n+0.45, CTR_R+0.45) || segHitsRect(w.c, w.r, b.c, b.r, n-0.45, CTR_R-0.45, n+0.45, CTR_R+0.45)) continue;
+      var len=Math.hypot(w.c-a.c, w.r-a.r)+Math.hypot(b.c-w.c, b.r-w.r);
+      if(!best || len<best.len-1e-9) best={c:w.c, r:w.r, len:len}; }
+    return best; }
+  return null; }
+function passLen(p, t){ var d=netDetour(p, t); return d ? Math.max(cheb(p, t), Math.ceil(d.len-1e-9)) : cheb(p, t); }   // v839 : la distance d'une passe = le chemin qui contourne le filet (arrondi vers le haut)
 // v397 : COINS = BANDE. Les coins arrondis de la glace (rayon 28 pi x MARK_SCALE) cachent les cases dont le
 // centre tombe hors de la glace (4 vrais coins + 8 voisines, en 26x11) : ces cases sont la BANDE, ni joueur
 // ni rondelle n'y vont. onIce(c,r) = dans la grille ET sur la glace. Calcule une fois depuis COLS/ROWS.
@@ -4594,8 +4617,8 @@ function pickupAlongPath(p, fromC, fromR, toC, toR){
 function pickupLoose(p,c,r){ if(battleHolds(p)) return null;   // v497 : la bataille la reserve aux deux joueurs
   if(S.puckLoose&&S.puckLoose.c===c&&S.puckLoose.r===r){ var off=S.puckLoose.offside, ice=S.puckLoose.icing, iceRow=S.puckLoose.icingRow; S.puckOwner=p.id; S.puckLoose=null; S._fromLoose=true; armScramble(p.id,'loose');
     if(p.type==='g'){ S.puckLoose={c:c,r:r}; S.puckOwner=null; goalieCover(p); return null; } if(off&&off===p.team&&inOffZone(p.team,c)){ pushLog('<b>'+p.name+'</b> touches the puck while offside — whistle!'); return p.team; } if(ice&&ice!==p.team){ pushLog('<b>'+p.name+'</b> touches it first — icing!'); return 'icing:'+ice+':'+iceRow; } pushLog('<b>'+p.name+'</b> recovers the loose puck.'); } return null; }
-function flyPuckBoard(fromC,fromR,toC,toR,onDone,dur,near,extra){   // v724 : extra = des champs de plus pour la 3D (la passe soulevee : hi, hl, spin, sau, rcv, rk)
-  var _ev={pts:[[fromC,fromR],[toC,toR]], ms:Math.round((dur||0.62)*1000)}; if(near) _ev.near=near; if(extra){ for(var _xk in extra) _ev[_xk]=extra[_xk]; } matchEv('puck', _ev);   // v447 ; v584 : near (la 3D : il essaie et la rate)
+function flyPuckBoard(fromC,fromR,toC,toR,onDone,dur,near,extra,via){   // v724 : extra = des champs de plus pour la 3D (la passe soulevee : hi, hl, spin, sau, rcv, rk) ; v839 : via = {c,r} le point de passage (le filet contourne)
+  var _ev={pts:via ? [[fromC,fromR],[via.c,via.r],[toC,toR]] : [[fromC,fromR],[toC,toR]], ms:Math.round((dur||0.62)*1000)}; if(near) _ev.near=near; if(extra){ for(var _xk in extra) _ev[_xk]=extra[_xk]; } matchEv('puck', _ev);   // v447 ; v584 : near (la 3D : il essaie et la rate)
   var fp=document.getElementById('flypuck'); if(!fp){ onDone(); return; }
   var rd=reduced(); dur=dur||0.62;
   fp.style.display='block'; fp.style.transition='none';
@@ -4603,7 +4626,12 @@ function flyPuckBoard(fromC,fromR,toC,toR,onDone,dur,near,extra){   // v724 : ex
   void fp.offsetWidth;
   var _cd=+(dur/ANIM_RATE).toFixed(3);   // v463 : le vol suit ANIM_RATE (son delai de fin aussi, par l'enveloppe)
   fp.style.transition = rd?'none':('left '+_cd+'s cubic-bezier(.22,.85,.3,1), top '+_cd+'s cubic-bezier(.22,.85,.3,1)');   // glisse decelerante plutot que lineaire
-  fp.style.left=((toC+0.5)/COLS*100)+'%'; fp.style.top=((toR+0.5)/ROWS*100)+'%';
+  if(via){ var _l1=Math.hypot(via.c-fromC, via.r-fromR), _l2=Math.hypot(toC-via.c, toR-via.r), _f1=_l1/Math.max(0.01, _l1+_l2);   // v839 : le point de passage, puis le receveur (2 glissades)
+    fp.style.transition = rd?'none':('left '+(_cd*_f1).toFixed(3)+'s linear, top '+(_cd*_f1).toFixed(3)+'s linear');
+    fp.style.left=((via.c+0.5)/COLS*100)+'%'; fp.style.top=((via.r+0.5)/ROWS*100)+'%';
+    setTimeout(function(){ fp.style.transition = rd?'none':('left '+(_cd*(1-_f1)).toFixed(3)+'s ease-out, top '+(_cd*(1-_f1)).toFixed(3)+'s ease-out');
+      fp.style.left=((toC+0.5)/COLS*100)+'%'; fp.style.top=((toR+0.5)/ROWS*100)+'%'; }, rd?0:Math.round(_cd*_f1*1000)); }
+  else { fp.style.left=((toC+0.5)/COLS*100)+'%'; fp.style.top=((toR+0.5)/ROWS*100)+'%'; }
   // le vol a MONTRE le trajet : la case de reference pour la prochaine glisse du #loose est
   // l'ARRIVEE (sinon le #loose reapparait a l'origine et re-glisse -> rondelle "dumpee" 2 fois).
   setTimeout(function(){ fp.style.display='none'; S._puckCell={c:toC, r:toR}; S._puckAt={c:toC, r:toR}; onDone(); }, rd?40:Math.round(dur*1000+30));   // v613 : _puckAt (inCrease)
@@ -5021,7 +5049,7 @@ function passRattle(p, skip){ if(!p || p.type!=='sk' || S.tut) return 0;   /* le
   return _r; }
 // v671 (son choix : « La pression sur tout » -- les tirs, les feintes, la reception ; « Comme les passes » ; sans le gardien) : meme rattle.
 // La reception : le receveur sous pression l'echappe -- la rondelle est libre a cote de lui.
-function pressBobble(t, passer){ var pp=passPressure(t), nr=pp.near, best=null, bd=1e9;
+function pressBobble(t, passer){ var pp=passPressure(t), nr=pp.near, best=null, bd=1e9; if(passer) gkReturnHome(passer);   // v839 : le gardien passeur retourne devant (la reception ratee aussi)
   DIRS8.forEach(function(m){ var c=t.c+m[0], r=t.r+m[1]; if(!onIce(c, r) || pieceAt(c, r)) return; var dd=(nr ? Math.max(Math.abs(c-nr.c), Math.abs(r-nr.r)) : 0)+Math.random()*0.3; if(dd<bd){ bd=dd; best={c:c, r:r}; } });
   if(!best) return false;
   matchEv('pressure', {id:t.id, by:nr ? nr.id : null, res:'bobble'}); checkFx('pressure', t.c, t.r); if(passer) morPass(passer, false);
@@ -5051,7 +5079,7 @@ function passOdds(p,t){   // % que la passe passe : couloir actuel (1-thr/6) ET 
   var _catch=passCatch(p,t);   // v421 : passe longue / dos au jeu -> reception sur 100 ; v628 : receveur de dos -> 80
   var pct=Math.round(laneProb*_catch*100);   // v717 : « un adversaire pas loin qui pourrait couper » ne compte plus (laneReachRisk) ; v716 : le souffle est dans passCatch
   pct=Math.round(pct*(1-passRattle(p)));   // v646 : la pression du moment
-  var cap=ddPass(p,t) ? 97 : Math.max(80, 96 - cheb(p,t));   /* v683 : def a def, plafond 97 */   // meme couloir vide : embuscade cachee, mauvaise reception -> jamais 100
+  var cap=ddPass(p,t) ? 97 : Math.max(80, 96 - passLen(p,t));   /* v683 : def a def, plafond 97 */   // meme couloir vide : embuscade cachee, mauvaise reception -> jamais 100
   if(passFree(p,t)) cap=Math.max(cap, Math.round(passFreeBase(p,t)*100));   // v717 : le plafond est au moins le plancher d'une passe libre
   var _lbn=careerBadgeLong(p,t); if(_lbn) cap=Math.min(99, cap+_lbn);
   var _pnk=Math.round(chPanic(p)*100); if(_pnk) cap=Math.min(99, cap+_pnk);   // v826 : NEVER PANIC : le plafond monte aussi (le % affiche = le tirage)
@@ -5327,6 +5355,18 @@ function skateCurve(p, cv){
   return {oc:oc, orr:orr};
 }
 // deplacement generique vers une case calculee : courbe si la case vient d'un arc (spot.path), sinon ligne droite
+// v839 : le gardien qui remet la rondelle de derriere sa ligne de but retourne tout seul devant son but : sa case de but, sinon la plus proche libre
+// devant la ligne. Un vrai patinage (evenement skate). Rien s'il n'est pas derriere sa ligne.
+function gkReturnHome(g){
+  if(!g || g.type!=='g' || !g.onIce || !gkBehindLine(g)) return false;
+  var hc=ownGoalCol(g.team), out=(g.team==='A')?1:-1, best=null;
+  for(var d=0; d<=3 && !best; d++){
+    for(var dr=-d; dr<=d; dr++) for(var dc=0; dc<=d; dc++){
+      if(Math.max(Math.abs(dr), dc)!==d) continue;
+      var c=hc+out*dc, r=CTR_R+dr; if(!onIce(c, r)) continue; var o=pieceAt(c, r); if(o && o.id!==g.id) continue;
+      var k=Math.hypot(dc, dr)+0.001*Math.abs(r-g.r); if(!best || k<best.k) best={c:c, r:r, k:k}; } }
+  if(!best) return false;
+  skateToSpot(g, {c:best.c, r:best.r}); pushLog('<b>'+g.name+'</b> skates back to his crease.'); return true; }
 function skateToSpot(p, spot){
   if(spot.path){ var _r=skateCurve(p, spot);
     if(spot.rest!==undefined) p.route=null;   // v446 : plus de suite de trace au tour suivant (avant v410 : rangee sur le joueur)
@@ -8272,14 +8312,14 @@ function doPass(p,targetId){
     if(intc.crowd>=2 && Math.random()<0.45){   // trafic dense : la rondelle est DEVIEE plus loin -> rondelle libre (melee) au lieu d'une interception propre
       // v441 : VRAIE PHYSIQUE -- la rondelle repart du baton du defenseur, de biais (30-65 deg), avec 45 % de la force de la passe
       var _dfv=rotVec(tc-pc, tr-pr, (Math.random()<0.5?-1:1)*(0.5+Math.random()*0.65)), _dfs=puckPath(ic, ir, _dfv.x, _dfv.y, 0.45*boardPower(PUCK_POW.passShort, PUCK_POW.passLong, cheb(p,t), 3, 8)), _dl=_dfs.rest;
-      flyPuckBoard(pc,pr,ic,ir,function(){ careerTrack('passint', {id:p.id, to:tid}); flyPuckPath(_dfs.pts, function(){ morPass(p, false); checkFx('blockpass', ic, ir); placeLooseNear(_dl.c,_dl.r); sfx('block'); document.getElementById('outcome').innerHTML='Deflected in traffic!'; pushLog('<b>Deflected pass</b>: '+dn+' tips '+pname+'\'s pass in traffic — the puck bounces away, loose.'); S.animating=false; render(); looseBall(dteam, null); }); }, _cutDur, null, _px);
+      flyPuckBoard(pc,pr,ic,ir,function(){ careerTrack('passint', {id:p.id, to:tid}); flyPuckPath(_dfs.pts, function(){ gkReturnHome(p); morPass(p, false); checkFx('blockpass', ic, ir); placeLooseNear(_dl.c,_dl.r); sfx('block'); document.getElementById('outcome').innerHTML='Deflected in traffic!'; pushLog('<b>Deflected pass</b>: '+dn+' tips '+pname+'\'s pass in traffic — the puck bounces away, loose.'); S.animating=false; render(); looseBall(dteam, null); }); }, _cutDur, null, _px);
       return; }
-    flyPuckBoard(pc,pr,ic,ir,function(){ S.puckOwner=did; S.rcvPop=did; careerTrack('passint', {id:p.id, to:tid}); careerTrack('steal', {id:did}); morPass(p, false); armScramble(did,'pick'); checkFx('blockpass', ic, ir); document.getElementById('outcome').innerHTML='Interception by '+dn+' !'; pushLog('<b>Interception</b> : '+dn+' cuts off the pass from '+pname+'.'); gainPuck(dteam); }, _cutDur, null, _px);
+    flyPuckBoard(pc,pr,ic,ir,function(){ gkReturnHome(p); S.puckOwner=did; S.rcvPop=did; careerTrack('passint', {id:p.id, to:tid}); careerTrack('steal', {id:did}); morPass(p, false); armScramble(did,'pick'); checkFx('blockpass', ic, ir); document.getElementById('outcome').innerHTML='Interception by '+dn+' !'; pushLog('<b>Interception</b> : '+dn+' cuts off the pass from '+pname+'.'); gainPuck(dteam); }, _cutDur, null, _px);
     return; }
   var _near=null;   // v584 : un adversaire a essaye de couper la passe et l'a ratee (le couloir ou l'ordre de bloc) : la 3D le montre
   [intc, blk].forEach(function(x){ if(x && x.def && !x.intercepted){ var dd=distToSeg(x.def.c, x.def.r, pc, pr, tc, tr).d; if(!_near || dd<_near.d) _near={id:x.def.id, d:dd}; } });
   var _lf=liftRecvTry(p, t); if(_lf && _lf.ok){ liftRecvPlay(p, t, _lf.d, _flow); return; }   // v648 : stick lift sur le receveur colle
-  var pdist=cheb(p,t), pmiss=false, pdie=0, pthr=0;
+  var pdist=passLen(p,t), pmiss=false, pdie=0, pthr=0, _via=netDetour(p,t);   // v839 : le filet sur la ligne -> le chemin qui le contourne
   var _pcp0=passCatch(p,t);   // v717 : une passe libre ou un souffle vide se tirent aussi (le % affiche = le tirage)
   if(passRolls(p,t) || recvBackDrop(p,t) || _pcp0<0.995){   // v683 : def a def ; la passe roule si elle est longue OU dos au jeu (v421) ; v628 : receveur de dos aussi
     var _pcp=_pcp0; pthr=Math.round(_pcp*100); pdie=1+Math.floor(Math.random()*100); pmiss=(pdie>pthr); if(tutGuided()) pmiss=(p.team!==HUMAN_TEAM);   /* v451 */
@@ -8293,14 +8333,17 @@ function doPass(p,targetId){
     var _pl0=Math.hypot(tc-pc, tr-pr)||1, _ux=(tc-pc)/_pl0, _uy=(tr-pr)/_pl0, _pm=passMissBeyond(pdist, _pms), _phi=(Math.random()*2-1)*1.3;   // +-75 degres : derriere .. a cote
     var _ex=tc+_pm*(_ux*Math.cos(_phi)-_uy*Math.sin(_phi)), _ey=tr+_pm*(_uy*Math.cos(_phi)+_ux*Math.sin(_phi));
     _ex=Math.max(-0.4, Math.min(COLS-0.6, _ex)); _ey=Math.max(-0.4, Math.min(ROWS-0.6, _ey));
-    var _pmd=Math.hypot(_ex-pc, _ey-pr), _pmp=(_pmd+BOARD_STOP/BOARD_PHYS.ice)/(BOARD_SPEED/BOARD_PHYS.ice);   // la force qui s'arrete la (frottement de la glace)
-    var _pms2=puckPath(pc, pr, _ex-pc, _ey-pr, _pmp), pl=_pms2.rest;   // v441 : VRAIE PHYSIQUE -- elle file et peut longer la bande
+    // v839 : un filet sur la ligne -> elle part d'abord au point de passage a cote du poteau, puis file vers le receveur (jamais dans la cage)
+    var _ox=_via?_via.c:pc, _oy=_via?_via.r:pr;
+    var _pmd=Math.hypot(_ex-_ox, _ey-_oy), _pmp=(_pmd+BOARD_STOP/BOARD_PHYS.ice)/(BOARD_SPEED/BOARD_PHYS.ice);   // la force qui s'arrete la (frottement de la glace)
+    var _pms2=puckPath(_ox, _oy, _ex-_ox, _ey-_oy, _pmp), pl=_pms2.rest;   // v441 : VRAIE PHYSIQUE -- elle file et peut longer la bande
+    if(_via) _pms2={pts:[{c:pc, r:pr, b:false}].concat(_pms2.pts), bounces:_pms2.bounces, rest:_pms2.rest};
     var pEnter = !inOffZone(team,pc) && inOffZone(team,pl.c);
     var pOff = (pEnter && teammateInOffZone(team,p.id)) ? team : null;
     flyPuckPath(_pms2.pts,function(){
       placeLooseNear(pl.c,pl.r);
       if(pOff&&S.puckLoose) S.puckLoose.offside=pOff;
-      sfx('drop');
+      sfx('drop'); gkReturnHome(p);   // v839 : le gardien derriere son but retourne devant
       morPass(p, false); checkFx('passmiss', pc, pr);   // passe ratee (longue ou dos au jeu) : PASS MISSED (grise), a l'endroit du passeur
       pushLog('<b>'+pname+'</b> tries a '+(pdist>5?'long ':'')+'pass to '+tname+(pdist>5?' over '+pdist+' squares':'')+' ('+pthr+'%) — it does not connect, the puck is loose.');
       // le receveur est a une case : il peut la reprendre, MAIS ca lui coute un mouvement restant
@@ -8417,7 +8460,7 @@ function doPass(p,targetId){
         }
       }
     }
-    if(p.type==='g'){ var _hc=ownGoalCol(p.team); if(!pieceAt(_hc,CTR_R)){ p.c=_hc; p.r=CTR_R; } }
+    if(p.type==='g'){ if(gkBehindLine(p)) gkReturnHome(p); else { var _hc=ownGoalCol(p.team); if(!pieceAt(_hc,CTR_R)){ p.c=_hc; p.r=CTR_R; } } }   // v839 : derriere sa ligne il PATINE devant son but (evenement skate) ; avant : il se placait d'un coup
     if(offPass){ document.getElementById('outcome').innerHTML='Offside \u2014 '+tname+' touches the puck inside the zone!'; pushLog('Offside: <b>'+tname+'</b> receives the puck, already in the zone.'); render(); triggerOffside(team,tr); return; }
     if(ttype==='sk' && p.type==='sk' && pdist>=CAREER_BADGE.longMin) careerBadgeHit(p, 'lpass');   // v785 : Long pass : une passe recue de 6 cases et plus
     document.getElementById('outcome').innerHTML = pressed ? ('Pressure beaten! '+tname+' receives it, open.') : ('Pass to '+tname+'.'); pushLog( pressed ? ('<b>Pressure beaten</b>: '+prn+' charges in, '+pname+' passes to '+tname+' — open.') : ('Pass: <b>'+pname+'</b> to <b>'+tname+'</b>.') );
@@ -8430,7 +8473,7 @@ function doPass(p,targetId){
     }
     if(isOneTimer && canShootFrom(t)){ S.oneTimerActive=true; S.animating=false; autoOneTimer(tid); return; }
     render(); setTimeout(function(){ S.animating=false; spend(); }, _flow?40:TEMPO.slide);   // laisser voir le deplacement du receveur (relais) avant d'enchainer ; v429 : dans la course -> il enchaine
-  }, _flow?_flow.ms/1000:undefined, _near ? _near.id : null, _px);   // v584 : near ; v790 : pk
+  }, _flow?_flow.ms/1000:undefined, _near ? _near.id : null, _px, _via);   // v584 : near ; v790 : pk ; v839 : via (le filet contourne)
 }
 
 function bankCalc(p,t){
@@ -9448,7 +9491,7 @@ function liftRecvTry(p, t){ if(!S.defOrders || !t || t.type!=='sk') return null;
     if(!ok) pushLog('<b>'+d.name+'</b> reaches for the stick of '+t.name+' — too late, he takes the pass.');
     return {d:d, ok:ok}; }
   return null; }
-function liftRecvPlay(p, t, d, flow){   // la passe arrive au receveur, passe sous son baton et continue avec la force qui lui reste
+function liftRecvPlay(p, t, d, flow){ gkReturnHome(p);   // v839   // la passe arrive au receveur, passe sous son baton et continue avec la force qui lui reste
   var pc=p.c, pr=p.r, tc=t.c, tr=t.r, team=p.team, tname=t.name, dname=d.name, tid=t.id, did=d.id;
   if(S.redirect===tid) S.redirect=null; S.otFrom=null;
   var P=boardPower(PUCK_POW.passShort, PUCK_POW.passLong, cheb(p, t), 3, 8), k=BOARD_SPEED/BOARD_PHYS.ice, stop=BOARD_STOP/BOARD_PHYS.ice;
