@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v836</title>
+<title>Deck 3D v837</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1688,11 +1688,14 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v836';
+var GAME_VERSION='v837';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
-function newSeq(team, atkPlan, defMoves){
+function newSeq(team, atkPlan, defMoves, zoN){
   S._shotSeq=null;   // v834
+  if(zoN>1 && atkPlan){ var _zx=[]; for(var _zi=0;_zi<atkPlan.length;_zi++){ var _za=atkPlan[_zi];   // v837 : Get out of the zone = zoN actions (une copie par action), pas une seule course illimitee
+    if(_za && _za.kind==='zoneout'){ var _zr=(S._zoRunN=(S._zoRunN||0)+1); for(var _zk=0;_zk<zoN;_zk++) _zx.push(Object.assign({}, _za, {zoRun:_zr, zoI:_zk, zoN:zoN})); } else _zx.push(_za); }
+    atkPlan=_zx; }
   S._drop=null; S._spPlay=null; S.spOT=null; S._spOK=null;   // v823 : un set play ne survit pas a son plan   // v684 : un nouvel echange : la rondelle laissee n'a plus de marque
   S._souPlan=true;   // v716 : un plan commence (le souffle compte son effort jusqu'a sa fin)
   if(S.hiddenDef) S.defRevealIdx=S.hiddenDef.length;   // v459 (ecart 11) : la sequence prend le devoilement (une passe ou un deplacement ne le rejoue plus)
@@ -1996,7 +1999,8 @@ function resolveSeq(seq){
     return;
   }
 
-  if(a.kind==='zoneout' || a.kind==='strat'){ zoneOutRun(seq, p, a); return; }   // v578 : sortie de zone (les 5 en zone neutre) ; v758 : une strategie d'attaque (meme course, meme contact)
+  if(a.kind==='zoneout'){ zoneOutStep(seq, p, a); return; }   // v837 : Get out of the zone = plusieurs actions, chacun selon sa portee
+  if(a.kind==='strat'){ zoneOutRun(seq, p, a); return; }   // v578 : sortie de zone (les 5 en zone neutre) ; v758 : une strategie d'attaque (meme course, meme contact)
   if(a.kind==='move'){
     if(a.path && a.path.length && cheb(p, a.path[0])>1){   // v627 (match RIM, P1 2:00) : trace perime -- l'action bonus de l'echappee l'a deja deplace ; le vieux trace le ramenait en arriere (et devant son frappeur)
       if(p.c===a.toC && p.r===a.toR){ p._skatedInPlan=true; var dfS=resolveSeqDefStep(seq); if(dfS==='takeover') return;   // deja a destination : il reste la (son patinage est fait : pas de glisse en fin de plan)
@@ -6256,8 +6260,10 @@ function landSpot(p, tc, tr, taken){
   }
   return best || {c:p.c, r:p.r};
 }
+function zoActions(a, chgN){ return planStrat5(a) ? PLAN_N-1 : Math.max(1, PLAN_N-chgN); }   // v837 : les actions que Get out of the zone occupe (le tour moins le changement des 5 ; 5 etoiles : 2)
 function resolvePlan(){
   if(!S.planning) return;
+  var _zoN=0; for(var _zi=0;_zi<S.atkPlan.length;_zi++){ if(S.atkPlan[_zi] && S.atkPlan[_zi].kind==='zoneout'){ _zoN=zoActions(S.atkPlan[_zi], chgPlanN()); break; } }   // v837 : compte AVANT que le changement soit retire du plan
   S.atkPlan=S.atkPlan.filter(function(a){ return a.kind!=='chg'; }); chgRelease(true);   // v751 : le changement se fait au GO (sa case est comptee, pas jouee)
   if(S.tut) tutOnPlan(S.atkPlan);   // v451 : compteurs de lecon
   S.planning=false; S.planClock=null; S.ghost={}; clearSel(); renderPlanBar();
@@ -6269,7 +6275,7 @@ function resolvePlan(){
   var defs=(S.hiddenDef||[]).slice();
   if(!plan.length && !defs.length){ endExchange(); return; }
   document.getElementById('outcome').innerHTML='<b>Plans revealed</b> — both sides move together.';
-  var seqHu=newSeq(HUMAN_TEAM, plan, defs); seqHu.noMirror=S.mirrorFree||{};   // v493 : les partenaires liberes ne suivent pas
+  var seqHu=newSeq(HUMAN_TEAM, plan, defs, _zoN); seqHu.noMirror=S.mirrorFree||{};   // v493 : les partenaires liberes ne suivent pas
   matchRec('plan', {team:HUMAN_TEAM, atk:matchActs(plan), def:matchActs(defs)});   // v434
   S.currentSeq=seqHu;
   resolveSeq(seqHu);
@@ -6329,12 +6335,19 @@ function mirrorRelease(id){
   var q=byId(id); if(q) pushLog('<span style="color:#9fd1c0">Mirror</span>: '+q.name+' no longer follows — give him his own action.');
   return true;
 }
+// v837 : un ordre 'mark' pas encore utilise (S.defOrders, le chasseur de l'ordi aussi) ou un coup 'mark' pose dans l'embuscade
+function coversSomeone(id){
+  var o=S.defOrders||[]; for(var i=0;i<o.length;i++){ if(o[i] && o[i].defId===id && o[i].order==='mark' && !o[i].used) return true; }
+  var dc=S.defCommit; if(dc && dc.picks){ for(var j=0;j<dc.picks.length;j++){ var k=dc.picks[j]; if(k && k.defId===id && k.order==='mark') return true; } }
+  return false;
+}
 function mirrorMoveNow(seq, p, oc, orr, nc, nr){
   S._mirMoved=null;   // v686 : le partenaire qui a bouge avec le porteur dans ce pas (lu pour le hors-jeu)
   if(!S.mirror || !p || p.type!=='sk') return;
   var mp=mirrorPartnerOf(p); if(!mp || isDown(mp)) return;
   if(seq && seq.noMirror && seq.noMirror[mp.id]) return;   // v493 : libere du miroir pendant le plan
   if(seqCommands(seq, mp.id)) return;                 // le partenaire est deja commande : il bouge tout seul
+  if(coversSomeone(mp.id)) return;                    // v837 : celui qui couvre un homme (ordre Cover, chasseur compris) ne suit jamais le miroir (match REG : Hurst suivait Havlik de 4 cases)
   var dc=nc-oc, dr=nr-orr; if(!dc && !dr) return;
   var _mt=mirrorReach(mp, dc, -dr); if(!_mt) return;   // colonne MEME sens, rangee INVERSEE ; v392 : borne a la portee du partenaire
   var tc=_mt.c, tr=_mt.r;
@@ -6345,6 +6358,7 @@ function mirrorMoveNow(seq, p, oc, orr, nc, nr){
 }
 function mirrorGhostTarget(p, toC, toR){
   if(!S.mirror) return null; var mp=mirrorPartnerOf(p); if(!mp || (S.atkPlan&&planHasId(mp.id)) || (S.mirrorFree&&S.mirrorFree[mp.id])) return null;   // v493 : libere -> plus de fantome miroir
+  if(coversSomeone(mp.id)) return null;   // v837 : un marqueur ne suit pas le miroir
   var dc=toC-p.c, dr=toR-p.r; if(!dc && !dr) return null;
   var t=mirrorReach(mp, dc, -dr); if(!t) return null;
   return { id:mp.id, c:t.c, r:t.r };
@@ -6481,6 +6495,7 @@ function renderThumbBar(){
       if(_pa.kind==='chg'){ done.push({chg:true, what:chgLabel()}); continue; }   // v751 : le changement, une case comme les autres
       if(_pa.sp){ if(_pa.spFirst) spSlots(_pa).forEach(function(x){ done.push(x); }); continue; }   // v823 : le set play : son nom, puis ses etapes
       if(_pa.att){ for(var _j=done.length-1;_j>=0;_j--){ if(done[_j].id===_pa.id){ done[_j].what+=' + '+tbAtkVerb(_pa); break; } } }   // v396 : jeu attache = meme case
+      else if(_pa.kind==='zoneout'){ for(var _zq=zoActions(_pa, chgPlanN());_zq>0;_zq--) done.push({id:_pa.id, what:tbAtkVerb(_pa)}); }   // v837 : Get out of the zone remplit ses actions (1 a 3)
       else done.push({id:_pa.id, what:tbAtkVerb(_pa)}); }
     if(S.sel && !planActed(S.sel)){ var sp=byId(S.sel); if(sp && sp.team===HUMAN_TEAM){
       if(planHasId(S.sel)){ for(var _k=done.length-1;_k>=0;_k--){ if(done[_k].id===S.sel){ done[_k].what+=' + ?'; done[_k].pending=true; break; } } }   // il peut encore attacher son jeu
@@ -6590,6 +6605,64 @@ function zoneOutRun(seq, p, a){
     setTimeout(function(){ if(seq!==S.currentSeq) return; seqAdvance(seq); }, TEMPO.beat);
   }, leg.length ? Math.max(TEMPO.slide+TEMPO.settle, skateLeftMs(p.id)) : TEMPO.beat);
 }
+// v837 (le concepteur : « il faut aller selon la distance que le joueur peut faire. Si ca prend 2 coups, ca prend 2 coups, mais les strategies
+// ne doivent pas amener des joueurs plus loin qu'ils seraient allés sans strategie ») : Get out of the zone se joue en plusieurs actions
+// (newSeq en pose une copie par action, zoI / zoN). A chaque action : la defense joue son temps, puis les 4 autres avancent vers leur
+// case FINALE (zoneOutTargets, calculee a la 1re action) d'au plus leur portee (stratLand), le porteur patine d'au plus sa portee
+// (moveBudget) avec le meme contact qu'avant. Tous arrives (ou plus personne ne peut avancer) : les actions qui restent sont retirees.
+function zoLeg(p, zo){   // les cases du porteur pour cette action : son chemin vers sa case, coupe a sa portee (ce qui reste de l'action apres un contact)
+  var all=zoneOutCells(p, zo.to), n=Math.min(all.length, Math.max(0, zo.left));
+  while(n>0){ var e=all[n-1]; if(cheb(p, e)!==n || reachOK(p, p.c, p.r, e.c, e.r)) break; n--; }   // tout droit : la portee selon la direction (diagonale = plus court)
+  return all.slice(0, n);
+}
+function zoneOutMates(p, zo, lane){   // les 4 autres : un pas vers leur case finale, le plus proche d'abord (il libere sa case), jamais sur le couloir du porteur
+  var sk=onIceSkaters(p.team).filter(function(q){ return q.id!==p.id; }), taken={}, moved=0, i;
+  taken[p.c+','+p.r]=1; for(i=0;i<lane.length;i++) taken[lane[i].c+','+lane[i].r]=1;
+  for(i=0;i<sk.length;i++) taken[sk[i].c+','+sk[i].r]=1;
+  sk.sort(function(x, y){ return cheb(x, zo.tg[x.id] || x)-cheb(y, zo.tg[y.id] || y); });
+  for(i=0;i<sk.length;i++){ var q=sk[i], t=zo.tg[q.id]; delete taken[q.c+','+q.r];
+    var l=t ? stratLand(q, t, taken) : {c:q.c, r:q.r}; taken[l.c+','+l.r]=1;
+    if(l.c!==q.c || l.r!==q.r){ var qc=q.c, qr=q.r; q.c=l.c; q.r=l.r; addSlide(q.id, qc-l.c, qr-l.r); applyMoveKinematics(q, qc, qr, l.c, l.r); moved++; } }
+  return moved;
+}
+function zoAllIn(p, zo){ var sk=onIceSkaters(p.team); for(var i=0;i<sk.length;i++){ var t=zo.tg[sk[i].id]; if(t && (sk[i].c!==t.c || sk[i].r!==t.r)) return false; } return true; }
+function zoneOutStep(seq, p, a){
+  var zo=seq._zo, fresh=!zo || zo.rank!==seq.rank;
+  if(fresh){   // une nouvelle action : la defense joue son temps d'abord, puis les 4 autres et le porteur avancent
+    var df=resolveSeqDefStep(seq); if(df==='takeover') return;
+    S._race=null;
+    if(!zo){
+      var _ss=stratById(a && a.sid, p.team) || stratPackById('zoneout');
+      var zt=(_ss.gen==='zoneout') ? zoneOutTargets(p.team, p) : stratAtkLanding(p.team, _ss, p);
+      zo=seq._zo={tg:zt, to:zt[p.id] || {c:p.c, r:p.r}, tried:{}, dfId:null, rank:seq.rank, moved:false};
+      pushLog(p.team===AI_TEAM ? aiStratLog(_ss.id, p.team) : '<b>'+TEAM_NAME[p.team]+'</b> call a strategy: '+_ss.name+'.');   // une seule fois (1re action)
+    } else { zo.rank=seq.rank; zo.tried={}; }
+    zo.dfId=(df && df.id) || null; zo.left=moveBudget(p);
+    if(S.puckOwner!==p.id){ seq._zo=null; seqAdvance(seq); return; }
+    zo.cells=zoLeg(p, zo);
+    if(zoneOutMates(p, zo, zo.cells)) zo.moved=true;
+  }
+  if(S.puckOwner!==p.id){ seq._zo=null; seqAdvance(seq); return; }
+  var cells=fresh ? zo.cells : zoLeg(p, zo), hit=null, stop=-1;
+  for(var k=-1;k<cells.length && !hit;k++){ var cc=(k<0) ? {c:p.c, r:p.r} : cells[k];
+    for(var e=0;e<S.pieces.length;e++){ var o=S.pieces[e];
+      if(o.onIce && o.type==='sk' && o.team!==p.team && !zo.tried[o.id] && cheb(o, cc)<=1 && !netBetween(o, cc)){ hit=o; stop=k; break; } } }
+  var leg=hit ? cells.slice(0, stop+1) : cells;
+  if(hit) zo.tried[hit.id]=true;
+  if(leg.length){ var end=leg[leg.length-1]; skateToSpot(p, leg.length>1 ? {c:end.c, r:end.r, path:leg} : end); p._movedThisTurn=true; zo.left-=leg.length; zo.moved=true; }
+  S.animating=true; if(leg.length) sfx('skate'); render();
+  setTimeout(function(){
+    S.animating=false; if(seq!==S.currentSeq) return; render();
+    if(hit && hit.onIce && cheb(hit, p)<=1 && !netBetween(hit, p) && S.puckOwner===p.id){ S.planNext={v2seq:seq, same:true}; resolveCheck(hit, hit.id===zo.dfId); return; }   // il repart ensuite (meme action)
+    if(hit){ resolveSeq(seq); return; }
+    var last=!(a.zoRun && a.zoI<a.zoN-1);
+    if(!last && (zoAllIn(p, zo) || !zo.moved)){   // tous arrives (ou plus personne ne bouge) : les actions qui restent de la strategie sautent
+      for(var x=seq.atk.length-1;x>seq.rank;x--){ if(seq.atk[x] && seq.atk[x].zoRun===a.zoRun) seq.atk.splice(x, 1); }
+      last=true; }
+    if(last) seq._zo=null; else zo.moved=false;   // sinon : l'action suivante reprend (zo reste, rang different)
+    setTimeout(function(){ if(seq!==S.currentSeq) return; seqAdvance(seq); }, TEMPO.beat);
+  }, leg.length ? Math.max(TEMPO.slide+TEMPO.settle, skateLeftMs(p.id)) : TEMPO.beat);
+}
 function renderPlanBar(){
   var pb=document.getElementById('planbar'); if(!pb) return;
   renderThumbBar();
@@ -6599,7 +6672,8 @@ function renderPlanBar(){
   h+=spRowHtml('plan');   // v823 : les set plays prets (au-dessus des strategies)
   h+=stratRowHtml('plan');   // v578 ; v758 : la rangee de strategies (Get out of the zone : les 5 en zone neutre, il prend les 3 actions)   // v445 : 6e attaquant pendant la differee
   h+='<button class="perkbtn'+(S.mirror?' ordS':'')+'" onclick="toggleMirror()" title="Wingers and defensemen move as mirror images: all 5 players move in 3 actions">&#9695; Mirror : '+(S.mirror?'ON':'OFF')+'</button>';
-  for(var i=0;i<S.atkPlan.length;i++) h+='<span class="planchip">'+(i+1)+'. '+planLabel(S.atkPlan[i])+'</span>';
+  for(var i=0;i<S.atkPlan.length;i++){ var _zn=(S.atkPlan[i].kind==='zoneout') ? zoActions(S.atkPlan[i], chgPlanN()) : 1;   // v837 : Get out of the zone occupe plusieurs actions : « 1-3. »
+    h+='<span class="planchip">'+(i+1)+(_zn>1 ? '-'+(i+_zn) : '')+'. '+planLabel(S.atkPlan[i])+'</span>'; }
   if(S.atkPlan.length || freshSel()) h+='<button class="perkbtn" onclick="planUndo()">Undo</button>';   // v407 : annule aussi une selection fraiche
   if(S.atkPlan.length>=1 && (planCount()<PLAN_N || planWaitsForPlay() || stratPending())) h+='<button class="perkbtn ordS" onclick="resolvePlan()">Confirm plan</button>';   // a PLAN_N actions le plan se resout tout seul : plus de bouton confirm
   pb.innerHTML=h; pb.style.display='flex'; if(S.tut) tutDecorateButtons();   // v451
@@ -7401,7 +7475,7 @@ function confirmDefCommit(force){ var dc=S.defCommit; if(!dc) return;
     render();
     aiCountZoneTurn(_ap);   // v437 : tours en zone sans tirer (tir pour le rebond)
     chargePlanClock();   // v440 : le plan de l IA coute PLAN_CLOCK_COST au chrono de periode
-    var seqAI=newSeq(AI_TEAM, _ap, _seqDef);
+    var seqAI=newSeq(AI_TEAM, _ap, _seqDef, Math.max(1, PLAN_N-((S._chgAi && S._chgAi[AI_TEAM]) || 0)));   // v837 : Get out of the zone de l'ordi = autant d'actions que son tour permet
     matchRec('plan', {team:AI_TEAM, atk:matchActs(_ap), def:matchActs(_seqDef)});   // v434
     S.currentSeq=seqAI; hj3dSend('cue', 'dive');   // v487 : l'attaque de l'IA -> la camera 3D plonge
     setTimeout(function(){ if(seqAI!==S.currentSeq) return; resolveSeq(seqAI); }, 420);
