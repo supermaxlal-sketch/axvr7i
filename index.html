@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v837</title>
+<title>Deck 3D v838</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1688,7 +1688,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v837';
+var GAME_VERSION='v838';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -2437,7 +2437,7 @@ function liveFollow(p){   // ton plan suit le joueur : sa cible reste, ses chemi
       if(pk.toC===p.c && pk.toR===p.r){ if(pk.kind==='order' || pk.order){ pk.toC=null; pk.toR=null; pk.path=null; } else { dc.picks.splice(q,1); liveDropMsg(p, 'he is already there'); } }
       else if(o2 && o2.id!==p.id){ dc.picks.splice(q,1); liveDropMsg(p, 'his square is taken'); }
       else if(pk.path && pk.path.length){ var k2=-1; for(var j2=0;j2<pk.path.length;j2++){ if(pk.path[j2].c===p.c && pk.path[j2].r===p.r) k2=j2; } pk.path=(k2>=0 && k2<pk.path.length-1) ? pk.path.slice(k2+1) : null; } }
-    if(dc.selDef===p.id){ dc.selDef=null; dc.pendingMove=null; S.moves=[]; }
+    if(dc.selDef===p.id){ dc.pendingMove=null; S.moves=defMovesFor(p, p.c, p.r); }   // v838 (match ANA, ses touchers « ne marchaient pas » en Live) : il RESTE selectionne en glissant ; ses cases partent de sa nouvelle case (avant : deselectionne, le toucher suivant ne faisait rien)
   }
   if(S.sel && S.planning && !S.animating){ try{ computeOptions(); }catch(e){} }
 }
@@ -12293,18 +12293,19 @@ function tapNote(c,r){
   S._taps=S._taps||[]; S._taps.unshift(t); if(S._taps.length>6) S._taps.pop(); return t;
 }
 function onCell(c,r){
-  if(S._bb){ chgBenchClose(); return; }   // v756 : la bulle du banc est ouverte : toucher la glace la ferme, rien d'autre ne se passe
-  if(lnBlock()){ if(S._hold){ S._hold=null; renderOrbit(); } return; }   // v753 : entre les jeux et pendant le menu des lignes, toucher la glace ne fait rien
+  if(S._bb){ chgBenchClose(); matchRec('tap', {c:c, r:r, why:'ignored: bench bubble closed'}); return; }   // v756 : la bulle du banc est ouverte : toucher la glace la ferme, rien d'autre ne se passe
+  if(lnBlock()){ if(S._hold){ S._hold=null; renderOrbit(); } matchRec('tap', {c:c, r:r, why:'ignored: lines menu'}); return; }   // v753 : entre les jeux et pendant le menu des lignes, toucher la glace ne fait rien
   if(S._hold){ S._hold=null; renderOrbit(); }   // v747 : un toucher (quel qu'il soit) ferme la bulle tenue ; le toucher fait ensuite ce qu'il faisait
   if(S.so && soTapCell(c, r)) return;   // v541 : la fusillade -- toucher la glace = son trajet en ligne droite
   if(S.tut && tutTap(c,r)) return;   // v451 : lecon -- seuls les gestes permis
   var t=tapNote(c,r), sel0=S.sel, n0=(S.atkPlan||[]).length, g0=S.gestes, tr0=S.turn;
-  if(!S.paused && !S.animating && !S.gameEnded && orbitTapBefore(c,r)){ t.why='ring reopened'; return; }   // v745 : le rond ferme se rouvre sur son joueur
+  if(!S.paused && !S.animating && !S.gameEnded && orbitTapBefore(c,r)){ t.why='ring reopened'; matchRec('tap', {c:c, r:r, who:t.who, why:t.why}); return; }   // v745 : le rond ferme se rouvre sur son joueur
   var _dc0=S.defCommit, dsel0=_dc0?_dc0.selDef:null, dn0=_dc0?_dc0.picks.length:0;   // v427 : l embuscade a sa propre selection
   onCellCore(c,r,t);
   if(!t.why && _dc0 && S.defCommit===_dc0){ if(_dc0.selDef!==dsel0) t.why='ambush select '+(_dc0.selDef||'none'); else if(_dc0.picks.length!==dn0) t.why='ambush pick '+_dc0.picks.length; }
   if(!t.why) t.why=(S.sel!==sel0) ? ('select '+(S.sel||'none')) : (((S.atkPlan||[]).length!==n0) ? 'plan +1' : ((S.gestes!==g0||S.turn!==tr0||S.animating) ? 'action' : 'no effect'));
   if(t.why==='no effect' && orbitTapAfter(c,r)) t.why='ring closed';   // v745 : toucher ailleurs ferme le rond
+  matchRec('tap', {c:c, r:r, who:t.who, why:t.why, m:(S.defCommit ? 'def' : (S.planning ? 'plan' : '-')), sel:(S.defCommit ? (S.defCommit.selDef||'') : (S.sel||''))});   // v838 : chaque toucher (et sa raison) dans le fichier du match
 }
 function onCellCore(c,r,_tp){
   if(S.paused || S.animating || S.gameEnded){ _tp.why=S.paused?'ignored: paused':(S.animating?'ignored: animating':'ignored: game over'); return; }
