@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v845</title>
+<title>Deck 3D v846</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1719,7 +1719,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v845';
+var GAME_VERSION='v846';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -15541,7 +15541,7 @@ function agBidDay(c){   // v767 : une surenchere ouverte (p.ag.bid) : le club de
     offs.forEach(function(o){ o.v=agValue(c, p, o, o.k).v; }); offs.sort(function(a, b){ return b.v-a.v; });
     var o=offs[0], T=c.teams[o.k]; p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl);
     var ntai=ctNtAi(c, o.k, careerRng((c.seed||20261121)+7411+(p.uid||0)*3+(c.season||1)*17+(c.date||0))); if(ntai) p.ct.nt=ntai;
-    faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); if(c.fo) delete c.fo[p.uid]; if(c.fao) delete c.fao[p.uid]; if(p.ag) p.ag.bid=0;
+    faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); if(c.fo) delete c.fo[p.uid]; if(c.fao) delete c.fao[p.uid]; if(p.ag) p.ag.bid=0; c.mt=(c.mt||[]).filter(function(b){ return b.u!==p.uid; });   // v846 : une rencontre reservee n'empeche pas le club de le signer ; elle tombe
     finAgentMsg(c, p.name+' signed with '+T.full+'.', p.uid); }); }
 function agAiRng(c, k, p, salt){ var h=0, s=String(k); for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return careerRng((c.seed||20261122)+8821+(c.season||1)*131+(c.date||0)*7+h+(p.uid||0)*3+salt*977); }   // v766 : une graine par saison, date, club, joueur (pas de Math.random) : la meme tout au long de la semaine
 function agAiLimit(c, k, p){   // v766 : le salaire max que ce club de l'IA paierait a cet agent libre : +10 a +40 % de sa demande selon son besoin, la note du joueur et la graine ; jamais au-dela de sa place sous le plafond
@@ -15617,7 +15617,8 @@ function agMarket(c){   // le lundi : chaque agent libre qui a des offres choisi
       p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); if(!o.me){ var ntai=ctNtAi(c, o.k, careerRng((c.seed||20261121)+7411+(p.uid||0)*3+(c.season||1)*17+(c.date||0))); if(ntai) p.ct.nt=ntai; }   // v741 : un club de l'IA : ~15 % des signatures ont une clause
       faJoin(c, T, p, isG ? (T.goalie ? 'goalie2' : 'goalie') : undefined); done=true;
       if(o.me){ p.pm=agPmKeep(o.pm); finAgentMsg(c, p.name+' signs with you! '+agTerms(o)+'.', p.uid); }
-      else if(mine) finAgentMsg(c, p.name+' signed with '+T.full+'.', p.uid); });
+      else if(mine) finAgentMsg(c, p.name+' signed with '+T.full+'.', p.uid);
+      else if(mtBook(c, p)){ c.mt=c.mt.filter(function(b){ return b.u!==p.uid; }); finAgentMsg(c, p.name+' signed with '+T.city+'.', p.uid); } });   // v846 : le lundi : un agent libre avec une rencontre reservee signe chez le club de l'ordi : la rencontre tombe, son agent le dit
     if(!done && mine) finAgentMsg(c, p.name+' is still a free agent. Your offer could not be completed.', p.uid); });
   c.fo={}; c.fao={}; }
 // ===== v740 : LES ECHANGES AU CELLULAIRE -- LES DG (ses choix, docs/PROJECT-NOTES.md « Decision — v740 ») =====
@@ -20611,11 +20612,15 @@ var MT_TREE={
      P:{t:"{hiN} is great. {p} too.", r:"Then pay them the same.", p:-1, next:'bluff'},
      '-':{t:"{hiN} is a different level. Not close.", r:"Say that to {p}. I dare you.", p:-2, next:'bluff'}},
   sil:'bluff'},
- bluff:{title:'"Somebody called"', test:true, say:"Between us: {bCity} called me last night. {bS} for {askY} years. Real money.",
+ bluff:{title:'"Somebody called"', test:true, say:"Between us: {bCity} called me last night. {bS} for {bYT}. Real money.",
   a:{C:{t:"{mktC}", need:'mkt', r:"...Okay. Nothing on paper. Let's stay on us.", p:1, next:'term', tag:'callbluff'},
      N:{t:"If a team offers that, show me the paper.", r:"...It's a phone call. Not paper. Not yet.", p:0, next:'term'},
      P:{t:"Please don't take him there!", r:"Then you know what to do. Go up.", p:-1, next:'termWeak'},
      '-':{t:"Then take him there.", r:"...Maybe I will.", p:-2, next:'ultimatum'}},
+  at:{C:{t:"{mktT}", need:'mkt', r:"...So you know it's real. Beat it, or he goes.", p:1, next:'term', tag:'callreal'},
+     N:{t:"If a team offers that, show me the paper.", r:"I can. It's real.", p:0, next:'term'},
+     P:{t:"Please don't take him there!", r:"I'm not bluffing. Go up, or he goes.", p:-1, next:'termWeak'},
+     '-':{t:"Then take him there.", r:"...Then I will. Last chance to talk.", p:-2, next:'ultimatum'}}, silT:"...Nothing? It's real. Don't wait too long.",
   sil:'term', silR:"...You didn't flinch. Okay. Nothing is on paper yet."},
  bluffEarly:{title:'"Three teams"', test:true, early:1, say:"Three teams. Good teams. You want names?",
   a:{C:{t:"{mktC}", need:'mkt', r:"...Paper is paper. Fine. My number stays.", p:-1, next:'termWeak'},
@@ -20699,7 +20704,7 @@ var MT_SAYS={
   ask:["Here it is. {ask}, {askY} years. For a {ovr} overall {posW}, that's fair.", "Where we are: {ask}, {askY} years. That's {p}'s number.", "{ask}, {askY} years. I moved for you. Now it's your turn.", "{ask}, {askY} years. I don't want to say it again."],
   stay:["He likes the city. But love doesn't pay the rent.", "He wants to stay here. I won't lie to you. But not at any price.", "{p} asked me again if a deal is close. He wants to stay.", "He told me he wants to finish this. Here. With you."],
   comps:["Look at {hiN}. {hiD}. {p} is close to that.", "{hiN} has {hiD}. Remember that.", "Every agent in this league knows what {hiN} has. {hiD}.", "I keep coming back to {hiN}. {hiD}."],
-  bluff:["Between us: {bCity} called me last night. {bS} for {askY} years. Real money.", "{bCity} called this week. They like him a lot. {bS}, they said.", "Between us: {bCity} asked about him again. Big numbers.", "{bCity} called again. They're serious this time."],
+  bluff:["Between us: {bCity} called me last night. {bS} for {bYT}. Real money.", "{bCity} called this week. They like him a lot. {bS}, they said.", "Between us: {bCity} asked about him again. Big numbers.", "{bCity} called again. They're serious this time."],
   bluffEarly:["Three teams. Good teams. You want names?", "Teams call me every week about him. Every week.", "You think I'm alone with this? Three teams called.", "Laugh all you want. Two teams are ready."],
   ultimatum:["Okay. Do you want to negotiate, or do you want to end this here?", "Again? Tell me now: do we negotiate, or do we stop?", "I'll ask you straight: are we doing a deal, or not?", "Last time I ask: negotiate or end it?"],
   term:["Okay. Term. He wants {askY} years. Security. Give him that and I can move on money.", "Term again. {askY} years. That's what lets him sleep at night.", "{askY} years. On that, {p} won't move much.", "Let's settle the term. {askY} years, and the money gets easier."],
@@ -20713,7 +20718,7 @@ var MT_SAYS={
   ask:["I'll keep it short. {ask}, {askY} years. That's the market for a {ovr} overall {posW}.", "{p} is at {ask}, {askY} years. I checked the numbers twice.", "{ask}, {askY} years. I came down in my head already. Your turn.", "{ask}, {askY} years. Same as before, with respect."],
   stay:["He's comfortable here. Comfortable doesn't mean cheap.", "{p} wants to stay. He told me so himself. At the right price.", "He asked me about next season twice this week. He wants this to end well.", "He doesn't want to move his family again. Remember that."],
   comps:["Pull up {hiN}. {hiD}. Put {p} next to him.", "{hiN}: {hiD}. That's my anchor.", "I keep a file on {hiN}. {hiD}. It's all in there.", "When I look at {hiN}, I see {p}. {hiD}."],
-  bluff:["Off the record: {bCity} reached out. {bS} for {askY} years. I'm not saying more.", "{bCity} again. They sound serious. {bS}.", "Between us: {bCity} wants a meeting with him. I said I'd think about it.", "{bCity} won't stop calling. Big numbers."],
+  bluff:["Off the record: {bCity} reached out. {bS} for {bYT}. I'm not saying more.", "{bCity} again. They sound serious. {bS}.", "Between us: {bCity} wants a meeting with him. I said I'd think about it.", "{bCity} won't stop calling. Big numbers."],
   bluffEarly:["Three clubs have called. I won't say who. Not yet.", "My phone doesn't stop. Clubs want him.", "You think it's just you? Think again.", "Two clubs are waiting for my answer."],
   ultimatum:["Let me ask plainly. Are we working toward a deal, or not?", "Again. Deal or no deal? Tell me.", "I need to hear it. Do you want to do this?", "Last time: do we continue?"],
   term:["Term. He needs {askY} years. Security first. Then we talk money.", "{askY} years is where he sleeps well. Start there.", "On the term, {p} has been clear. {askY} years.", "Let's fix the term. {askY} years. The money follows."],
@@ -20738,7 +20743,7 @@ var MT_LESSONS={
   P_good:['Kind words at the right moment.', 'Carnegie'], P_bad:['Praise with no facts. To a hard-liner, it sounds like flattery.', 'Carnegie'],
   neg_good:['You stayed firm.', ''], neg_bad:['You argued. Nobody wins an argument.', 'Carnegie'],
   silence:['You said nothing. He lost a little patience.', ''], testsil:['You stayed quiet on his bluff. He talked and gave it away.', 'Voss'],
-  callbluff:['He bluffed. You saw his signs and answered with a fact.', 'Fisher & Ury'], early:['You called him a liar too early. He dug in.', 'Carnegie'],
+  callbluff:['He bluffed. You saw his signs and answered with a fact.', 'Fisher & Ury'], callreal:['The offer was real. You knew the market, and he respected it.', 'Fisher & Ury'], early:['You called him a liar too early. He dug in.', 'Carnegie'],
   badfaith:['Bad faith. When he asked if you wanted a deal, you pushed him away.', 'Fisher & Ury'], sorry:['You admitted your mistake fast.', 'Carnegie'],
   repeat:['Same kind of answer 3 times in a row. He saw it coming.', ''], learn:['You showed real interest in him.', 'Carnegie'],
   gave:['You gave him something he cares about.', 'Fisher & Ury'], walked:['His patience ran out. Watch the signs.', '']};
@@ -20794,11 +20799,15 @@ var MT_TREE_FRIEND={
      P:{t:"{hiN} is great. {p} too.", r:"He is! So you'd pay him like that?", p:0, next:'bluff'},
      '-':{t:"{hiN} is a different level. Not close.", r:"...That's not kind to {p}. He'd hear that.", p:-2, next:'bluff'}},
   sil:'bluff'},
- bluff:{title:'"Somebody called"', test:true, say:"I shouldn't say this, but... {bCity} called me last night. {bS} for {askY} years. I told {p}. He didn't sleep well.",
+ bluff:{title:'"Somebody called"', test:true, say:"I shouldn't say this, but... {bCity} called me last night. {bS} for {bYT}. I told {p}. He didn't sleep well.",
   a:{C:{t:"{mktC}", need:'mkt', r:"...Okay. You're right. It's not on paper. I just worry for him.", p:1, next:'term', tag:'callbluff'},
      N:{t:"If a team offers that, I'd like to see it on paper.", r:"...Fair. It's a call. Not paper. Not yet.", p:0, next:'term'},
      P:{t:"Please don't take him there. We want him here.", r:"I want that too! Then you know what to do.", p:-1, next:'termWeak'},
      '-':{t:"Then take him there.", r:"...Maybe I will. I thought we were friends.", p:-2, next:'ultimatum'}},
+  at:{C:{t:"{mktT}", need:'mkt', r:"...You know. Yes, it's real. I'm sorry. I just worry for him. Can you beat it?", p:1, next:'term', tag:'callreal'},
+     N:{t:"If a team offers that, I'd like to see it on paper.", r:"I can. It's real. I wish it weren't.", p:0, next:'term'},
+     P:{t:"Please don't take him there. We want him here.", r:"I want that too! It's real, though. Please go up.", p:-1, next:'termWeak'},
+     '-':{t:"Then take him there.", r:"...Then I will. I'm sorry. I thought we were friends.", p:-2, next:'ultimatum'}}, silT:"...You're calm. But it's real. I hope you know that.",
   sil:'term', silR:"...You're calm. Okay. Maybe it's only a call."},
  bluffEarly:{title:'"Three teams"', test:true, early:1, say:"Three teams called. I don't want to say who. Do you really want me to name them?",
   a:{C:{t:"{mktC}", need:'mkt', r:"...Paper is paper. Fine. My number stays.", p:-1, next:'termWeak'},
@@ -20879,7 +20888,7 @@ var MT_SAYS_FRIEND={
  ask:["So. {ask}, {askY} years. I know, it's a lot. For a {ovr} overall {posW}, I think it's fair. And {p} thinks so too.", "{p} is at {ask}, {askY} years. He asked me again last night. He's anxious.", "{ask}, {askY} years. I came down already, in my heart. Your turn.", "{ask}, {askY} years. I'd love to stop saying that number."],
  stay:["He loves it here. The room, the guys, the kids' school. But he has a family to look after.", "{p} told his wife he wants to stay. She cried a little. Good tears.", "He asked me twice this week if a deal is close. He wants this to end well.", "He doesn't want to move his family again. Please remember that."],
  comps:["Look at {hiN}. {hiD}. I think {p} is close to that. What do you think?", "{hiN} has {hiD}. {p} sees that. He's not jealous. A little.", "I keep thinking about {hiN}. {hiD}.", "{hiN}. {hiD}. It's just what I see."],
- bluff:["I shouldn't say this, but... {bCity} called me last night. {bS} for {askY} years. I told {p}. He didn't sleep well.", "{bCity} called again this week. {bS}. I don't like it. I like it here.", "{bCity} wants him. They called twice. I feel awful telling you.", "{bCity} again. They're serious. I'd rather not go there."],
+ bluff:["I shouldn't say this, but... {bCity} called me last night. {bS} for {bYT}. I told {p}. He didn't sleep well.", "{bCity} called again this week. {bS}. I don't like it. I like it here.", "{bCity} wants him. They called twice. I feel awful telling you.", "{bCity} again. They're serious. I'd rather not go there."],
  bluffEarly:["Three teams called. I don't want to say who. Do you really want me to name them?", "My phone rings all week. Teams love him. It's nice, honestly.", "It's not only you, you know. Two teams called me.", "Two teams are waiting. I don't want to leave them waiting."],
  ultimatum:["Do you want to find a deal, or should we stop here? I'd rather not stop.", "Again? Tell me, as a friend. Do we want a deal?", "I'd like to ask plainly. Are we doing this?", "Last time I ask. Do we go on, or not?"],
  term:["Okay. The term. He wants {askY} years. He has a family. He needs to know where he'll be.", "{askY} years. It lets him sleep at night. Truly.", "{askY} years. On that, {p} won't move much. His wife won't either.", "Let's settle the term. {askY} years. The money gets easier after that."],
@@ -21330,6 +21339,7 @@ function mtClaim(c, p, n, liar){   // {k : le club, s : le montant, y : les anne
   var sd=mtClaimSeed(c, p, n); if(!mtBluffRoll(sd, liar)) return null;
   var s=mtR(mtR(relPriceAsk(c, p))*1.08), ks=Object.keys(c.teams).filter(function(k){ return k!==c.my && finCapOf(c, k)-finCapPay(c.teams[k])>=s; }).sort(); if(!ks.length) return null;
   return {k:ks[Math.floor(careerRng(sd+1)()*ks.length)], s:s, y:agYearsWanted(p), b:1}; }
+function mtTrueOffer(S, id, n){ if(!S.trueClaim || !n.at) return n; var m={}, k; for(k in n) m[k]=n[k]; m.a={}; ['C', 'N', 'P', '-'].forEach(function(q){ m.a[q]=n.at[q] || n.a[q]; }); m.test=false; if(n.silT) m.silR=n.silT; return m; }   // v846 : sa revendication est VRAIE : les reponses de la vraie, pas ses signes de bluff, le silence compte -1
 function mtLiarOffer(S, id, n){ if(!mtBluff(S.ag) || !S.tok.lc || S.liarUsed || (S.claim ? id!=='claim' : id!=='open')) return n;   // la bulle bleue « You lied to me about <Ville>. » : une fois par rencontre, au moment de la revendication (ou au 1er moment s'il n'en a pas)
   var m={}, k; for(k in n) m[k]=n[k]; m.a={C:{t:"You lied to me about {lc}.", r:"...Okay. You caught me. It was a bad day for me. Fine, I'll take a little off.", p:MT_X.liarPat, next:n.a.C.next, end:n.a.C.end, tag:'liar', liar:1}, N:n.a.N, P:n.a.P, '-':n.a['-']}; return m; }
 function mtCallIs(c, g){ if(g.m==='camp') return !(c.tc && c.tc.y===g.sy && c.tc.ph==='camp') || c.tc.d>=g.at; if(g.m==='sum') return !(c.sum && c.sum.y===g.sy) || c.sum.ph==='end' || mtStep(c)>=g.at; return c.season!==g.sy || c.date>=g.at; }
@@ -21434,12 +21444,12 @@ function mtFacts(c, p){   // {facts : [{id, html, tag}] (8), tok : les mots pour
     return E(offSurname(q.name))+' ('+mtPosOf(q)+', '+finRating(q)+') signed <b>'+finFmt(q.ct.s)+' × '+q.ct.y+'</b>'; }
   F.push({id:'cmpLo', html:cmp(cm.lo, 'lo'), tag:'Similar player'}); F.push({id:'cmpHi', html:cmp(cm.hi, 'hi'), tag:'Similar player'});
   var sp=agCapSpace(c, p), nxs=(!mine ? 'now' : 'next season'); tok.cap=finFmt(Math.max(0, sp)); F.push({id:'cap', html:'<b>'+finFmt(Math.max(0, sp))+'</b> left under your cap '+nxs, tag:'Your team'});
-  var offs=(!mine && c.fo && c.fo[p.uid]) ? c.fo[p.uid].slice().sort(function(a, b){ return b.s-a.s; }) : [];
+  var offs=!mine ? ((c.fo && c.fo[p.uid]) || []).concat((c.sum && c.sum.ao && c.sum.ao[p.uid]) || []).filter(function(o){ return o && c.teams[o.k] && o.k!==c.my; }).sort(function(a, b){ return b.s-a.s; }) : [];   // v846 : l'ete : les offres du 1er juillet comptent aussi
   if(mine){ tok.mktC='No other club can talk to him before free agency. Nobody can call him away from us.'; F.push({id:'mkt', html:'No other club can sign him <b>before free agency</b>', tag:'Market'}); }
-  else if(offs.length && c.teams[offs[0].k]){ var o0=offs[0]; tok.mktC='The best offer on paper is '+c.teams[o0.k].city+"'s "+finFmt(o0.s)+' for '+o0.y+' years. That is real. A phone call is not.'; F.push({id:'mkt', html:'<b>'+E(c.teams[o0.k].city)+'</b> offered him <b>'+finFmt(o0.s)+' × '+o0.y+'</b>', tag:'Market'}); }
+  else if(offs.length && c.teams[offs[0].k]){ var o0=(mtRushOffer(c, p) || offs[0]); tok.mktT='The best offer on paper is '+c.teams[o0.k].city+"'s "+finFmt(o0.s)+' for '+o0.y+' years. I know it is real.'; tok.mktC='The best offer on paper is '+c.teams[o0.k].city+"'s "+finFmt(o0.s)+' for '+o0.y+' years. That is real. A phone call is not.'; F.push({id:'mkt', html:'<b>'+E(c.teams[o0.k].city)+'</b> offered him <b>'+finFmt(o0.s)+' × '+o0.y+'</b>', tag:'Market'}); }
   else { tok.mktC='No club has offered him anything. Nothing is on paper.'; F.push({id:'mkt', html:'<b>No club</b> has offered him yet', tag:'Market'}); }
   F.push({id:'card', html:'Overall <b>'+tok.ovr+'</b> · potential '+tok.pot+' · age '+tok.age, tag:'His card'});
-  var ks=Object.keys(c.teams).filter(function(k){ return k!==c.my; }).sort(), h=relHash('bc|'+p.uid+'|'+c.season); tok.bCity=c.teams[ks[h%ks.length]].city; tok.bS=finFmt(mtR(ask*1.08));
+  var ks=Object.keys(c.teams).filter(function(k){ return k!==c.my; }).sort(), h=relHash('bc|'+p.uid+'|'+c.season); tok.bCity=c.teams[ks[h%ks.length]].city; tok.bS=finFmt(mtR(ask*1.08)); tok.bYT=agPlural(agYearsWanted(p), 'year');
   return {facts:F, tok:tok}; }
 
 // ----- v845 : le Calculateur : la carte « How I got my number » + « Contest a line » -----
@@ -21463,7 +21473,7 @@ function mtCalcBuild(c, p, ask){   // les 6 lignes : chacune = ask x (son poids)
   var L=ids.map(function(id){ return {id:id, name:MT_CALC_NAME[id], amt:mtR10(ask*W[id]/tot), why:why[id]}; }), sm=0, big=0; L.forEach(function(l, i){ sm+=l.amt; if(Math.abs(l.amt)>Math.abs(L[big].amt)) big=i; }); L[big].amt+=ask-sm;
   return {lines:L, adj:0, used:{}, cmp:cmp}; }
 function mtCalcTotal(S){ return S.calc.lines.reduce(function(a, l){ return a+l.amt; }, 0)+(S.calc.adj||0); }
-function mtContestOpen(){ var S=MTS; if(!S || S.screen!=='chat' || S.phase!=='ask' || !S.calc || S.node.close) return; S.contest={stage:'line', msg:''}; mtRender(); }
+function mtContestOpen(){ var S=MTS; if(!S || S.screen!=='chat' || S.phase!=='ask' || !S.calc || S.node.close || S.exch<2) return; S.contest={stage:'line', msg:''}; mtRender(); }
 function mtContestCancel(){ var S=MTS; if(!S || !S.contest) return; S.contest=null; mtRender(); }
 function mtContestLine(id){ var S=MTS; if(!S || !S.contest || S.phase!=='ask') return; var L=S.calc.lines.filter(function(l){ return l.id===id; })[0]; if(!L) return;
   if(S.calc.used[id]) S.contest.msg="We already went over that line."; else if(L.amt<=0) S.contest.msg="That line already helps you."; else { S.contest.stage='fact'; S.contest.line=id; S.contest.msg=''; }
@@ -21488,6 +21498,7 @@ function mtOpen(uid){ var c=CAREER, md=mtMode(c), b=null, p; if(!c || careerCoac
   MTS={screen:'prep', mode:md, u:p.uid, ag:a, b:b, facts:F.facts, tok:F.tok, kept:[], gives:[], gave:(mk && mk.gv) ? JSON.parse(JSON.stringify(mk.gv)) : {}, maxY:offer.y, ask:ask, offer:offer, ask0:ask.s, meeting:((mk && mk.n) || 0)+1, last:(mk && mk.last) || null, nt:nt,
     speed:finRating(p)>=MT_X.star ? 2 : 1, readyGap:Math.max(10000, mtR(ask.s*MT_X.readyPct)), respect:mtAgSt(c, a).r, againUsed:(mk && mk.au) ? JSON.parse(JSON.stringify(mk.au)) : {}, results:[], colors:[]};
   if(mtBluff(a)){ var st0=mtAgSt(c, a); MTS.liar=!!st0.liar; if(st0.liar && st0.lc) MTS.tok.lc=st0.lc; MTS.claim=mtClaim(c, p, MTS.meeting, !!st0.liar); if(MTS.claim){ MTS.tok.cCity=c.teams[MTS.claim.k].city; MTS.tok.cS=finFmt(MTS.claim.s); MTS.tok.cYT=agPlural(MTS.claim.y, 'year'); } }   // v843
+  MTS.tok.bYT=agPlural(ask.y, 'year'); var TRE=mtTreeOf(MTS), ro=(TRE.bluff && TRE.bluff.at) ? mtRushOffer(c, p) : null; if(ro){ MTS.trueClaim=1; MTS.tok.bCity=c.teams[ro.k].city; MTS.tok.bS=finFmt(ro.s); MTS.tok.bYT=agPlural(ro.y, 'year'); MTS.tok.mktT='The best offer on paper is '+c.teams[ro.k].city+"'s "+finFmt(ro.s)+' for '+ro.y+' years. I know it is real.'; }   // v846 : un VRAI club de l'ordi offre : la revendication du moment `bluff` est vraie (sa ville, son montant, ses ans)
   MTS.tok.ntTxt=nt.length ? ctNtAnd(nt) : ''; MTS.tok.priSay=MT_PRISAY[(p.pri||CT_PRI)[0]] || MT_PRISAY.money; MTS.broken=mtFriend(a) && !!mtAgSt(c, a).br; MTS.priKnown=false;
   _show('mtOverlay'); mtRender(); }
 function mtKeptTog(id){ var S=MTS; if(!S || S.screen!=='prep' || !S.facts.some(function(f){ return f.id===id; })) return; var i=S.kept.indexOf(id);
@@ -21529,7 +21540,7 @@ function mtMeet(){ var S=MTS, c=CAREER; if(!S || S.screen!=='prep') return; var 
   if(S.meeting===1){ var st=mtAgSt(c, S.ag), sec=MT_SECRETS[S.ag.id]||[]; for(var i=0;i<sec.length;i++) if(st.k.indexOf(sec[i].id)<0){ S.slip=sec[i]; break; } }
   var ak=S.last==='hung' ? 'insulted' : (S.last==='ready' ? 'big' : S.last); S.againIdx=S.meeting>1 ? (S.againUsed[ak]||0) : 0; if(S.meeting>1) S.againUsed[ak]=S.againIdx+1;
   S.opener=mtOpener(S); S.screen='chat'; mtEnter('open'); mtTimerStart(); }
-function mtEnter(id){ var S=MTS; S.nodeId=id; S.node=mtLiarOffer(S, id, mtNodeById(S, id)); S.exch++; if(id==='claim' && S.claim && !S.claimDone){ S.claimDone=1; S.ask.s=mtR(S.ask.s*(1+MT_X.step)); }   /* v843 : la revendication du Bluffeur : sa demande monte d'un pas */
+function mtEnter(id){ var S=MTS; S.nodeId=id; S.node=mtTrueOffer(S, id, mtLiarOffer(S, id, mtNodeById(S, id))); S.exch++; if(id==='claim' && S.claim && !S.claimDone){ S.claimDone=1; S.ask.s=mtR(S.ask.s*(1+MT_X.step)); }   /* v843 : la revendication du Bluffeur : sa demande monte d'un pas */
   S.contest=null; S.mood='held'; var need=S.node.a.C.need; S.factOk=!need || S.kept.indexOf(need)>=0;
   var sid=(id==='claim' && !S.claim) ? 'claimNo' : id, says=(id!=='open') && MT_SAYS[S.ag.id] && MT_SAYS[S.ag.id][sid]; S.line=mtFill(S, says ? says[Math.min(S.meeting-1, says.length-1)] : ((id==='claim' && !S.claim && S.node.sayNo) ? S.node.sayNo : (S.node.say || '')));
   S.route.push(S.node.title); S.phase='ask'; S.left=MT_X.timerMs; S.face=null; S.reactText=''; S.chosen=null; mtRender(); }
@@ -21540,6 +21551,7 @@ function mtAnswer(color, ov){ var S=MTS, c=CAREER, p=agFind(c, S.u), o=ov || mtS
   var askB=S.ask.s; if(o.give && p){ S.gave[o.give]=1; var pw=mtPromW(c, S.ag); S.ask.s=mtR(S.ask.s*(1-Math.min(0.9, mtGiveBonus(c, p, o.give)*pw))); if(o.give==='cup' && !agCupOk(c, c.my)) o.r+=' ...He does not believe the cup.'; if(!pw) o.r+=" ...A promise from you? I don't count those any more."; }
   if(o.tag==='learnpri') S.priKnown=true;
   if(o.liar){ S.liarUsed=1; S.ask.s=mtR(S.ask.s*(1-MT_X.step)); }   // v843 : « You lied to me about <Ville>. » : sa demande baisse d'un pas
+  if(S.ask.s<S.offer.s) S.offer.s=S.ask.s;   // v846 : sa demande tombe sous ton offre : ton offre descend a sa demande (tous les agents)
   if(color){ S.colors.push(color); if(color==='-') S.fear++; else S.honor++; if(color==='C' && S.node.a.C.need && S.node.a.C.need!=='#none') S.factN=(S.factN||0)+1; }   // v845 : factN = les faits donnes (le Calculateur : sans fait sa demande ne baisse pas)
   if(S.calc && o.give && p){ S.calc.adj+=S.ask.s-askB; }
   S.results.push({color:color, p:o.p, tag:o.tag, title:S.node.title}); S.pat=o.pat; S.chosen=color;
@@ -21615,7 +21627,7 @@ function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); 
       +'<div class="mtag">'+mtRing(S.respect, 'big', mtFaceHtml(S.ag, S.face || (S.node && S.node.test ? 'bluff' : (S.pat<=3 ? 'guard' : 'flat'))))+'<span class="mtlvl">Respect '+S.respect+'</span><div class="mtname">'+E(S.ag.name)+'</div><div class="mttype">Agent of '+E(p.name)+' · '+E(S.ag.nick)+(S.liar ? ' · LIAR' : '')+'</div>'
       +'<div class="mtmood '+S.mood+'">'+(S.mood==='angry' ? 'WALKING OUT' : 'POKER FACE')+'</div><div class="mtpat"><span class="sign" id="mtSign">'+E(mtSignNow(S))+'</span></div></div>'
       +'<div class="mtsay'+(S.phase==='react' ? ' react' : '')+'" id="mtSay">“'+E(S.phase==='react' ? S.reactText : S.line)+'”</div><div class="mttimer"><i id="mtBar"></i></div><div class="mttl"><span id="mtTlTxt"></span><span id="mtTlFeed"></span></div><div class="mtcross" id="mtCross">';
-    if(S.contest) h+=mtContestHtml(S); else { ['C', 'N', 'P', '-'].forEach(function(k){ var off=(k==='C' && !S.factOk), a=S.node.a[k]; h+='<button class="mtb '+({C:'u', N:'l', P:'r', '-':'d'}[k])+(S.phase==='react' && k!==S.chosen && !off ? ' done' : '')+'" data-c="'+k+'" id="mtBub'+k+'"'+(off ? ' aria-disabled="true"' : '')+' onclick="mtChoose(\''+k+'\')"><span class="k">'+(k==='P' ? 'POSITIVE '+MT_ARROWS[k] : MT_ARROWS[k]+' '+MT_COLORS[k])+'</span>'+(off ? 'You did not prepare the fact for this.' : '“'+E(mtFill(S, a.t, k))+'”')+'</button>'; }); if(S.calc && S.phase==='ask' && !S.node.close) h+='<button class="mtb mtcontest" id="mtContest" onclick="mtContestOpen()">Contest a line</button>'; }
+    if(S.contest) h+=mtContestHtml(S); else { ['C', 'N', 'P', '-'].forEach(function(k){ var off=(k==='C' && !S.factOk), a=S.node.a[k]; h+='<button class="mtb '+({C:'u', N:'l', P:'r', '-':'d'}[k])+(S.phase==='react' && k!==S.chosen && !off ? ' done' : '')+'" data-c="'+k+'" id="mtBub'+k+'"'+(off ? ' aria-disabled="true"' : '')+' onclick="mtChoose(\''+k+'\')"><span class="k">'+(k==='P' ? 'POSITIVE '+MT_ARROWS[k] : MT_ARROWS[k]+' '+MT_COLORS[k])+'</span>'+(off ? 'You did not prepare the fact for this.' : '“'+E(mtFill(S, a.t, k))+'”')+'</button>'; }); if(S.calc && S.phase==='ask' && !S.node.close && S.exch>1) h+='<button class="mtb mtcontest" id="mtContest" onclick="mtContestOpen()">Contest a line</button>'; }
     h+='</div><div class="mthint">Tap a bubble, or use the arrow keys.</div>'; }
   else { var r=S.result, rd=r.kind==='ready', lab=MT_RES[r.hung ? 'hung' : r.kind], pm=Object.keys(S.gave).filter(function(k){ return S.gave[k]; }).map(function(k){ return MT_PMTXT[k]; });
     var ltx=lab.line; if(mtFriend(S.ag)) ltx=r.hung ? MT_RES_FRIEND.hung : (rd && r.disc ? MT_RES_FRIEND.readyDisc.replace('{priGet}', MT_PRIGET[r.disc.pri]) : MT_RES_FRIEND[r.kind]); else if(mtBluff(S.ag)) ltx=r.hung ? MT_RES_BLUFF.hung : MT_RES_BLUFF[r.kind]; else if(mtRush(S.ag)) ltx=r.hung ? MT_RES_RUSH.hung : MT_RES_RUSH[r.kind]; else if(mtCalc(S.ag)) ltx=r.hung ? MT_RES_CALC.hung : MT_RES_CALC[r.kind];
