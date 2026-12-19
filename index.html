@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v843</title>
+<title>Deck 3D v844</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1717,7 +1717,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v843';
+var GAME_VERSION='v844';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -15521,7 +15521,7 @@ function agCapSpace(c, p){ var T=c.teams[c.my]; return agMine(c, p) ? finCapOf(c
 function agDeal(c, p, o){   // l'offre est assez bonne : son joueur -> la prolongation est signee (ct.nx) ; un agent libre -> ton offre est gardee, il decide le lundi
   var mine=agMine(c, p), cup=(o.pm && o.pm.cup && !agCupOk(c, c.my)) ? ' He does not believe the cup.' : '';
   if(mine){ var room=agCapSpace(c, p); if(o.s>room){ agPush(c, p, false, 'No room under the cap next season: '+finFmt(Math.max(0, room))+' of space. I cannot sign '+finFmt(o.s)+'.'); return; }
-    p.ct.nx=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); p.pm=agPmKeep(o.pm); agPush(c, p, false, 'Deal! '+p.name+' signs: '+agTerms(o)+'.'+(o.nt && o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '')+(o.rl ? ' Relegation clause.' : '')+cup, 'good'); }
+    p.ct.nx=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); p.pm=agPmKeep(o.pm); mtRushClear(c, p.uid); agPush(c, p, false, 'Deal! '+p.name+' signs: '+agTerms(o)+'.'+(o.nt && o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '')+(o.rl ? ' Relegation clause.' : '')+cup, 'good'); }
   else { var sp=finCapSpace(c, c.my); if(o.s>sp){ agPush(c, p, false, 'Over the cap: you have '+finFmt(Math.max(0, sp))+' of space.'); return; }
     // v765 : il signe TOUT DE SUITE si ton offre bat celles de l'ordi qu'agMarket pourrait completer (egalite = la tienne) ; sinon il nomme le club (pas le montant)
     var mv=agValue(c, p, o, c.my).v, best=null; ((c.fo && c.fo[p.uid])||[]).forEach(function(q){ if(!agAiCan(c, q.k, p, q)) return; var v=agValue(c, p, q, q.k).v; if(!best || v>best.v) best={v:v, k:q.k, q:q}; });
@@ -15530,7 +15530,7 @@ function agDeal(c, p, o){   // l'offre est assez bonne : son joueur -> la prolon
       var lim=agAiLimit(c, best.k, p), R=agAiRng(c, best.k, p, 1), ns=Math.min(lim, Math.round(best.q.s*(1+AG_X.raiseLo+(AG_X.raiseHi-AG_X.raiseLo)*R())/10000)*10000);
       if(ns>best.q.s){ var q2={k:best.q.k, s:ns, y:best.q.y, pm:best.q.pm, nt:best.q.nt, rl:best.q.rl}; if(agValue(c, p, q2, best.k).v>mv+1e-9){ best.q.s=ns; p.ag=p.ag||{n:0}; p.ag.bid=1; agPush(c, p, false, c.teams[best.k].city+' raised its offer.'+cup); return; } }
       agPush(c, p, false, c.teams[best.k].city+' will not go higher.'); }
-    var T=c.teams[c.my]; p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); p.pm=agPmKeep(o.pm);
+    var T=c.teams[c.my]; p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); p.pm=agPmKeep(o.pm); mtRushClear(c, p.uid);
     agPush(c, p, false, 'Deal! '+p.name+' signs with you: '+agTerms(o)+'.'+(o.nt && o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '')+(o.rl ? ' Relegation clause.' : '')+cup, 'good'); careerSave(); } }
 function agBidDay(c){   // v767 : une surenchere ouverte (p.ag.bid) : le club de l'ordi qui a la meilleure offre (agAiCan : effectif, plafond, vedettes) signe le jour suivant au lieu du lundi
   if(!faOpen(c)) return;
@@ -20563,8 +20563,8 @@ var AGX=[
  {id:'dana', name:'Dana Whitlock', nick:'The Bluffer', style:'bluffer', meet:1, face:{skin:'#f0c8a8', hair:'#c9a24a', gl:0}},
  {id:'gus', name:'Gus Moreau', nick:'The Friend', style:'friend', meet:1, face:{skin:'#e7b896', hair:'#6b4a2a', gl:0}},
  {id:'lena', name:'Lena Park', nick:'The Friend', style:'friend', meet:1, face:{skin:'#e8c4a0', hair:'#1a1a1a', gl:1}},
- {id:'rudy', name:'Rudy Novak', nick:'The Rusher', style:'rushed', face:{skin:'#d4a07c', hair:'#8a8a8a', gl:0}},
- {id:'tessa', name:'Tessa Moon', nick:'The Rusher', style:'rushed', face:{skin:'#f1d0b0', hair:'#b5472b', gl:0}},
+ {id:'rudy', name:'Rudy Novak', nick:'The Rusher', style:'rushed', meet:1, face:{skin:'#d4a07c', hair:'#8a8a8a', gl:0}},
+ {id:'tessa', name:'Tessa Moon', nick:'The Rusher', style:'rushed', meet:1, face:{skin:'#f1d0b0', hair:'#b5472b', gl:0}},
  {id:'arthur', name:'Arthur Pell', nick:'The Calculator', style:'calc', face:{skin:'#cf9a76', hair:'#222a33', gl:1}},
  {id:'mei', name:'Mei Tanaka', nick:'The Calculator', style:'calc', face:{skin:'#efc9a4', hair:'#101010', gl:1}}];
 var MT_X={pat:{none:6, big:7, ready:7, small:6, stalled:5, insulted:4, hung:4}, silence:-1, silenceTest:1, repeatAt:3, repeatCost:-1, keep:5, timerMs:15000, reactMs:2500, respectStart:50, respectMax:100, respectMin:0,
@@ -21036,8 +21036,147 @@ MT_SECRETS.dana=[{id:'d1', note:'Her brother <b>Ben</b> lives in <b>Lisbon</b>',
   {id:'d2', note:'She restores old <b>pinball machines</b>', slip:"...Excuse the fingers. I fix pinball machines in my garage. Last night, a 1978 one.", learn:["A 1978 pinball machine? Which game?", "...Gorgar. It talks. It's loud and perfect. My neighbors hate it."]},
   {id:'d3', note:'She is afraid of <b>flying</b>: trains only', slip:"...Sorry, I'm late. I took the train. I don't fly. Ever. Don't tell my clients.", learn:["Trains are great. Do you read on them?", "...Mysteries. I guess who did it by page ten. I'm never wrong. Ha."]}];
 MT_LESSONS.liar=['You called him on his lie. It cost you some patience, and his ask went down.', ''];
+/* v844 : le Presse (Rudy Novak, Tessa Moon) : ses rencontres. Son arbre MT_TREE_RUSH a UN moment de moins que celui du dur (pas de moment « Somebody called »). SES regles : (1) l'OFFRE RAPIDE : signer depuis l'ecran du resultat de la rencontre
+   (le bouton Sign, meme visite) = 5 % de moins (MT_X.rushDisc), ligne « Quick deal » ; signer plus tard (le fil) = le prix normal. (2) l'ECHEANCE : quitter l'ecran du resultat sans signer : « You have 2 days, then he signs elsewhere. »
+   (MT_X.rushDays) ; c.rush[uid] = {ag, d : l'echeance, lc : 0|1 (la derniere chance), m : reg|sum|camp, sy : la saison} ; unites : saison = jours (c.date), ete = pas (mtStep), camp = jours du camp. A l'echeance : un VRAI club de l'ordi a offert
+   (c.fo / c.sum.ao) -> il signe la-bas ; sinon « Last chance. », sa demande monte d'un pas (MT_X.step) et reste, 1 jour de plus ; a la fin de la derniere chance : encore un vrai club ? il signe ; sinon « Fine. Call me when you're ready. » (fini).
+   Un joueur a toi : aucun club ne peut l'offrir : toujours « Last chance. ». */
+MT_X.rushDisc=0.05; MT_X.rushDays=2;
+var MT_TREE_RUSH={
+ start:{title:'"Let\'s not waste time"', say:"Hi. Good to see you. Let's not waste time, okay? I have a car waiting.",
+  a:{C:{t:"Good to see you. Let's get this right for {p}.", r:"Right. Good. Let's move. {p}.", p:1, next:'ask'},
+     N:{t:"Morning. Sit down. I'll be quick.", r:"Thanks. Quick is good. So. {p}.", p:0, next:'ask'},
+     P:{t:"Great to see you! How was your summer?", r:"Short. Busy. Let's talk about {p}.", p:-1, next:'ask'},
+     '-':{t:"Relax. We have all morning.", r:"I don't. I really don't.", p:-2, next:'ask'}},
+  sil:'ask', silR:"...Okay. I'll start. Time is short."},
+ ask:{title:'His ask', say:"Here it is. {ask}, {askY} years. For a {ovr} overall {posW}. Fair. Yes?",
+  a:{C:{t:"He plays {roleLow}. I pay for the role he has.", need:'role', r:"...The role. Okay. Noted. Next.", p:1, next:'term'},
+     N:{t:"We're at {offer} for {offY}. And {p} wants to stay.", r:"He does. I know. Keep going.", p:1, next:'stay'},
+     P:{t:"He deserves a lot. We'll work it out.", r:"'Work it out' takes time. I don't have time.", p:-1, next:'comps'},
+     '-':{t:"Nobody pays {ask}. Be serious.", r:"Serious? Two teams called me this week. Two.", p:-3, next:'bluffEarly', tag:'early'}},
+  sil:'comps', silR:"...Nothing? I'll say it again. {ask}. Next."},
+ stay:{title:'"He wants to stay"', say:"He wants to stay. Fine. He also wants to be paid. Soon.",
+  a:{C:{t:"He's {age}, overall {ovr}, potential {pot}. That's the player I'm paying for.", need:'card', r:"...Good card. I see it. Okay.", p:1, next:'term'},
+     N:{t:"Then let's find a number that lets him stay.", r:"Fine. A number. Quickly.", p:0, next:'comps'},
+     P:{t:"He'll love it here for years.", r:"Years are long. My morning isn't. A number?", p:-1, next:'comps'},
+     '-':{t:"Then he can rent somewhere else.", r:"...Wow. Watch it. I'm in a hurry, not deaf.", p:-3, next:'cold'}},
+  sil:'comps'},
+ comps:{title:'The comparison', say:"Look at {hiN}. {hiD}. {p} is close to that. Check it. I'll wait. Ten seconds.",
+  a:{C:{t:"{loN} is closer. {loD}.", need:'cmpLo', r:"...{loN}. Fine. You did your homework.", p:1, next:'term'},
+     N:{t:"Every player is different. Let's talk about {p}.", r:"Okay. {p}. Go on.", p:0, next:'term'},
+     P:{t:"{hiN} is great. {p} too.", r:"Then pay them the same. Simple.", p:-1, next:'term'},
+     '-':{t:"{hiN} is a different level. Not close.", r:"Say that to {p}. Quickly, before I leave.", p:-2, next:'ultimatum'}},
+  sil:'term'},
+ bluffEarly:{title:'"Two teams"', test:true, early:1, say:"Two teams. Good teams. I can name them. It takes ten seconds.",
+  a:{C:{t:"{mktC}", need:'mkt', r:"...Paper is paper. Fine. My number stays.", p:-1, next:'termWeak'},
+     N:{t:"I don't need names. I need a deal for {p}.", r:"A deal. Good. Short is good.", p:1, next:'comps'},
+     P:{t:"Okay, okay. We'll go up.", r:"Good. Start at {ask}.", p:-1, next:'termWeak'},
+     '-':{t:"You don't have any names.", r:"That's it. You want a fight, you get one. I have time for that. A little.", p:-3, next:'cold'}},
+  sil:'termWeak', silR:"...Nothing to say. I thought so."},
+ ultimatum:{title:'"Yes or no?"', say:"Yes or no. Do we make a deal, or do I take my next call?",
+  a:{C:{t:"I want a deal. We have {cap} under the cap to make it work.", need:'cap', r:"...Okay. A real answer. Let's go.", p:1, next:'termWeak'},
+     N:{t:"I want a deal. I was out of line.", r:"Fine. Forget it. Let's go.", p:1, next:'termWeak', tag:'sorry'},
+     P:{t:"Of course we want a deal! We love {p}!", r:"Love is nice. Numbers are faster.", p:-1, next:'closeCold'},
+     '-':{t:"Take your call, then.", r:"Okay. I will. Goodbye.", p:-2, end:'insulted', tag:'badfaith'}},
+  silEnd:'stalled', silR:"Silence. And my phone is ringing. We're done for today."},
+ term:{title:'The term', say:"Term. He wants {askY} years. Security. Give him that and money moves.",
+  a:{C:{t:"We have {cap} under the cap. I'd rather spend it on {offY} years at a fair number than {askY} at {ask}.", need:'cap', r:"{offY} years... Okay. Fast. I'm listening.", p:1, next:'closeWarm'},
+     N:{t:"Security matters. {offY} years with a good number is security.", r:"It is. Okay. Show me {offY} years.", p:1, next:'closeWarm'},
+     P:{t:"{askY} years, sure, if that makes him happy!", r:"It does. Then {askY} years at {ask}. Done.", p:0, next:'closeCool'},
+     '-':{t:"No term talk until the money is right.", r:"Then we sit here. I'll check my phone.", p:-2, next:'closeCool'}},
+  sil:'closeCool'},
+ termWeak:{title:'"No years, no deal"', say:"Short version. I need {askY} years. Without that, nothing moves.",
+  a:{C:{t:"{injC}", need:'inj', r:"...Okay. That's real. {offY} years, then. Your number.", p:1, next:'closeWarm'},
+     N:{t:"With {cap} of cap space, {askY} years at {ask} is hard. Help me find a way.", r:"Hard. Yes. Okay. Your number.", p:1, next:'closeCool'},
+     P:{t:"We'll find a way, I'm sure.", r:"'A way' is not a term.", p:-1, next:'closeCold'},
+     '-':{t:"Then nothing moves.", r:"Then he goes to July.", p:-2, next:'closeCold'}},
+  sil:'closeCold'},
+ cold:{title:'"I\'m late"', say:"I'm late. Make me a real offer or I go.",
+  a:{C:{t:"{ptsS} We're at {offer}, and we can move.", need:'pts', r:"...Okay. That's a start.", p:1, next:'closeCool'},
+     N:{t:"I went too far. That's on me. Let's get back to {p}.", r:"Fine. {p}. Go.", p:2, next:'closeCool', tag:'sorry'},
+     P:{t:"Come on, take a minute.", r:"I don't have a minute.", p:-1, next:'closeCold'},
+     '-':{t:"Then go.", r:"Watch me.", p:-4, next:'closeCold'}},
+  sil:'closeCold'},
+ closeWarm:{title:'Your last number', close:true, say:"We're close. Your last number, and I'll take it to {p} in the car.",
+  a:{C:{t:"{o} for {offY} years. Close to {loN}. Fair for both of us.", need:'cmpLo', r:"Close to {loN}... Good. I like it. I'll take it to {p}.", p:0, end:'big'},
+     N:{t:"{o} for {offY} years. That's my last number.", r:"{o}. Okay. That's real. I'll take it to {p}.", p:0, end:'big'},
+     P:{t:"Whatever {p} wants, we'll make it work.", r:"Careful what you say. I'll take it to my client.", p:0, end:'small'},
+     '-':{t:"{o}. Same as before.", r:"Same as before. You won't like the call.", p:-1, end:'stalled'}},
+  silEnd:'stalled', silR:"No number? Then nothing moves."},
+ closeCool:{title:'Your last number', close:true, say:"Your real last number. Quick.",
+  a:{C:{t:"{o} for {offY}. That's what our cap space allows ({cap}). No game.", need:'cap', r:"No game. Okay. I'll take it to my client.", p:0, end:'small'},
+     N:{t:"{o} for {offY}. That's it.", r:"{o}. Okay. I'll take it to my client.", p:0, end:'small'},
+     P:{t:"Tell me what feels fair, and I'll listen.", r:"What feels fair is {ask}. I'll take your number anyway.", p:0, end:'stalled'},
+     '-':{t:"{o}. Take it or leave it.", r:"Then I'll take it to my client. You'll hear from me.", p:-1, end:'stalled'}},
+  silEnd:'stalled', silR:"No number? Then nothing moves."},
+ closeCold:{title:'"Last number. Now."', close:true, say:"Last number. Now. My car is outside.",
+  a:{C:{t:"{o} for {offY}. Under {hiN}'s {hiS}. Last one.", need:'cmpHi', r:"{hiN} money is a ceiling, not a floor. Fine. I'll take it to my client.", p:0, end:'small'},
+     N:{t:"{o} for {offY}. Last one.", r:"...{o}. I'll take it to my client.", p:0, end:'stalled'},
+     P:{t:"Please don't go. We want this.", r:"Then give me a number. Now.", p:-1, end:'stalled'},
+     '-':{t:"{o}. That's it.", r:"Then we're done for today.", p:-1, end:'insulted'}},
+  silEnd:'insulted', silR:"Nothing. Then I'm gone."}
+};
+var MT_AGAIN_RUSH={
+ big:{title:'"Let\'s finish this"', say:"Good meeting last time. {p} liked your number. Let's finish it. Fast.",
+  a:{C:{t:"Then let's finish it. I came ready.", r:"Good. Here's where we are.", p:1, next:'ask'},
+     N:{t:"Good morning. Same table, same coffee.", r:"No time for coffee. Let's go.", p:0, next:'ask'},
+     P:{t:"Great to see you again!", r:"You too. Let's go.", p:0, next:'ask'},
+     '-':{t:"Don't get comfortable. I'm not moving much.", r:"Then I don't know why I'm here.", p:-2, next:'ask'}},
+  sil:'ask', silR:"...Okay. Where we left off."},
+ small:{title:'"A little"', say:"We moved a little last time. A little. Today, more. I have a flight.",
+  a:{C:{t:"We will. I came with something new.", r:"Good. Show me.", p:1, next:'ask'},
+     N:{t:"Let's pick it up where we left off.", r:"Fine. Where we left off.", p:0, next:'ask'},
+     P:{t:"Always good to see you.", r:"Sure. The number first.", p:0, next:'ask'},
+     '-':{t:"A little is all you'll get.", r:"Then this is a short meeting. Good.", p:-2, next:'ask'}},
+  sil:'ask', silR:"...Okay. Where we left off."},
+ stalled:{title:'"Nowhere"', say:"Last time went nowhere. I don't like nowhere. Tell me you have something new.",
+  a:{C:{t:"I do. You'll see it.", r:"Good. Show me.", p:1, next:'ask'},
+     N:{t:"Then let's start from his number.", r:"Fine. His number.", p:0, next:'ask'},
+     P:{t:"Today will be better, I promise.", r:"Promises are slow. Let's see.", p:-1, next:'ask'},
+     '-':{t:"Same as you, then.", r:"...Funny. I'm not laughing. No time.", p:-2, next:'ask'}},
+  sil:'ask', silR:"...Okay. I'll start, then."},
+ insulted:{title:'"Two weeks"', say:"Two weeks. My number went up. You know why. Let's not do that again.",
+  a:{C:{t:"I went too far last time. That's on me. Let's start clean.", r:"...Okay. Fair. Clean. Fast.", p:2, next:'ask', tag:'sorry'},
+     N:{t:"You're still angry. I get it. {p} still wants to stay.", r:"...He does. Okay. Talk.", p:1, next:'ask'},
+     P:{t:"Let's forget all that!", r:"I don't forget. I add it to the price.", p:-1, next:'ask'},
+     '-':{t:"Two weeks well spent, then.", r:"Careful. My number can go up again.", p:-3, next:'ask'}},
+  sil:'ask', silR:"...Nothing to say. Okay. Here's the new number."}
+};
+var MT_SAYS_RUSH={
+ ask:["Here it is. {ask}, {askY} years. For a {ovr} overall {posW}. Fair. Yes?", "{p} is at {ask}, {askY} years. Same as before, almost. Quick.", "{ask}, {askY} years. I moved for you. Now you.", "{ask}, {askY} years. You know it. Say yes."],
+ stay:["He wants to stay. Fine. He also wants to be paid. Soon.", "{p} asked me twice if a deal is close. I said soon. Make me right.", "He wants to stay here. I know. Let's get him a deal.", "He doesn't want to move. Remember that. Quickly."],
+ comps:["Look at {hiN}. {hiD}. {p} is close to that. Check it. I'll wait. Ten seconds.", "{hiN}: {hiD}. That's my number. Look it up.", "Every agent knows {hiN}. {hiD}. Quick.", "{hiN}. {hiD}. Again. I keep saying it."],
+ bluffEarly:["Two teams. Good teams. I can name them. It takes ten seconds.", "Teams call me every day. I answer. Quickly.", "You think it's only you? Two teams called this morning.", "Two teams are waiting for my answer. Waiting."],
+ ultimatum:["Yes or no. Do we make a deal, or do I take my next call?", "Again. Yes or no. Quick.", "Straight question. Deal, or no deal?", "Last time I ask. Yes or no?"],
+ term:["Term. He wants {askY} years. Security. Give him that and money moves.", "Term again. {askY} years. Then money.", "{askY} years. On that, {p} won't move much.", "Settle the term. {askY} years. Then we go fast."],
+ termWeak:["Short version. I need {askY} years. Without that, nothing moves.", "No {askY} years, no deal. Simple.", "{askY} years or we're stuck again. I hate stuck.", "I need {askY} years. I can't go back without them."],
+ cold:["I'm late. Make me a real offer or I go.", "I'm close to leaving. Give me a reason to stay.", "That's twice today. One more and I'm out.", "Real offer. Now. Or I take my bag."],
+ give:["Okay. Money isn't everything. What else can you give him? Quick.", "What else can you give {p}? Fast.", "What else is on the table for him?", "Anything else for him? Now's the time."],
+ closeWarm:["We're close. Your last number, and I'll take it to {p} in the car.", "Good. Your number. I'll call {p} from the car.", "We're near. Your number.", "Your number, and I'll take it to him. Today."],
+ closeCool:["Your real last number. Quick.", "A number. A real one. Fast.", "Give me a number I can take to him.", "Your number. No speech."],
+ closeCold:["Last number. Now. My car is outside.", "One number. Then I go.", "Your number. Last chance today.", "Say the number and let me go."]};
+var MT_AGAIN_SAYS_RUSH={
+ big:["Good meeting last time. {p} liked your number. Let's finish it. Fast.", "Morning. We're close. Let's not lose it. Quick.", "Okay. Last push. Go."],
+ small:["We moved a little last time. A little. Today, more. I have a flight.", "Morning. Let's do better than last time. Faster.", "Okay. More movement today, please."],
+ stalled:["Last time went nowhere. I don't like nowhere. Tell me you have something new.", "Morning. We're stuck. Let's get unstuck. Quickly.", "Okay. Something new, I hope."],
+ insulted:["Two weeks. My number went up. You know why. Let's not do that again.", "I'm back. The number is higher. Careful today.", "Okay. Let's try again. Politely."]};
+MT_SAYS.rudy=MT_SAYS_RUSH; MT_SAYS.tessa=MT_SAYS_RUSH; MT_AGAIN_SAYS.rudy=MT_AGAIN_SAYS_RUSH; MT_AGAIN_SAYS.tessa=MT_AGAIN_SAYS_RUSH;
+var MT_RES_RUSH={big:"I talked to {p}. Good meeting. He moved. A lot. Next.", small:"I talked to {p}. He moved a little. I have to run.", stalled:"I talked to {p}. Nothing moved. I have to run.",
+  insulted:"Not now. Two weeks. And the number went up.", hung:"I'm gone. Two weeks, and a new number.", ready:"...Okay. {oo} for {offY}{pmTxt}. {p} will sign. Sign it right now and I take 5 % off."};
+MT_SIGNS.rudy=[[1, 'He is already standing. He holds his coat.'], [3, 'He checks his phone twice. He sighs.'], [5, 'He taps his foot. He looks at the door.'], [7, 'He puts his phone away. He listens.'], [10, 'He leans in. He smiles. He forgets his phone.']];
+MT_SIGNS.tessa=[[1, 'She is already standing. She holds her bag.'], [3, 'She checks her phone twice. She sighs.'], [5, 'She taps her pen. She looks at the door.'], [7, 'She puts her phone away. She listens.'], [10, 'She leans in. She smiles. She forgets her phone.']];
+MT_BSIGN.rudy=['He talks even faster. He glances at his phone.', 'He talks fast. He taps the table.']; MT_BSIGN.tessa=['She talks even faster. She glances at her phone.', 'She talks fast. She taps the table.'];
+MT_REACT.rudy={silence:["Nothing? I don't have time for nothing.", "Say something. Anything. Quick."], hangup:["That's it. I'm late. My office will call you.", "I'm out. I have a car waiting."]};
+MT_REACT.tessa={silence:["Hello? The clock is running.", "I can't wait for you to think. Go."], hangup:["I have to go. Now. My office will call.", "That's enough. I'm leaving."]};
+MT_SECRETS.rudy=[{id:'r1', note:'He is training for the <b>Ironman</b> in Kona', slip:"...Sorry, I'm in a hurry. Swim at five this morning. I'm training for the Ironman in Kona.", learn:["The Ironman! How long have you trained?", "...Two years. My wife says I'm in love with a bicycle. Ha."]},
+  {id:'r2', note:'His daughter <b>Mila</b>, 5, has her first <b>dance recital</b> today', slip:"...Sorry. My daughter has her first dance recital at four. Five years old. I can't be late.", learn:["Congratulations! What is she dancing?", "...A snowflake. She has a costume. She won't take it off. Ha."]},
+  {id:'r3', note:'He never takes a <b>vacation</b>: ten years', slip:"...Excuse me. Ten years without a vacation. My wife booked one for next month. I'm afraid.", learn:["Ten years? Where are you going?", "...Portugal. A beach. I don't know what I'll do on a beach. Ha."]}];
+MT_SECRETS.tessa=[{id:'t1', note:'She has a <b>pilot license</b> and flies on weekends', slip:"...Sorry. I flew this morning. I have a pilot license. Small plane, weekends. It's the only place nobody calls me.", learn:["You fly? What kind of plane?", "...A little Cessna. At two thousand feet, my phone is silent. Heaven."]},
+  {id:'t2', note:'She learns <b>Italian</b> on her way to work', slip:"...Scusa. I'm learning Italian in the car. Every morning. Forty minutes. It helps with the traffic.", learn:["Italian! Why Italian?", "...Rome in October. My first real trip in six years. Ha. I'm nervous."]},
+  {id:'t3', note:'She <b>bakes</b> sourdough at five every morning', slip:"...Sorry, flour on my sleeve. I bake sourdough at five every morning. I'm a very early person.", learn:["Sourdough? How long is your starter?", "...Eight years. I call him Bob. Bob is more reliable than most of my clients."]}];
 function mtBluff(a){ return !!a && a.style==='bluffer'; }
-function mtAgainOf(S){ return mtFriend(S.ag) ? MT_AGAIN_FRIEND : (mtBluff(S.ag) ? MT_AGAIN_BLUFF : MT_AGAIN); }
+function mtRush(a){ return !!a && a.style==='rushed'; }   // v844 : le Presse
+function mtAgainOf(S){ return mtFriend(S.ag) ? MT_AGAIN_FRIEND : (mtBluff(S.ag) ? MT_AGAIN_BLUFF : (mtRush(S.ag) ? MT_AGAIN_RUSH : MT_AGAIN)); }
 function mtLiarOf(c, a){ var st=c && c.ags && c.ags[a.id]; return !!(st && st.liar); }
 function mtLiarTag(c, p){ return mtLiarOf(c, mtAgent(c, p)) ? ' · LIAR' : ''; }   // v843 : la marque, partout ou l'agent est nomme (PREPARE, chat, fil du telephone)
 function mtBluffRoll(seed, liar){ return careerRng(seed)() < (liar ? MT_X.bluffPLiar : MT_X.bluffP); }   // pur : le bluff tombe-t-il ? (0.6, 0.3 avec la marque)
@@ -21051,7 +21190,27 @@ function mtClaim(c, p, n, liar){   // {k : le club, s : le montant, y : les anne
 function mtLiarOffer(S, id, n){ if(!mtBluff(S.ag) || !S.tok.lc || S.liarUsed || (S.claim ? id!=='claim' : id!=='open')) return n;   // la bulle bleue « You lied to me about <Ville>. » : une fois par rencontre, au moment de la revendication (ou au 1er moment s'il n'en a pas)
   var m={}, k; for(k in n) m[k]=n[k]; m.a={C:{t:"You lied to me about {lc}.", r:"...Okay. You caught me. It was a bad day for me. Fine, I'll take a little off.", p:MT_X.liarPat, next:n.a.C.next, end:n.a.C.end, tag:'liar', liar:1}, N:n.a.N, P:n.a.P, '-':n.a['-']}; return m; }
 function mtCallIs(c, g){ if(g.m==='camp') return !(c.tc && c.tc.y===g.sy && c.tc.ph==='camp') || c.tc.d>=g.at; if(g.m==='sum') return !(c.sum && c.sum.y===g.sy) || c.sum.ph==='end' || mtStep(c)>=g.at; return c.season!==g.sy || c.date>=g.at; }
-function mtCallDue(c){ if(!c || !c.gmc || !c.gmc.length) return; var keep=[]; c.gmc.forEach(function(g){ if(!mtCallIs(c, g)){ keep.push(g); return; }
+/* v844 : l'echeance du Presse. c.rush[uid] = {ag, d, lc, m, sy} (m : reg = c.date, sum = mtStep, camp = c.tc.d ; sy : la saison ; lc : 1 = la derniere chance) */
+function mtRushNow(c, m){ return m==='camp' ? (c.tc ? c.tc.d : 0) : (m==='sum' ? mtStep(c) : c.date); }
+function mtRushClear(c, uid){ if(c && c.rush && c.rush[uid]){ delete c.rush[uid]; if(!Object.keys(c.rush).length) delete c.rush; } }
+function mtRushSet(c, p, m){ if(c.rush && c.rush[p.uid]) return; var due=mtRushNow(c, m)+MT_X.rushDays; (c.rush=c.rush||{})[p.uid]={ag:mtAgentN(p), d:due, lc:0, m:m, sy:c.season};   // une echeance a la fois : un 2e « Not now » ne la repousse pas
+  agPush(c, p, false, m==='sum' ? 'You have until '+(mtStepTxt(c, due) || 'the end of the summer')+', then he signs elsewhere.' : 'You have '+MT_X.rushDays+' days, then he signs elsewhere.'); }
+function mtRushLeft(c, e){ if(e.m==='sum') return mtStepTxt(c, e.d) || 'the end of the summer'; var n=e.d-mtRushNow(c, e.m); return n>0 ? n+' day'+(n===1 ? '' : 's') : null; }   // « Deadline: 2 days » (le fil du joueur) ; ete : « round 3 (12:00) »
+function mtRushAlive(c, e){ if(e.m==='camp') return !!(c.tc && c.tc.y===e.sy && c.tc.ph==='camp'); if(e.m==='sum') return !!(c.sum && c.sum.y===e.sy && c.sum.ph!=='end'); return c.season===e.sy; }   // le temps de l'echeance existe encore ?
+function mtRushOffer(c, p){ if(agMine(c, p)) return null; var offs=[]; ((c.fo && c.fo[p.uid]) || []).concat((c.sum && c.sum.ao && c.sum.ao[p.uid]) || []).forEach(function(o){ if(o && c.teams[o.k] && o.k!==c.my && agAiCan(c, o.k, p, o)) offs.push(o); });
+  offs.sort(function(a, b){ return (b.s-a.s) || (a.k<b.k ? -1 : 1); }); return offs[0] || null; }   // un VRAI club de l'ordi qui peut le signer (c.fo : le marche de la saison ; c.sum.ao : le 1er juillet) : le meilleur montant
+function mtRushSign(c, p, o){ var T=c.teams[o.k];   // le chemin de signature de l'ordi pour un agent libre : l'ete sumSign, sinon comme agBidDay
+  if(c.sum && c.sum.y===c.season && c.sum.ph!=='end' && mtMode(c)==='sum') sumSign(c, p, o, []);
+  else { p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), o.rl); faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); delete p.sf; delete p.prv; }
+  if(c.fo) delete c.fo[p.uid]; if(c.fao) delete c.fao[p.uid]; if(c.sum){ if(c.sum.ao) delete c.sum.ao[p.uid]; if(c.sum.off) delete c.sum.off[p.uid]; } if(p.ag) p.ag.bid=0; c.mt=(c.mt||[]).filter(function(b){ return b.u!==p.uid; });
+  finAgentMsg(c, p.name+' signed with '+T.city+'.', p.uid); }
+function mtRushDue(c){ if(!c || !c.rush) return; Object.keys(c.rush).forEach(function(k){ var e=c.rush[k], uid=+k; if(!e || !mtCallIs(c, {m:e.m, sy:e.sy, at:e.d})) return;
+    var p=agFind(c, uid); if(!p){ delete c.rush[k]; return; }
+    var o=mtRushOffer(c, p); if(o){ mtRushSign(c, p, o); delete c.rush[k]; return; }   // (a) un vrai club a offert : il signe la-bas
+    if(!e.lc && mtRushAlive(c, e)){ finAgentMsg(c, 'Last chance.', uid); if(p.ag && p.ag.mk) p.ag.mk.a=mtR(p.ag.mk.a*(1+MT_X.step)); e.lc=1; e.d=mtRushNow(c, e.m)+1; return; }   // (b) sa demande monte d'un pas et reste ; 1 jour de plus
+    finAgentMsg(c, "Fine. Call me when you're ready.", uid); delete c.rush[k]; });
+  if(!Object.keys(c.rush).length) delete c.rush; }
+function mtCallDue(c){ mtRushDue(c); if(!c || !c.gmc || !c.gmc.length) return; var keep=[]; c.gmc.forEach(function(g){ if(!mtCallIs(c, g)){ keep.push(g); return; }
     var T=c.teams[g.k], city=T ? T.city : 'The club', W=agWho(c, g.u), nm=W ? W.p.name : 'him';   // la reponse du DG : un texto dans le fil du joueur ; un bluff confirme = Liar pour toujours
     finAgentMsg(c, city+' GM: "'+(g.b ? 'We never made an offer for '+nm+'.' : 'Yes, we offered '+nm+' '+finFmt(g.s)+'.')+'"', g.u);
     if(g.b && AGX[g.ag]){ var st=mtAgSt(c, AGX[g.ag]); st.liar=1; st.lc=city; } });
@@ -21066,7 +21225,7 @@ function mtFactW(a, id){ if(!mtFriend(a)) return 1; return MT_FR_PLAYER.indexOf(
 function mtPatStart(S){ var v=MT_X.pat[S.last||'none']+(S.respect>=70 ? 1 : (S.respect<=30 ? -1 : 0)); if(mtFriend(S.ag)) v+=MT_X.friendPat; return Math.min(10, v); }
 function mtPriGiven(c, p, S){ var k=(p.pri||CT_PRI)[0], g=S.gave||{};   // v842 : sa 1re priorite est-elle donnee ? (l'argent : jamais)
   if(k==='ice') return g.ice ? k : null; if(k==='sec') return S.offer.y>=agYearsWanted(p) ? k : null; if(k==='win') return agCupOk(c, c.my) ? k : null; if(k==='loyal') return agMine(c, p) ? k : null; if(k==='city') return g.nt ? k : null; return null; }
-function mtTreeOf(S){ return mtFriend(S.ag) ? MT_TREE_FRIEND : (mtBluff(S.ag) ? MT_TREE_BLUFF : MT_TREE); }
+function mtTreeOf(S){ return mtFriend(S.ag) ? MT_TREE_FRIEND : (mtBluff(S.ag) ? MT_TREE_BLUFF : (mtRush(S.ag) ? MT_TREE_RUSH : MT_TREE)); }
 var MTS=null, MT_TIMER=null;   // MTS : la rencontre en cours (en memoire seulement ; le resultat est garde dans p.ag.mk)
 
 // ----- les agents des joueurs -----
@@ -21168,7 +21327,7 @@ function mtGiveNode(S){ var rest=mtGiveList(S), k=rest[0], G=k && MT_GIVE[k], af
   n.a['-']={t:"He gets the money. Nothing else.", r:"Then he wants more money.", p:-1, next:after}; return n; }
 function mtNodeById(S, id){ return id==='open' ? S.opener : (id==='give' ? mtGiveNode(S) : mtTreeOf(S)[id]); }
 function mtOpener(S){ var k=(S.last==='hung') ? 'insulted' : (S.last==='ready' ? 'big' : S.last), base=S.meeting>1 && mtAgainOf(S)[k] ? mtAgainOf(S)[k] : mtTreeOf(S).start, A=S.ag.id, says=S.meeting>1 && MT_AGAIN_SAYS[A] ? MT_AGAIN_SAYS[A][k] : null;
-  var n={id:'open', title:base.title, say:(says ? says[Math.min(S.againIdx||0, says.length-1)] : (A==='frank' && S.meeting===1 ? "Good morning. Let's make this efficient. I have two more meetings after yours." : (A==='lena' && S.meeting===1 ? "Hi! Thanks for coming. I know it's a busy morning. Sit, sit. I made cookies. {p} says hi." : (A==='dana' && S.meeting===1 ? "Hello, hello! Come in, sit. Tea? I have half an hour, then a call. {p} sends his best." : base.say)))), sil:base.sil, silR:base.silR, a:{}};
+  var n={id:'open', title:base.title, say:(says ? says[Math.min(S.againIdx||0, says.length-1)] : (A==='frank' && S.meeting===1 ? "Good morning. Let's make this efficient. I have two more meetings after yours." : (A==='lena' && S.meeting===1 ? "Hi! Thanks for coming. I know it's a busy morning. Sit, sit. I made cookies. {p} says hi." : (A==='dana' && S.meeting===1 ? "Hello, hello! Come in, sit. Tea? I have half an hour, then a call. {p} sends his best." : (A==='tessa' && S.meeting===1 ? "Hello. Thanks for coming. Let's keep it tight. I have a flight at noon." : base.say))))), sil:base.sil, silR:base.silR, a:{}};
   ['C', 'N', 'P', '-'].forEach(function(q){ n.a[q]=base.a[q]; });
   if(S.broken) n.say="You broke a promise to one of your players. I don't count promises from you any more."+' '+n.say;
   if(S.slip){ n.say+=' '+S.slip.slip; n.a.P={t:S.slip.learn[0], r:S.slip.learn[1], p:1, next:'ask', tag:'learn', secret:S.slip.id}; }
@@ -21221,6 +21380,7 @@ function mtConclude(kind){ var S=MTS, c=CAREER, p=agFind(c, S.u), a=S.ag, st=mtA
   else if(kind==='big' || kind==='small'){ S.ask.s=mtR(S.ask.s-gap*Math.min(1, MT_X.close[kind]*S.speed)); if(kind==='big'){ var dy=Math.abs(S.offer.y-S.ask.y); S.ask.y=S.offer.y; if(dy) S.ask.s=mtR(S.ask.s*(1+AG_X.year*dy)); } }   // un gros pas : il prend ton terme (3 % par annee d'ecart, comme agValue)
   if(kind!=='hung' && kind!=='insulted' && S.ask.s-S.offer.s<=S.readyGap) kind='ready';
   var disc=null; if(kind==='ready' && mtFriend(a) && S.priKnown){ var pk=mtPriGiven(c, p, S); if(pk){ disc={pri:pk, from:S.offer.s, to:mtR(S.offer.s*(1-MT_X.friendDisc))}; S.offer.s=disc.to; } }   // v842 : l'Ami : 10 % de moins si le joueur a sa 1re priorite (apprise dans la rencontre)
+  if(kind==='ready' && mtRush(a)) disc={quick:1, from:S.offer.s, to:mtR(S.offer.s*(1-MT_X.rushDisc))};   // v844 : le Presse : signer tout de suite depuis cet ecran = 5 % de moins (le prix du fil, S.offer / p.ag.mk.o, reste le prix normal)
   var before=st.r, delta=MT_X.respect[kind]; st.r=Math.max(MT_X.respectMin, Math.min(MT_X.respectMax, before+delta)); if(st.br) st.r=Math.min(st.r, MT_X.friendBroken);
   var md=S.mode||'reg', ang=(kind==='hung' || kind==='insulted'), wait=ang ? MT_X.insultedDays : MT_X.daysBetween, nx=(md==='reg') ? c.date+wait : 0, day=null, stp=null;
   p.ag=p.ag||{n:0}; p.ag.mk={a:S.ask.s, ay:S.ask.y, o:S.offer.s, oy:S.offer.y, last:kind, n:S.meeting, nx:nx, gv:S.gave, au:S.againUsed, nt:S.nt};
@@ -21240,16 +21400,16 @@ function mtTick(ms){ var S=MTS; if(!S || S.screen!=='chat') return; S.left-=ms; 
 function mtTimerStart(){ mtTimerStop(); var last=Date.now(); MT_TIMER=setInterval(function(){ var n=Date.now(), d=Math.min(250, n-last); last=n; mtTick(d); }, 100); }
 function mtTimerStop(){ if(MT_TIMER){ clearInterval(MT_TIMER); MT_TIMER=null; } }
 function mtClose(){ mtTimerStop(); MTS=null; _hide('mtOverlay'); if(CAREER) careerRender(); }
-function mtNot(){ var c=CAREER, S=MTS; if(S && S.result && S.result.kind==='ready'){ var p=agFind(c, S.u); if(p) agPush(c, p, false, 'He is ready to sign at '+finFmt(S.offer.s)+' for '+S.offer.y+' years. '+(S.mode==='sum' ? 'Meet him again when you want to.' : 'Set a meeting when you want to.')); careerSave(); } mtClose(); }
+function mtNot(){ var c=CAREER, S=MTS; if(S && S.result && S.result.kind==='ready'){ var p=agFind(c, S.u); if(p) agPush(c, p, false, 'He is ready to sign at '+finFmt(S.offer.s)+' for '+S.offer.y+' years. '+(S.mode==='sum' ? 'Meet him again when you want to.' : 'Set a meeting when you want to.')); if(p && mtRush(S.ag)) mtRushSet(c, p, S.mode||'reg'); careerSave(); } mtClose(); }   // v844 : le Presse : « You have 2 days, then he signs elsewhere. »
 function mtSign(){ var S=MTS, c=CAREER; if(!S || S.screen!=='res' || !S.result || S.result.kind!=='ready' || S.signed) return; var p=agFind(c, S.u); if(!p) return;
-  var o={s:S.offer.s, y:S.offer.y, pm:{ice:S.gave.ice ? 1 : 0, cup:S.gave.cup ? 1 : 0, nt:S.gave.nt ? 1 : 0}, nt:S.gave.ntc ? S.nt.slice() : []}, mine=agMine(c, p), bk=mtBlk(c, p);
+  var o={s:(S.result.disc && S.result.disc.quick) ? S.result.disc.to : S.offer.s, y:S.offer.y, pm:{ice:S.gave.ice ? 1 : 0, cup:S.gave.cup ? 1 : 0, nt:S.gave.nt ? 1 : 0}, nt:S.gave.ntc ? S.nt.slice() : []}, mine=agMine(c, p), bk=mtBlk(c, p);
   if(bk && bk.k!=='week' && bk.k!=='rel'){ S.refuse=bk.t; mtRender(); return; }
   var room=mine ? agCapSpace(c, p) : finCapSpace(c, c.my); if(o.s>room){ S.refuse=(mine ? 'No room under the cap next season: ' : 'Over the cap: you have ')+finFmt(Math.max(0, room))+' of space. Cannot sign '+finFmt(o.s)+'.'; mtRender(); return; }
   var txt='Deal! '+p.name+' signs'+(mine ? '' : ' with you')+': '+agTerms(o)+'.'+(o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '');
   if(mine){ p.ct.nx=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), 0); p.pm=agPmKeep(o.pm); delete p.ag.mk; }
   else { var T=c.teams[c.my]; p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), 0); var rt0=faRating(p); faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); p.pm=agPmKeep(o.pm); if(c.fo) delete c.fo[p.uid]; if(c.fao) delete c.fao[p.uid];
     if(S.mode==='sum' && c.sum){ if(c.sum.off) delete c.sum.off[p.uid]; if(c.sum.ao) delete c.sum.ao[p.uid]; delete c.sum.edit; delete p.sf; delete p.prv; (c.sum.mine=c.sum.mine||[]).push({u:p.uid, n:p.name, r:rt0, k:c.my, s:o.s, y:o.y, me:1}); if(SUMSEL===p.uid) SUMSEL=null; } }   // v841 : l'ete : plus d'offre pour lui, il figure dans YOUR SIGNINGS
-  if(p.ag) delete p.ag.cl; agPush(c, p, false, txt, 'good'); c.mt=(c.mt||[]).filter(function(b){ return b.u!==p.uid; }); S.signed=1; careerSave(); mtClose(); }
+  if(p.ag) delete p.ag.cl; mtRushClear(c, p.uid); agPush(c, p, false, txt, 'good'); c.mt=(c.mt||[]).filter(function(b){ return b.u!==p.uid; }); S.signed=1; careerSave(); mtClose(); }
 document.addEventListener('keydown', function(ev){ if(MTS && MTS.screen==='chat' && MT_KEYS[ev.key]){ ev.preventDefault(); mtChoose(MT_KEYS[ev.key]); } });
 
 // ----- l'ecran -----
@@ -21273,15 +21433,16 @@ function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); 
     ['C', 'N', 'P', '-'].forEach(function(k){ var off=(k==='C' && !S.factOk), a=S.node.a[k]; h+='<button class="mtb '+({C:'u', N:'l', P:'r', '-':'d'}[k])+(S.phase==='react' && k!==S.chosen && !off ? ' done' : '')+'" data-c="'+k+'" id="mtBub'+k+'"'+(off ? ' aria-disabled="true"' : '')+' onclick="mtChoose(\''+k+'\')"><span class="k">'+(k==='P' ? 'POSITIVE '+MT_ARROWS[k] : MT_ARROWS[k]+' '+MT_COLORS[k])+'</span>'+(off ? 'You did not prepare the fact for this.' : '“'+E(mtFill(S, a.t, k))+'”')+'</button>'; });
     h+='</div><div class="mthint">Tap a bubble, or use the arrow keys.</div>'; }
   else { var r=S.result, rd=r.kind==='ready', lab=MT_RES[r.hung ? 'hung' : r.kind], pm=Object.keys(S.gave).filter(function(k){ return S.gave[k]; }).map(function(k){ return MT_PMTXT[k]; });
-    var ltx=lab.line; if(mtFriend(S.ag)) ltx=r.hung ? MT_RES_FRIEND.hung : (rd && r.disc ? MT_RES_FRIEND.readyDisc.replace('{priGet}', MT_PRIGET[r.disc.pri]) : MT_RES_FRIEND[r.kind]); else if(mtBluff(S.ag)) ltx=r.hung ? MT_RES_BLUFF.hung : MT_RES_BLUFF[r.kind];
+    var ltx=lab.line; if(mtFriend(S.ag)) ltx=r.hung ? MT_RES_FRIEND.hung : (rd && r.disc ? MT_RES_FRIEND.readyDisc.replace('{priGet}', MT_PRIGET[r.disc.pri]) : MT_RES_FRIEND[r.kind]); else if(mtBluff(S.ag)) ltx=r.hung ? MT_RES_BLUFF.hung : MT_RES_BLUFF[r.kind]; else if(mtRush(S.ag)) ltx=r.hung ? MT_RES_RUSH.hung : MT_RES_RUSH[r.kind];
     var line=mtFill(S, ltx.replace('{pmTxt}', pm.length ? ', with '+pm.join(' and ') : ''), 'N');
     h+='<div class="mttop"><span>OFFICE · After the meeting</span><span>'+E(whenTxt.replace(/^\w+ · /, '').replace(' 10:00', ''))+'</span></div><div class="mtphone">'+mtRing(r.respectAfter, 'small', mtFaceHtml(S.ag, (r.hung || r.kind==='insulted') ? 'angry' : (r.kind==='stalled' ? 'guard' : (r.kind==='big' || rd ? 'happy' : 'flat')), 'mtFace2'))+'<div class="mtname">'+E(S.ag.name)+'</div>'
       +'<div class="mtres '+(r.hung ? 'insulted' : r.kind)+'" id="mtRes">'+lab.label+'</div><div class="mtsay">“'+E(line)+'”</div></div>';
     var clm=p.ag && p.ag.cl && c.teams[p.ag.cl.k] ? p.ag.cl : null;   // v843 : la revendication du Bluffeur : « Call the <Ville> GM » (un appel ; la reponse au prochain jour / pas)
     if(clm) h+='<div class="mtpanel" id="mtCallBox">He said '+E(c.teams[clm.k].city)+' made an offer. Only a call can tell you if it is true.<div class="mtbtns col"><button class="mtbtn mtwide" id="mtCallGm" onclick="mtCallGm()">Call the '+E(c.teams[clm.k].city)+' GM</button></div></div>';
     else if(S.called) h+='<div class="mtpanel" id="mtCalled">You called the '+E(S.called.city)+' GM. '+(S.called.md==='sum' ? 'You will hear back '+E(mtStepTxt(c, S.called.at) || 'later')+'.' : 'You will hear back tomorrow.')+'</div>';
-    if(rd){ h+='<div class="mtcontract"><h2>Contract · '+E(p.name)+'</h2><div class="rw"><span>Salary</span><b>'+finFmt(S.offer.s)+'</b></div><div class="rw"><span>Years</span><b>'+S.offer.y+'</b></div>'
-        +'<div class="rw"><span>Promise</span><b>'+(pm.length ? E(pm.join(', ')) : 'None')+'</b></div>'+(r.disc ? '<div class="rw" id="mtDisc"><span>Friend discount</span><b>&minus;'+Math.round(MT_X.friendDisc*100)+' % ('+E(MT_PRIW[r.disc.pri])+')</b></div>' : '')+'<div class="rw"><span>Cap space after</span><b>'+finFmt(agCapSpace(c, p)-S.offer.s)+'</b></div><div class="rw"><span>Agent</span><b>'+E(S.ag.name)+'</b></div></div>'
+    var qk=(rd && r.disc && r.disc.quick) ? r.disc.to : null, sal=qk!=null ? qk : S.offer.s;   // v844 : l'offre rapide du Presse : le contrat montre le prix a -5 %
+    if(rd){ h+='<div class="mtcontract"><h2>Contract · '+E(p.name)+'</h2><div class="rw"><span>Salary</span><b>'+finFmt(sal)+'</b></div><div class="rw"><span>Years</span><b>'+S.offer.y+'</b></div>'
+        +'<div class="rw"><span>Promise</span><b>'+(pm.length ? E(pm.join(', ')) : 'None')+'</b></div>'+(r.disc && r.disc.quick ? '<div class="rw" id="mtDisc"><span>Quick deal</span><b>&minus;'+Math.round(MT_X.rushDisc*100)+' %</b></div>' : (r.disc ? '<div class="rw" id="mtDisc"><span>Friend discount</span><b>&minus;'+Math.round(MT_X.friendDisc*100)+' % ('+E(MT_PRIW[r.disc.pri])+')</b></div>' : ''))+'<div class="rw"><span>Cap space after</span><b>'+finFmt(agCapSpace(c, p)-sal)+'</b></div><div class="rw"><span>Agent</span><b>'+E(S.ag.name)+'</b></div></div>'
         +(S.refuse ? '<div class="mtpanel" id="mtRefuse">'+E(S.refuse)+'</div>' : '')
         +'<div class="mtbtns col"><button class="mtbtn ok mtwide" id="mtSignBtn" onclick="mtSign()">Sign</button><button class="mtbtn mtwide" id="mtNotNow" onclick="mtNot()">Not now</button></div>'; }
     else { h+='<div class="mtdrows"><div class="drow"><span>He asked</span><b>'+finFmt(r.oldAsk.s)+' × '+r.oldAsk.y+'</b></div><div class="drow"><span>Now he asks</span><b class="'+(r.newAsk.s<r.oldAsk.s ? 'up' : (r.newAsk.s>r.oldAsk.s ? 'dn' : ''))+'">'+finFmt(r.newAsk.s)+' × '+r.newAsk.y+'</b></div>'
@@ -21305,6 +21466,7 @@ function agBtns(c, p){   // les boutons du bas de la conversation : [{t, f, g : 
     else if(hd && md==='sum'){ var wt=mtWait(c, p); if(wt) B.push({t:'Meet again: '+wt, f:function(){}, dis:1, id:'meet'}); else B.push({t:'Meet now', f:mtNow, g:1, id:'meet'}); }   // v841 : l'ete : tout de suite (« Meet again » grise tant que son pas n'est pas la)
     else B.push({t:'Make an offer ▸', f:agOfferOpen, g:1}); }
   if(p.ag && p.ag.cl && c.teams[p.ag.cl.k]) B.push({t:'Call the '+c.teams[p.ag.cl.k].city+' GM', f:function(){ mtCallGm(p.uid); }, id:'callgm'});   // v843 : la revendication du Bluffeur : l'appel au DG du club
+  var rs=c.rush && c.rush[p.uid], rl=rs ? mtRushLeft(c, rs) : null; if(rl) B.push({t:'Deadline: '+rl, f:function(){}, dis:1, id:'rushdl'});   // v844 : l'echeance du Presse (grise : seulement a lire)
   return B; }
 function cellBtn(x, B, t, fill, line, fs){ offRR(x, B, fill); if(line){ x.strokeStyle=line; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(B.x, B.y, B.w, B.h, 10); else x.rect(B.x, B.y, B.w, B.h); x.stroke(); }
   x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold '+(fs||30)+'px '+OFF_SANS; x.fillText(t, B.x+B.w/2, B.y+B.h/2+(fs ? fs*0.36 : 11), B.w-(fs ? 8 : 24)); }   // v830 : fs : un petit bouton
