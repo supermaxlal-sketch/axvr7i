@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v841</title>
+<title>Deck 3D v842</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1717,7 +1717,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v841';
+var GAME_VERSION='v842';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -15595,7 +15595,8 @@ function agTopLine(T, p){ if(p===T.goalie || p===T.goalie2) return careerGoalieO
 function agPromises(c){ var T=c.teams[c.my]; finPlayers(T).forEach(function(p){ var pm=p.pm; if(!pm || p.inj) return;   // un blesse : rien
   if(pm.ice && !agTopLine(T, p)){ p.mor=Math.max(-100, (p.mor||0)-AG_X.morIce); agBroke(c, p, 'ice'); }
   if(pm.cup && c.day>=AG_X.cupGames && !agCupOk(c, c.my)){ p.mor=Math.max(-100, (p.mor||0)-AG_X.morCup); agBroke(c, p, 'cup'); } }); }
-function agBroke(c, p, k){ var n=p.pm.n=p.pm.n||{}; if(n[k]) return; n[k]=1; var ph=AG_PM.filter(function(x){ return x[0]===k; })[0][3]; finAgentMsg(c, p.name+' was promised '+ph+'. He is not happy.', p.uid); }   // le 1er lundi non tenu : un texto de son agent
+function agBroke(c, p, k){ var n=p.pm.n=p.pm.n||{}; if(n[k]) return; n[k]=1; var ph=AG_PM.filter(function(x){ return x[0]===k; })[0][3]; finAgentMsg(c, p.name+' was promised '+ph+'. He is not happy.', p.uid);
+  var ax=mtAgent(c, p); if(mtFriend(ax)){ var sg=mtAgSt(c, ax); sg.br=1; sg.r=Math.min(sg.r, MT_X.friendBroken); } }   // le 1er lundi non tenu : un texto de son agent ; v842 : l'Ami ne te fait plus jamais confiance (son respect : 10 au plus, pour toujours)
 function agEndNote(c){ var T=c.teams[c.my]; if(c.phase!=='regular' || c.ag3===c.season || finDays(c)-c.date>AG_X.endWeeks) return; c.ag3=c.season;
   var n=finPlayers(T).filter(function(p){ return !(p.ln && p.ln.h!==c.my); }).concat(lnOut(T)).filter(function(p){ return p.ct && p.ct.y===1 && !p.ct.nx; }).length; if(n) finAgentMsg(c, n===1 ? '1 contract ends this season. Call his agent.' : n+' contracts end this season. Call their agents.'); }
 function agAiNeed(T){ var hurt=T.skaters.filter(function(q){ return q.inj; }); if(hurt.length && T.skaters.length<FA_MAX_SK) return hurt[0].pos; return faGoalies(T).length<FA_MAX_G ? 'G' : null; }   // le besoin d'un club de l'IA : un poste de blesse (avec de la place), un gardien manquant
@@ -20560,8 +20561,8 @@ var AGX=[
  {id:'frank', name:'Frank Kessler', nick:'The Hard-liner', style:'hard', meet:1, face:{skin:'#c68a68', hair:'#3a3a40', gl:1}},
  {id:'sandro', name:'Sandro Reyes', nick:'The Bluffer', style:'bluffer', face:{skin:'#e0b090', hair:'#1c1c1c', gl:0}},
  {id:'dana', name:'Dana Whitlock', nick:'The Bluffer', style:'bluffer', face:{skin:'#f0c8a8', hair:'#c9a24a', gl:0}},
- {id:'gus', name:'Gus Moreau', nick:'The Friend', style:'friend', face:{skin:'#e7b896', hair:'#6b4a2a', gl:0}},
- {id:'lena', name:'Lena Park', nick:'The Friend', style:'friend', face:{skin:'#e8c4a0', hair:'#1a1a1a', gl:1}},
+ {id:'gus', name:'Gus Moreau', nick:'The Friend', style:'friend', meet:1, face:{skin:'#e7b896', hair:'#6b4a2a', gl:0}},
+ {id:'lena', name:'Lena Park', nick:'The Friend', style:'friend', meet:1, face:{skin:'#e8c4a0', hair:'#1a1a1a', gl:1}},
  {id:'rudy', name:'Rudy Novak', nick:'The Rusher', style:'rushed', face:{skin:'#d4a07c', hair:'#8a8a8a', gl:0}},
  {id:'tessa', name:'Tessa Moon', nick:'The Rusher', style:'rushed', face:{skin:'#f1d0b0', hair:'#b5472b', gl:0}},
  {id:'arthur', name:'Arthur Pell', nick:'The Calculator', style:'calc', face:{skin:'#cf9a76', hair:'#222a33', gl:1}},
@@ -20746,6 +20747,163 @@ var MT_COLORS={C:'UNDERSTOOD', N:'NEUTRAL', P:'POSITIVE', '-':'NEGATIVE'}, MT_AR
 var MT_GIVE={ice:{t:"I can give {p} the top line. That's real ice time.", r:"...Ice time. Okay. That matters to him.", pm:'ice'}, cup:{t:"We're going for the cup. I can promise {p} that.", r:"...A run for the cup. Okay. I'll tell him.", pm:'cup'},
   nt:{t:"{p} gets a no-trade clause. He stays.", r:"...No trade. He'll like that.", pm:'nt'}, ntc:{t:"No trade to {ntTxt}. He stays out of {ntTxt}.", r:"...That's a real clause. I can sell that.", pm:'ntc'}};
 var MT_PMTXT={ice:'top line', cup:'a run for the cup', nt:'no trade', ntc:'no trade to divisions'};
+/* v842 : l'Ami (Gus Moreau, Lena Park) : ses rencontres. Ses regles : promesses x2 (0 si tu en as brise une), sa vie = les faits sur le joueur x1.5 (les comparaisons x0.5), 10 % de moins si le joueur a sa 1re priorite
+   (apprise dans la rencontre : « What matters most to him? »), le rouge coute x2, il commence plus patient (+3). Son arbre, ses signes, ses phrases : chaleureux, jamais froid. */
+MT_X.friendProm=2; MT_X.friendBroken=10; MT_X.friendRed=2; MT_X.friendPat=3; MT_X.friendDisc=0.10; MT_X.friendPlayer=1.5; MT_X.friendCmp=0.5;
+var MT_FR_PLAYER=['pts', 'role', 'inj', 'card'], MT_FR_CMP=['cmpLo', 'cmpHi'];
+var MT_PRISAY={money:"Honestly? The money. He wants to feel that you value him, and for him that's the number.", win:"Honestly? Winning. He wants to be on a team that goes somewhere.", ice:"Honestly? Ice time. He wants to matter on this team.",
+  sec:"Honestly? Security. He has a family. He wants to stop worrying about next year.", loyal:"Honestly? Loyalty. He wants to know you'll stand by him, good year or bad.", city:"Honestly? The city. His family is settled here. He doesn't want to move them again."};
+var MT_PRIW={money:'money', win:'a winning team', ice:'ice time', sec:'security', loyal:'loyalty', city:'city'};
+var MT_PRIGET={money:'And he gets his money', win:'And he gets a team that wins', ice:'And he gets his ice time', sec:'And he gets his years', loyal:'And he stays with you', city:'And he gets to stay in his city'};
+MT_SIGNS.gus=[[1, 'He looks at his hands. He is quiet.'], [3, 'He stops smiling. He checks his phone.'], [5, 'He shifts in his chair. He sighs.'], [7, 'He leans back. He listens, calmly.'], [10, 'He laughs. He pours you more coffee.']];
+MT_SIGNS.lena=[[1, 'She looks out the window. She is very quiet.'], [3, 'She stops writing. She taps her pen.'], [5, 'She crosses her arms. She sighs.'], [7, 'She nods. She takes a note, calmly.'], [10, 'She smiles. She pushes the cookies toward you.']];
+MT_BSIGN.gus=['He laughs, a little too much. He looks at his coffee.', 'He laughs, too loud. He avoids your eyes.'];
+MT_BSIGN.lena=['She fixes her hair. She talks a bit too fast.', 'She talks fast. She looks at the door.'];
+MT_REACT.gus={silence:["...You're quiet. That's okay. Take your time.", "Nothing? Okay. I'll fill the silence, then."], hangup:["I can't do this today. I'm sorry. I need some air.", "I'm going home. Let's talk another day, okay?"]};
+MT_REACT.lena={silence:["Mm. You're thinking. Okay. I can wait a little.", "...Did you hear me? I asked you something."], hangup:["I'm sorry. I have to stop here. I'll call you.", "I think we should both calm down. Not today."]};
+MT_SECRETS.gus=[{id:'g1', note:'His wife <b>Marie</b> is expecting their <b>third child</b>', slip:"...Sorry, I'm tired. Marie is seven months along with our third. Nobody sleeps at my house.", learn:["Congratulations! Do you know if it's a boy or a girl?", "...A girl. After two boys. I'm already lost. Ha."]},
+  {id:'g2', note:'He coaches his sons\' <b>Sunday hockey team</b>', slip:"...Excuse the whistle. I coach my boys' team on Sundays. Eight-year-olds. It's chaos.", learn:["Eight-year-olds on skates? That sounds like fun. How's the team?", "...We lost 9-1 yesterday. They were so happy. I almost cried."]},
+  {id:'g3', note:'He bakes <b>bread</b> every Saturday night', slip:"...Sorry, flour on my sleeve. I bake bread on Saturday nights. It calms me.", learn:["Homemade bread? What kind?", "...Sourdough. Four years of starter. My wife calls it the fourth child. Ha."]}];
+MT_SECRETS.lena=[{id:'l1', note:'Her mother <b>Soon-ja</b> lives with her', slip:"...Sorry, I'm late. My mother lives with me now. She had a bad night. She's eighty-one.", learn:["I'm sorry to hear that. How is she today?", "...Better. She wants to watch the games with me. She yells at the TV."]},
+  {id:'l2', note:'She plays the <b>violin</b> in a small orchestra', slip:"...Excuse the sore fingers. I play violin in a small orchestra. We had a concert last night.", learn:["A concert! What did you play?", "...Dvorak. Badly in one spot. Only I noticed. Maybe."]},
+  {id:'l3', note:'She is training for her first <b>half-marathon</b>', slip:"...Sorry, my legs. Fourteen kilometers this morning. My first half-marathon is in May.", learn:["Fourteen before a meeting? That's impressive. How do you feel?", "...Terrible and great. I might cry at the finish. Don't tell anyone."]}];
+var MT_TREE_FRIEND={
+ start:{title:'"Come in, sit down"', say:"Hey! Come in, sit down. I brought croissants. {p} says hi, by the way.",
+  a:{C:{t:"Good to see you. Let's get this right for {p}.", r:"That's what I want too. He's a good kid. He's been talking about it all week.", p:1, next:'ask'},
+     N:{t:"Morning. Croissants, nice. Thanks.", r:"My pleasure. Okay. Let's talk about {p}.", p:0, next:'ask'},
+     P:{t:"Great to see you! How's the family?", r:"They're good, thanks for asking! Everyone's good. Now. {p}.", p:1, next:'ask'},
+     '-':{t:"I don't have long. Let's make it quick.", r:"...Oh. Sure. Okay. Quick, then.", p:-2, next:'ask'}},
+  sil:'ask', silR:"...Okay! I'll start, then."},
+ ask:{title:'His ask', say:"So. {ask}, {askY} years. I know, it's a lot. For a {ovr} overall {posW}, I think it's fair. And {p} thinks so too.",
+  a:{C:{t:"He plays {roleLow}. I pay for that. I hope it makes sense to you.", need:'role', r:"...It does. I hear you. He knows it too, deep down.", p:1, next:'bluff'},
+     N:{t:"Before the numbers: what matters most to {p}?", r:"{priSay}", p:1, next:'stay', tag:'learnpri'},
+     P:{t:"He's a great guy. We'll make it work.", r:"He is! Thank you. 'Make it work' is not a number, but I like the spirit.", p:0, next:'comps'},
+     '-':{t:"Nobody pays him {ask}. Be serious.", r:"...Be serious? Wow. That hurt, honestly. Other teams are calling.", p:-3, next:'bluffEarly', tag:'early'}},
+  sil:'comps', silR:"...Nothing? Okay. I'll say it again. {ask}."},
+ stay:{title:'"He wants to stay"', say:"He loves it here. The room, the guys, the kids' school. But he has a family to look after.",
+  a:{C:{t:"He's {age}, overall {ovr}, potential {pot}. He has a real future here.", need:'card', r:"...He does. Thank you for saying it that way.", p:1, next:'term'},
+     N:{t:"Then let's find a way for him and his family to stay.", r:"That means a lot. Okay. Let's find it.", p:1, next:'comps'},
+     P:{t:"He'll be happy here for years.", r:"I think so too. Years is a long time, though.", p:0, next:'comps'},
+     '-':{t:"Then he can find another city.", r:"...Wow. I thought you liked him.", p:-3, next:'cold'}},
+  sil:'comps'},
+ comps:{title:'The comparison', say:"Look at {hiN}. {hiD}. I think {p} is close to that. What do you think?",
+  a:{C:{t:"{loN} is closer. {loD}.", need:'cmpLo', r:"...{loN}. Yeah. I can see that. Okay.", p:1, next:'bluff'},
+     N:{t:"Every player is different. Let's talk about {p}.", r:"Fair. {p} is {p}. Okay.", p:0, next:'bluff'},
+     P:{t:"{hiN} is great. {p} too.", r:"He is! So you'd pay him like that?", p:0, next:'bluff'},
+     '-':{t:"{hiN} is a different level. Not close.", r:"...That's not kind to {p}. He'd hear that.", p:-2, next:'bluff'}},
+  sil:'bluff'},
+ bluff:{title:'"Somebody called"', test:true, say:"I shouldn't say this, but... {bCity} called me last night. {bS} for {askY} years. I told {p}. He didn't sleep well.",
+  a:{C:{t:"{mktC}", need:'mkt', r:"...Okay. You're right. It's not on paper. I just worry for him.", p:1, next:'term', tag:'callbluff'},
+     N:{t:"If a team offers that, I'd like to see it on paper.", r:"...Fair. It's a call. Not paper. Not yet.", p:0, next:'term'},
+     P:{t:"Please don't take him there. We want him here.", r:"I want that too! Then you know what to do.", p:-1, next:'termWeak'},
+     '-':{t:"Then take him there.", r:"...Maybe I will. I thought we were friends.", p:-2, next:'ultimatum'}},
+  sil:'term', silR:"...You're calm. Okay. Maybe it's only a call."},
+ bluffEarly:{title:'"Three teams"', test:true, early:1, say:"Three teams called. I don't want to say who. Do you really want me to name them?",
+  a:{C:{t:"{mktC}", need:'mkt', r:"...Paper is paper. Fine. My number stays.", p:-1, next:'termWeak'},
+     N:{t:"I don't need names. I need a good deal for {p}.", r:"...Okay. Okay. A good deal. Let's talk.", p:1, next:'comps'},
+     P:{t:"Okay, okay. We'll go up.", r:"Thank you. Start at {ask}.", p:-1, next:'termWeak'},
+     '-':{t:"You don't have any names.", r:"...Wow. After all this time. Okay.", p:-3, next:'cold'}},
+  sil:'termWeak', silR:"...Nothing to say? Okay. I'll take that as a no."},
+ ultimatum:{title:'"A deal, or stop?"', say:"Do you want to find a deal, or should we stop here? I'd rather not stop.",
+  a:{C:{t:"I want a deal. We have {cap} under the cap to make it work.", need:'cap', r:"...Thank you. That's a real answer. Let's keep going.", p:1, next:'termWeak'},
+     N:{t:"I want a deal. I was out of line. I'm sorry.", r:"...Thank you. It means a lot. Let's go.", p:1, next:'termWeak', tag:'sorry'},
+     P:{t:"Of course! We love {p}!", r:"I know you do. Let's see your number, then.", p:0, next:'closeCold'},
+     '-':{t:"Do what you want.", r:"...Then we're done. I'm sorry it ended like this.", p:-2, end:'insulted', tag:'badfaith'}},
+  silEnd:'stalled', silR:"...Okay. Silence is an answer, I guess. We're done for today."},
+ term:{title:'The term', say:"Okay. The term. He wants {askY} years. He has a family. He needs to know where he'll be.",
+  a:{C:{t:"We have {cap} under the cap. I'd rather give {offY} years at a fair number than {askY} at {ask}.", need:'cap', r:"{offY} years... It's not what he hoped. But I'm listening.", p:1, next:'closeWarm'},
+     N:{t:"He needs to know where he'll be. {offY} years with a good number is that.", r:"...He does need that. Okay. Show me {offY} years.", p:1, next:'closeWarm'},
+     P:{t:"{askY} years, sure, if that helps him sleep.", r:"It does! Then {askY} years at {ask}. Thank you.", p:0, next:'closeCool'},
+     '-':{t:"No term talk until the money is right.", r:"...Okay. But the term is about his family, not the money.", p:-2, next:'closeCool'}},
+  sil:'closeCool'},
+ termWeak:{title:'"His wife would kill me"', say:"I'll be honest with you. I can't bring {p} anything under {askY} years. His wife would kill me.",
+  a:{C:{t:"{injC}", need:'inj', r:"...That's real. Okay. {offY} years, then. Let's see your number.", p:1, next:'closeWarm'},
+     N:{t:"With {cap} of cap space, {askY} years at {ask} is hard. Help me find a way.", r:"...I know. It's hard. Okay. Your number.", p:1, next:'closeCool'},
+     P:{t:"We'll find a way, I'm sure.", r:"I hope so. 'A way' isn't a term, though.", p:-1, next:'closeCold'},
+     '-':{t:"Then nothing moves.", r:"...Then he goes to July. I'm sorry.", p:-2, next:'closeCold'}},
+  sil:'closeCold'},
+ cold:{title:'"I\'m hurt, a little"', say:"Listen. I'm hurt, a little. We're friends. Make me a real offer, please.",
+  a:{C:{t:"{ptsS} We're at {offer}, and we can move.", need:'pts', r:"...Okay. That's a start. Thank you.", p:1, next:'closeCool'},
+     N:{t:"I went too far. That's on me. Let's get back to {p}.", r:"...Thank you. That means a lot. {p}.", p:2, next:'closeCool', tag:'sorry'},
+     P:{t:"Come on, we're friends.", r:"We are. That's why it hurt.", p:0, next:'closeCold'},
+     '-':{t:"Then go.", r:"...Okay.", p:-4, next:'closeCold'}},
+  sil:'closeCold'},
+ closeWarm:{title:'Your last number', close:true, say:"We're close. I can feel it. Give me your last number and I'll take it to {p} tonight.",
+  a:{C:{t:"{o} for {offY} years. Close to {loN}. Fair for both of us.", need:'cmpLo', r:"Close to {loN}... Yes. I like it. I'll take it to {p} tonight.", p:0, end:'big'},
+     N:{t:"{o} for {offY} years. That's my last number.", r:"{o}. Okay. That's real. I'll take it to {p}.", p:0, end:'big'},
+     P:{t:"Whatever {p} wants, we'll make it work.", r:"That's kind. Careful, though. I'll take it to him.", p:0, end:'small'},
+     '-':{t:"{o}. Same as before.", r:"Same as before... He won't like the call.", p:-1, end:'stalled'}},
+  silEnd:'stalled', silR:"No number? Then nothing moves. I'm sorry."},
+ closeCool:{title:'Your last number', close:true, say:"So. Your real last number. As a friend.",
+  a:{C:{t:"{o} for {offY}. That's what our cap space allows ({cap}). Honest.", need:'cap', r:"Honest. I like that. I'll take it to {p}.", p:0, end:'small'},
+     N:{t:"{o} for {offY}. That's it.", r:"{o}. Okay. I'll take it to {p}.", p:0, end:'small'},
+     P:{t:"Tell me what feels fair, and I'll listen.", r:"What feels fair is {ask}. I'll take your number to {p} anyway.", p:0, end:'stalled'},
+     '-':{t:"{o}. Take it or leave it.", r:"...Okay. I'll take it to {p}. He'll be sad.", p:-1, end:'stalled'}},
+  silEnd:'stalled', silR:"No number? Then nothing moves. I'm sorry."},
+ closeCold:{title:'"Last number"', close:true, say:"Give me your last number, please. I'd like to end this well.",
+  a:{C:{t:"{o} for {offY}. Under {hiN}'s {hiS}. Last one.", need:'cmpHi', r:"{hiN} money is a ceiling, not a floor. I get it. I'll take it to {p}.", p:0, end:'small'},
+     N:{t:"{o} for {offY}. Last one.", r:"...{o}. I'll take it to {p}.", p:0, end:'stalled'},
+     P:{t:"Please don't give up on us. We want this.", r:"I want it too. But I need a number.", p:-1, end:'stalled'},
+     '-':{t:"{o}. That's it.", r:"...Then we're done for today. I'm sorry.", p:-1, end:'insulted'}},
+  silEnd:'insulted', silR:"...Nothing. Okay. We're done for today."}
+};
+var MT_AGAIN_FRIEND={
+ big:{title:'"Let\'s finish this"', say:"Hey, you! {p} was so happy with your number. Let's finish this, together.",
+  a:{C:{t:"Then let's finish it. I came ready.", r:"I love that. Here's where we are.", p:1, next:'ask'},
+     N:{t:"Good morning. Same table, same coffee.", r:"And croissants! Okay. Let's go.", p:0, next:'ask'},
+     P:{t:"Great to see you again!", r:"You too! Let's make it stay great.", p:1, next:'ask'},
+     '-':{t:"Don't get comfortable. I'm not moving much.", r:"...Oh. Then I'm not sure why I came.", p:-2, next:'ask'}},
+  sil:'ask', silR:"...Okay. Where we left off."},
+ small:{title:'"A little"', say:"We moved a little last time. A little! I hope we can do more today.",
+  a:{C:{t:"We can. I came with something new.", r:"Great. Let's see it.", p:1, next:'ask'},
+     N:{t:"Let's pick it up where we left off.", r:"Okay. Where we left off.", p:0, next:'ask'},
+     P:{t:"Always good to see you.", r:"Thank you! You too. Now the number.", p:1, next:'ask'},
+     '-':{t:"A little is all you'll get.", r:"...Then this will be a short meeting.", p:-2, next:'ask'}},
+  sil:'ask', silR:"...Okay. Where we left off."},
+ stalled:{title:'"Nowhere"', say:"Last time we got nowhere. I thought about it all week. I hope you did too.",
+  a:{C:{t:"I did. I have something new.", r:"Good. Show me.", p:1, next:'ask'},
+     N:{t:"Then let's start from his number.", r:"Okay. His number.", p:0, next:'ask'},
+     P:{t:"Today will be better, I promise.", r:"I hope so. I'd like that.", p:1, next:'ask'},
+     '-':{t:"Same as you, then.", r:"...Ouch. Okay.", p:-2, next:'ask'}},
+  sil:'ask', silR:"...Okay. I'll start, then."},
+ insulted:{title:'"Two weeks"', say:"Two weeks. I'm still a little sad about last time. And the number went up.",
+  a:{C:{t:"I went too far last time. That's on me. Let's start clean.", r:"...Thank you. That's kind. Clean.", p:2, next:'ask', tag:'sorry'},
+     N:{t:"You're still hurt. I get it. {p} still wants to stay.", r:"...I know he does. Okay. Talk.", p:1, next:'ask'},
+     P:{t:"Let's forget all that!", r:"I wish I could. Let's try, though.", p:0, next:'ask'},
+     '-':{t:"Two weeks well spent, then.", r:"...Wow. Okay. The number can go up again.", p:-3, next:'ask'}},
+  sil:'ask', silR:"...Nothing to say? Okay. Here's the new number."}
+};
+var MT_SAYS_FRIEND={
+ ask:["So. {ask}, {askY} years. I know, it's a lot. For a {ovr} overall {posW}, I think it's fair. And {p} thinks so too.", "{p} is at {ask}, {askY} years. He asked me again last night. He's anxious.", "{ask}, {askY} years. I came down already, in my heart. Your turn.", "{ask}, {askY} years. I'd love to stop saying that number."],
+ stay:["He loves it here. The room, the guys, the kids' school. But he has a family to look after.", "{p} told his wife he wants to stay. She cried a little. Good tears.", "He asked me twice this week if a deal is close. He wants this to end well.", "He doesn't want to move his family again. Please remember that."],
+ comps:["Look at {hiN}. {hiD}. I think {p} is close to that. What do you think?", "{hiN} has {hiD}. {p} sees that. He's not jealous. A little.", "I keep thinking about {hiN}. {hiD}.", "{hiN}. {hiD}. It's just what I see."],
+ bluff:["I shouldn't say this, but... {bCity} called me last night. {bS} for {askY} years. I told {p}. He didn't sleep well.", "{bCity} called again this week. {bS}. I don't like it. I like it here.", "{bCity} wants him. They called twice. I feel awful telling you.", "{bCity} again. They're serious. I'd rather not go there."],
+ bluffEarly:["Three teams called. I don't want to say who. Do you really want me to name them?", "My phone rings all week. Teams love him. It's nice, honestly.", "It's not only you, you know. Two teams called me.", "Two teams are waiting. I don't want to leave them waiting."],
+ ultimatum:["Do you want to find a deal, or should we stop here? I'd rather not stop.", "Again? Tell me, as a friend. Do we want a deal?", "I'd like to ask plainly. Are we doing this?", "Last time I ask. Do we go on, or not?"],
+ term:["Okay. The term. He wants {askY} years. He has a family. He needs to know where he'll be.", "{askY} years. It lets him sleep at night. Truly.", "{askY} years. On that, {p} won't move much. His wife won't either.", "Let's settle the term. {askY} years. The money gets easier after that."],
+ termWeak:["I'll be honest with you. I can't bring {p} anything under {askY} years. His wife would kill me.", "No {askY} years, no deal. I hate saying it, but it's true.", "{askY} years or we're stuck again. I'm sorry.", "I can't go home to {p} without {askY} years."],
+ cold:["Listen. I'm hurt, a little. We're friends. Make me a real offer, please.", "I'm losing my smile. Give me a reason to keep it.", "That's twice today. I'm sad, truly.", "A real offer. Please. I don't want to leave like this."],
+ give:["Okay. Money isn't everything. What else can you give him?", "What else can you give {p}? Think about what he needs.", "What else is on the table for him?", "Anything else for him? Now's the time."],
+ closeWarm:["We're close. I can feel it. Give me your last number and I'll take it to {p} tonight.", "Good. Now your number. I'll call {p} tonight.", "We're so near. Your number.", "Your number, and I'll take it to him, happy."],
+ closeCool:["So. Your real last number. As a friend.", "A number. A real one, please.", "Give me something I can take to him.", "Your number. No speech, friend."],
+ closeCold:["Give me your last number, please. I'd like to end this well.", "One number. Then I'll go.", "Your number. I'd like to leave on a good note.", "Say the number. It's okay."]};
+var MT_AGAIN_SAYS_FRIEND={
+ big:["Hey, you! {p} was so happy with your number. Let's finish this, together.", "Good to see you. We're so near. Let's not lose it.", "Okay. The last stretch. Let's do it."],
+ small:["We moved a little last time. A little! I hope we can do more today.", "Morning! Let's do better than last time, you and me.", "Okay. More movement today, please."],
+ stalled:["Last time we got nowhere. I thought about it all week. I hope you did too.", "Morning. We're stuck. Let's get unstuck, together.", "Okay. Something new, I hope."],
+ insulted:["Two weeks. I'm still a little sad about last time. And the number went up.", "I'm back. The number is higher. Let's be gentle today.", "Okay. Let's try again. Gently."]};
+MT_SAYS.gus=MT_SAYS_FRIEND; MT_SAYS.lena=MT_SAYS_FRIEND; MT_AGAIN_SAYS.gus=MT_AGAIN_SAYS_FRIEND; MT_AGAIN_SAYS.lena=MT_AGAIN_SAYS_FRIEND;
+var MT_RES_FRIEND={big:"I talked to {p}. He's happy with the meeting. He moved, a lot, for you.", small:"I talked to {p}. He moved a little. Baby steps.", stalled:"I talked to {p}. We didn't get anywhere. I'm sorry.",
+  insulted:"I'm sorry. I need two weeks. And the number went up.", hung:"I need some time. Two weeks. And the number went up.", ready:"...Okay. {oo} for {offY}{pmTxt}. {p} will be so happy. Thank you.",
+  readyDisc:"...Okay. {priGet}. Deal at {oo} for {offY}{pmTxt}. Thank you for listening to him."};
+MT_LESSONS.learnpri=['You asked what matters most to him. He told you, and a friend remembers.', 'Voss'];
+function mtFriend(a){ return !!a && a.style==='friend'; }
+function mtPromW(c, a){ if(!mtFriend(a)) return 1; var st=c && c.ags && c.ags[a.id]; return (st && st.br) ? 0 : MT_X.friendProm; }   // v842 : une promesse vaut x2 pour l'Ami, 0 s'il en a vu une brisee
+function mtFactW(a, id){ if(!mtFriend(a)) return 1; return MT_FR_PLAYER.indexOf(id)>=0 ? MT_X.friendPlayer : (MT_FR_CMP.indexOf(id)>=0 ? MT_X.friendCmp : 1); }   // v842 : un fait sur le JOUEUR x1.5, une comparaison x0.5
+function mtPatStart(S){ var v=MT_X.pat[S.last||'none']+(S.respect>=70 ? 1 : (S.respect<=30 ? -1 : 0)); if(mtFriend(S.ag)) v+=MT_X.friendPat; return Math.min(10, v); }
+function mtPriGiven(c, p, S){ var k=(p.pri||CT_PRI)[0], g=S.gave||{};   // v842 : sa 1re priorite est-elle donnee ? (l'argent : jamais)
+  if(k==='ice') return g.ice ? k : null; if(k==='sec') return S.offer.y>=agYearsWanted(p) ? k : null; if(k==='win') return agCupOk(c, c.my) ? k : null; if(k==='loyal') return agMine(c, p) ? k : null; if(k==='city') return g.nt ? k : null; return null; }
+function mtTreeOf(S){ return mtFriend(S.ag) ? MT_TREE_FRIEND : MT_TREE; }
 var MTS=null, MT_TIMER=null;   // MTS : la rencontre en cours (en memoire seulement ; le resultat est garde dans p.ag.mk)
 
 // ----- les agents des joueurs -----
@@ -20753,7 +20911,7 @@ function mtAgentIdx(p){ return relHash('agx|'+p.uid)%AGX.length; }
 function mtAgentN(p){ return (p.ax!=null && AGX[p.ax]) ? p.ax : mtAgentIdx(p); }   // p.ax : seulement un essai force un agent ; sinon le hachage (RIEN n'est sauvegarde : ni c.ax ni p.ax)
 function mtAgent(c, p){ return AGX[mtAgentN(p)]; }
 function mtHard(c, p){ var a=mtAgent(c, p); return !!a.meet; }
-function mtAgSt(c, a){ var R=(c.ags=c.ags||{}); if(!R[a.id]) R[a.id]={r:MT_X.respectStart, k:[]}; return R[a.id]; }   // le respect de l'agent (suit d'un contrat a l'autre) + ce que tu sais de lui
+function mtAgSt(c, a){ var R=(c.ags=c.ags||{}); if(!R[a.id]) R[a.id]={r:MT_X.respectStart, k:[]}; if(R[a.id].br && R[a.id].r>MT_X.friendBroken) R[a.id].r=MT_X.friendBroken; return R[a.id]; }   // le respect de l'agent (suit d'un contrat a l'autre) + ce que tu sais de lui
 function mtR(v){ return v>=950000 ? Math.round(v/100000)*100000 : Math.max(10000, Math.round(v/10000)*10000); }
 function mtBook(c, p){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].u===p.uid) return l[i]; return null; }
 function mtOn(c, n){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].d===n) return l[i]; return null; }
@@ -20831,7 +20989,7 @@ function mtOpen(uid){ var c=CAREER, md=mtMode(c), b=null, p; if(!c || careerCoac
   var nt=(mk && mk.gv && mk.gv.ntc) ? (mk.nt||[]) : agNtw(c, p).slice();
   MTS={screen:'prep', mode:md, u:p.uid, ag:a, b:b, facts:F.facts, tok:F.tok, kept:[], gives:[], gave:(mk && mk.gv) ? JSON.parse(JSON.stringify(mk.gv)) : {}, maxY:offer.y, ask:ask, offer:offer, ask0:ask.s, meeting:((mk && mk.n) || 0)+1, last:(mk && mk.last) || null, nt:nt,
     speed:finRating(p)>=MT_X.star ? 2 : 1, readyGap:Math.max(10000, mtR(ask.s*MT_X.readyPct)), respect:mtAgSt(c, a).r, againUsed:(mk && mk.au) ? JSON.parse(JSON.stringify(mk.au)) : {}, results:[], colors:[]};
-  MTS.tok.ntTxt=nt.length ? ctNtAnd(nt) : '';
+  MTS.tok.ntTxt=nt.length ? ctNtAnd(nt) : ''; MTS.tok.priSay=MT_PRISAY[(p.pri||CT_PRI)[0]] || MT_PRISAY.money; MTS.broken=mtFriend(a) && !!mtAgSt(c, a).br; MTS.priKnown=false;
   _show('mtOverlay'); mtRender(); }
 function mtKeptTog(id){ var S=MTS; if(!S || S.screen!=='prep' || !S.facts.some(function(f){ return f.id===id; })) return; var i=S.kept.indexOf(id);
   if(i>=0) S.kept.splice(i, 1); else if(S.kept.length<MT_X.keep) S.kept.push(id); mtRender(); }
@@ -20844,10 +21002,11 @@ function mtGiveNode(S){ var rest=mtGiveList(S), k=rest[0], G=k && MT_GIVE[k], af
   n.a.C=k ? {t:G.t, r:G.r, p:wants ? 2 : 1, next:rest.length>1 ? 'give' : after, give:k, tag:'gave'} : {t:'', need:'#none', r:'', p:0, next:after};
   n.a.N={t:"Money first. Let's find the number.", r:"...Money. Okay. Your number.", p:0, next:after}; n.a.P={t:"Whatever he wants. We'll find a way.", r:"'We'll find a way' is not a promise.", p:-1, next:after};
   n.a['-']={t:"He gets the money. Nothing else.", r:"Then he wants more money.", p:-1, next:after}; return n; }
-function mtNodeById(S, id){ return id==='open' ? S.opener : (id==='give' ? mtGiveNode(S) : MT_TREE[id]); }
-function mtOpener(S){ var k=(S.last==='hung') ? 'insulted' : (S.last==='ready' ? 'big' : S.last), base=S.meeting>1 && MT_AGAIN[k] ? MT_AGAIN[k] : MT_TREE.start, A=S.ag.id, says=S.meeting>1 && MT_AGAIN_SAYS[A] ? MT_AGAIN_SAYS[A][k] : null;
-  var n={id:'open', title:base.title, say:(says ? says[Math.min(S.againIdx||0, says.length-1)] : (A==='frank' && S.meeting===1 ? "Good morning. Let's make this efficient. I have two more meetings after yours." : base.say)), sil:base.sil, silR:base.silR, a:{}};
+function mtNodeById(S, id){ return id==='open' ? S.opener : (id==='give' ? mtGiveNode(S) : mtTreeOf(S)[id]); }
+function mtOpener(S){ var k=(S.last==='hung') ? 'insulted' : (S.last==='ready' ? 'big' : S.last), base=S.meeting>1 && (mtFriend(S.ag) ? MT_AGAIN_FRIEND : MT_AGAIN)[k] ? (mtFriend(S.ag) ? MT_AGAIN_FRIEND : MT_AGAIN)[k] : mtTreeOf(S).start, A=S.ag.id, says=S.meeting>1 && MT_AGAIN_SAYS[A] ? MT_AGAIN_SAYS[A][k] : null;
+  var n={id:'open', title:base.title, say:(says ? says[Math.min(S.againIdx||0, says.length-1)] : (A==='frank' && S.meeting===1 ? "Good morning. Let's make this efficient. I have two more meetings after yours." : (A==='lena' && S.meeting===1 ? "Hi! Thanks for coming. I know it's a busy morning. Sit, sit. I made cookies. {p} says hi." : base.say))), sil:base.sil, silR:base.silR, a:{}};
   ['C', 'N', 'P', '-'].forEach(function(q){ n.a[q]=base.a[q]; });
+  if(S.broken) n.say="You broke a promise to one of your players. I don't count promises from you any more."+' '+n.say;
   if(S.slip){ n.say+=' '+S.slip.slip; n.a.P={t:S.slip.learn[0], r:S.slip.learn[1], p:1, next:'ask', tag:'learn', secret:S.slip.id}; }
   return n; }
 function mtNewOffer(S, color){ return Math.min(S.ask.s, mtR(S.offer.s+MT_X.last[color||'N']*(S.ask.s-S.offer.s))); }
@@ -20860,14 +21019,14 @@ function mtSignNow(S){ if(S.hung) return 'He stands up. He takes his bag.'; if(S
 function mtStepRule(S, node, color){   // un coup, pur
   var out={color:color, tag:null}, R=MT_REACT[S.ag.id] || MT_REACT.vic;
   if(!color){ if(node.test){ out.p=MT_X.silenceTest; out.tag='testsil'; } else { out.p=MT_X.silence; out.tag='silence'; } out.r=node.silR || R.silence[Math.min(R.silence.length-1, Math.floor(mtRng()*R.silence.length))]; out.next=node.silEnd ? 'END:'+node.silEnd : node.sil; }
-  else { var a=node.a[color]; out.p=a.p; out.r=a.r; out.next=a.end ? 'END:'+a.end : a.next; out.tag=a.tag || ((color==='-' ? 'neg' : color)+(a.p>0 ? '_good' : (a.p<0 ? '_bad' : ''))); if(/^(C|N|P|neg)$/.test(out.tag)) out.tag=null;
+  else { var a=node.a[color]; out.p=a.p; if(mtFriend(S.ag)){ if(color==='C' && a.need) out.p=Math.round(a.p*mtFactW(S.ag, a.need)*10)/10; else if(color==='-' && a.p<0) out.p=a.p*MT_X.friendRed; } out.r=a.r; out.next=a.end ? 'END:'+a.end : a.next; out.tag=a.tag || ((color==='-' ? 'neg' : color)+(a.p>0 ? '_good' : (a.p<0 ? '_bad' : ''))); if(/^(C|N|P|neg)$/.test(out.tag)) out.tag=null;
     var cs=S.colors; if(color!=='C' && cs.length>=MT_X.repeatAt-1 && cs.slice(-(MT_X.repeatAt-1)).every(function(x){ return x===color; })){ out.p+=MT_X.repeatCost; out.tag='repeat'; out.r='You keep giving me the same thing. '+out.r; }
     out.secret=a.secret; out.give=a.give; out.offer=!!node.close; }
   out.pat=Math.max(0, Math.min(10, S.pat+out.p)); if(out.pat<=0){ out.next='END:hung'; out.hung=true; } return out; }
 function mtRng(){ return (typeof window.__rng==='function' ? window.__rng : Math.random)(); }
 function mtMeet(){ var S=MTS, c=CAREER; if(!S || S.screen!=='prep') return; var p=agFind(c, S.u); if(!p) return;
   S.offer={s:S.offer.s, y:S.maxY}; S.results=[]; S.route=[]; S.colors=[]; S.exch=0; S.over=false; S.hung=false; S.fear=0; S.honor=0; S.result=null; S.lastNumber=null; S.giveSeen=false; S.afterGive=null;
-  S.pat=MT_X.pat[S.last||'none']+(S.respect>=70 ? 1 : (S.respect<=30 ? -1 : 0)); S.slip=null;
+  S.pat=mtPatStart(S); S.slip=null; S.priKnown=false;
   if(S.meeting===1){ var st=mtAgSt(c, S.ag), sec=MT_SECRETS[S.ag.id]||[]; for(var i=0;i<sec.length;i++) if(st.k.indexOf(sec[i].id)<0){ S.slip=sec[i]; break; } }
   var ak=S.last==='hung' ? 'insulted' : (S.last==='ready' ? 'big' : S.last); S.againIdx=S.meeting>1 ? (S.againUsed[ak]||0) : 0; if(S.meeting>1) S.againUsed[ak]=S.againIdx+1;
   S.opener=mtOpener(S); S.screen='chat'; mtEnter('open'); mtTimerStart(); }
@@ -20878,7 +21037,8 @@ function mtChoose(color){ var S=MTS; if(!S || S.screen!=='chat' || S.phase!=='as
 function mtSilence(){ var S=MTS; if(!S || S.screen!=='chat' || S.phase!=='ask') return; mtAnswer(null); }
 function mtAnswer(color){ var S=MTS, c=CAREER, p=agFind(c, S.u), o=mtStepRule(S, S.node, color), R=MT_REACT[S.ag.id] || MT_REACT.vic;
   if(o.secret && o.tag==='learn'){ var st=mtAgSt(c, S.ag); if(st.k.indexOf(o.secret)<0) st.k.push(o.secret); }
-  if(o.give && p){ S.gave[o.give]=1; S.ask.s=mtR(S.ask.s*(1-mtGiveBonus(c, p, o.give))); if(o.give==='cup' && !agCupOk(c, c.my)) o.r+=' ...He does not believe the cup.'; }
+  if(o.give && p){ S.gave[o.give]=1; var pw=mtPromW(c, S.ag); S.ask.s=mtR(S.ask.s*(1-Math.min(0.9, mtGiveBonus(c, p, o.give)*pw))); if(o.give==='cup' && !agCupOk(c, c.my)) o.r+=' ...He does not believe the cup.'; if(!pw) o.r+=" ...A promise from you? I don't count those any more."; }
+  if(o.tag==='learnpri') S.priKnown=true;
   if(color){ S.colors.push(color); if(color==='-') S.fear++; else S.honor++; }
   S.results.push({color:color, p:o.p, tag:o.tag, title:S.node.title}); S.pat=o.pat; S.chosen=color;
   if(!o.hung && /^close/.test(o.next) && mtGiveList(S).length && !S.giveSeen){ S.giveSeen=true; S.afterGive=o.next; o.next='give'; }
@@ -20894,14 +21054,15 @@ function mtConclude(kind){ var S=MTS, c=CAREER, p=agFind(c, S.u), a=S.ag, st=mtA
   if(kind==='hung' || kind==='insulted') S.ask.s=mtR(S.ask.s*(1+MT_X.insultedPct));
   else if(kind==='big' || kind==='small'){ S.ask.s=mtR(S.ask.s-gap*Math.min(1, MT_X.close[kind]*S.speed)); if(kind==='big'){ var dy=Math.abs(S.offer.y-S.ask.y); S.ask.y=S.offer.y; if(dy) S.ask.s=mtR(S.ask.s*(1+AG_X.year*dy)); } }   // un gros pas : il prend ton terme (3 % par annee d'ecart, comme agValue)
   if(kind!=='hung' && kind!=='insulted' && S.ask.s-S.offer.s<=S.readyGap) kind='ready';
-  var before=st.r, delta=MT_X.respect[kind]; st.r=Math.max(MT_X.respectMin, Math.min(MT_X.respectMax, before+delta));
+  var disc=null; if(kind==='ready' && mtFriend(a) && S.priKnown){ var pk=mtPriGiven(c, p, S); if(pk){ disc={pri:pk, from:S.offer.s, to:mtR(S.offer.s*(1-MT_X.friendDisc))}; S.offer.s=disc.to; } }   // v842 : l'Ami : 10 % de moins si le joueur a sa 1re priorite (apprise dans la rencontre)
+  var before=st.r, delta=MT_X.respect[kind]; st.r=Math.max(MT_X.respectMin, Math.min(MT_X.respectMax, before+delta)); if(st.br) st.r=Math.min(st.r, MT_X.friendBroken);
   var md=S.mode||'reg', ang=(kind==='hung' || kind==='insulted'), wait=ang ? MT_X.insultedDays : MT_X.daysBetween, nx=(md==='reg') ? c.date+wait : 0, day=null, stp=null;
   p.ag=p.ag||{n:0}; p.ag.mk={a:S.ask.s, ay:S.ask.y, o:S.offer.s, oy:S.offer.y, last:kind, n:S.meeting, nx:nx, gv:S.gave, au:S.againUsed, nt:S.nt};
   if(md==='camp'){ p.ag.mk.nc=c.tc.d+wait; p.ag.mk.sy=c.season; } else if(md==='sum'){ stp=mtStep(c)+(ang ? 3 : 1); p.ag.mk.ns=stp; p.ag.mk.sy=c.season; }   // v841 : camp : nc = le jour du camp ; ete : ns = le pas (ronde / semaine), sy = l'ete de cette saison
   c.mt=(c.mt||[]).filter(function(b){ return b.u!==p.uid; });   // la rencontre est tenue : plus de reservation
   if(kind!=='ready' && md!=='sum'){ day=mtFindDay(c, p, md==='camp' ? p.ag.mk.nc : nx); if(day!=null) c.mt.push(md==='camp' ? {u:p.uid, ag:mtAgentN(p), cd:day, y:c.season, n:S.meeting+1} : {u:p.uid, ag:mtAgentN(p), d:day, n:S.meeting+1}); }
   var gv=Object.keys(S.gave).filter(function(k){ return S.gave[k]; });
-  S.result={kind:kind, hung:kind==='hung', delta:st.r-before, respectBefore:before, respectAfter:st.r, oldAsk:oldAsk, oldOffer:oldOffer, newAsk:{s:S.ask.s, y:S.ask.y}, offer:{s:S.offer.s, y:S.offer.y}, gap:S.ask.s-S.offer.s, nx:nx, day:day, step:stp, gv:gv};
+  S.result={kind:kind, hung:kind==='hung', delta:st.r-before, respectBefore:before, respectAfter:st.r, oldAsk:oldAsk, oldOffer:oldOffer, newAsk:{s:S.ask.s, y:S.ask.y}, offer:{s:S.offer.s, y:S.offer.y}, gap:S.ask.s-S.offer.s, nx:nx, day:day, step:stp, gv:gv, disc:disc};
   var T0=MT_RES[kind==='hung' ? 'hung' : kind]; agPush(c, p, false, 'Meeting '+S.meeting+': '+T0.label.toLowerCase().replace(/^\w/, function(m){ return m.toUpperCase(); })+'. '+(kind==='ready' ? 'Ready to sign at '+finFmt(S.offer.s)+' for '+S.offer.y+' years.' : (mtNextLbl(c, S.result) ? 'Next meeting: '+mtNextLbl(c, S.result)+'.' : mtNoneTxt(S.mode))), kind==='ready' ? 'good' : ((kind==='hung' || kind==='insulted') ? 'bad' : null));
   S.over=true; careerSave(); }
 function mtNextLbl(c, r){ var md=MTS && MTS.mode || 'reg'; if(md==='sum') return r.step!=null ? mtStepTxt(c, r.step) : null; return r.day!=null ? (md==='camp' ? pdDayTxt(c, r.day) : careerDateTxt(c, r.day))+' 10:00' : null; }   // v841 : « Next meeting: ... » selon le temps (calendrier, jour du camp, ronde / semaine)
@@ -20931,7 +21092,7 @@ function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); 
   if(!p){ el.innerHTML='<div class="mtpanel">He is not here any more.</div><div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; return; }
   if(S.screen==='prep'){ var mk=p.ag && p.ag.mk, ctTxt=agMine(c, p) ? (p.ct && p.ct.y===1 ? 'His contract ends this season' : 'Under contract for '+(p.ct ? p.ct.y : '?')+' more years') : 'Free agent';
     h+='<div class="mttop"><span>'+whenTxt+' · Meeting</span><span>Prepare</span></div><h1>'+E(p.name)+'</h1><p class="mtsub">Agent: '+E(S.ag.name)+' · '+E(S.ag.nick)+' · Respect '+S.respect+'<br>He asks <b>'+finFmt(S.ask.s)+' × '+S.ask.y+'</b> · '+ctTxt+'</p>'
-      +'<p class="mtsub">Meeting '+S.meeting+'. Watch his signs: they show his patience, and when he bluffs.</p><div class="mth">FACTS · KEEP '+MT_X.keep+' OF '+S.facts.length+'</div>';
+      +'<p class="mtsub">Meeting '+S.meeting+'. Watch his signs: they show his patience, and when he bluffs.'+(S.broken ? ' <b>He does not trust you: your promises count for nothing.</b>' : '')+'</p><div class="mth">FACTS · KEEP '+MT_X.keep+' OF '+S.facts.length+'</div>';
     S.facts.forEach(function(f){ var on=S.kept.indexOf(f.id)>=0; h+='<button class="mtfact'+(on ? ' on' : '')+'" id="mtFact_'+f.id+'" data-fact="'+f.id+'" onclick="mtKeptTog(\''+f.id+'\')"><i class="dot"></i><span>'+f.html+'<span class="tag">'+f.tag+'</span></span></button>'; });
     h+='<div class="mtcnt" id="mtCnt">'+S.kept.length+' of '+MT_X.keep+' kept</div><div class="mth">WHAT YOU CAN GIVE</div><div class="mtsub">Max years</div><div class="mtyrs">'+[1, 2, 3, 4, 5].map(function(y){ return '<button id="mtYear'+y+'" class="'+(S.maxY===y ? 'on' : '')+'" onclick="mtYears('+y+')">'+y+'</button>'; }).join('')+'</div>';
     mtPmKeys(c, p).forEach(function(k){ var on=S.gives.indexOf(k)>=0, w=mtPmWants(p, k), nm={ice:'top line', cup:'a run for the cup', nt:'no trade'}[k];
@@ -20945,11 +21106,12 @@ function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); 
     ['C', 'N', 'P', '-'].forEach(function(k){ var off=(k==='C' && !S.factOk), a=S.node.a[k]; h+='<button class="mtb '+({C:'u', N:'l', P:'r', '-':'d'}[k])+(S.phase==='react' && k!==S.chosen && !off ? ' done' : '')+'" data-c="'+k+'" id="mtBub'+k+'"'+(off ? ' aria-disabled="true"' : '')+' onclick="mtChoose(\''+k+'\')"><span class="k">'+(k==='P' ? 'POSITIVE '+MT_ARROWS[k] : MT_ARROWS[k]+' '+MT_COLORS[k])+'</span>'+(off ? 'You did not prepare the fact for this.' : '“'+E(mtFill(S, a.t, k))+'”')+'</button>'; });
     h+='</div><div class="mthint">Tap a bubble, or use the arrow keys.</div>'; }
   else { var r=S.result, rd=r.kind==='ready', lab=MT_RES[r.hung ? 'hung' : r.kind], pm=Object.keys(S.gave).filter(function(k){ return S.gave[k]; }).map(function(k){ return MT_PMTXT[k]; });
-    var line=mtFill(S, lab.line.replace('{pmTxt}', pm.length ? ', with '+pm.join(' and ') : ''), 'N');
+    var ltx=lab.line; if(mtFriend(S.ag)) ltx=r.hung ? MT_RES_FRIEND.hung : (rd && r.disc ? MT_RES_FRIEND.readyDisc.replace('{priGet}', MT_PRIGET[r.disc.pri]) : MT_RES_FRIEND[r.kind]);
+    var line=mtFill(S, ltx.replace('{pmTxt}', pm.length ? ', with '+pm.join(' and ') : ''), 'N');
     h+='<div class="mttop"><span>OFFICE · After the meeting</span><span>'+E(whenTxt.replace(/^\w+ · /, '').replace(' 10:00', ''))+'</span></div><div class="mtphone">'+mtRing(r.respectAfter, 'small', mtFaceHtml(S.ag, (r.hung || r.kind==='insulted') ? 'angry' : (r.kind==='stalled' ? 'guard' : (r.kind==='big' || rd ? 'happy' : 'flat')), 'mtFace2'))+'<div class="mtname">'+E(S.ag.name)+'</div>'
       +'<div class="mtres '+(r.hung ? 'insulted' : r.kind)+'" id="mtRes">'+lab.label+'</div><div class="mtsay">“'+E(line)+'”</div></div>';
     if(rd){ h+='<div class="mtcontract"><h2>Contract · '+E(p.name)+'</h2><div class="rw"><span>Salary</span><b>'+finFmt(S.offer.s)+'</b></div><div class="rw"><span>Years</span><b>'+S.offer.y+'</b></div>'
-        +'<div class="rw"><span>Promise</span><b>'+(pm.length ? E(pm.join(', ')) : 'None')+'</b></div><div class="rw"><span>Cap space after</span><b>'+finFmt(agCapSpace(c, p)-S.offer.s)+'</b></div><div class="rw"><span>Agent</span><b>'+E(S.ag.name)+'</b></div></div>'
+        +'<div class="rw"><span>Promise</span><b>'+(pm.length ? E(pm.join(', ')) : 'None')+'</b></div>'+(r.disc ? '<div class="rw" id="mtDisc"><span>Friend discount</span><b>&minus;'+Math.round(MT_X.friendDisc*100)+' % ('+E(MT_PRIW[r.disc.pri])+')</b></div>' : '')+'<div class="rw"><span>Cap space after</span><b>'+finFmt(agCapSpace(c, p)-S.offer.s)+'</b></div><div class="rw"><span>Agent</span><b>'+E(S.ag.name)+'</b></div></div>'
         +(S.refuse ? '<div class="mtpanel" id="mtRefuse">'+E(S.refuse)+'</div>' : '')
         +'<div class="mtbtns col"><button class="mtbtn ok mtwide" id="mtSignBtn" onclick="mtSign()">Sign</button><button class="mtbtn mtwide" id="mtNotNow" onclick="mtNot()">Not now</button></div>'; }
     else { h+='<div class="mtdrows"><div class="drow"><span>He asked</span><b>'+finFmt(r.oldAsk.s)+' × '+r.oldAsk.y+'</b></div><div class="drow"><span>Now he asks</span><b class="'+(r.newAsk.s<r.oldAsk.s ? 'up' : (r.newAsk.s>r.oldAsk.s ? 'dn' : ''))+'">'+finFmt(r.newAsk.s)+' × '+r.newAsk.y+'</b></div>'
