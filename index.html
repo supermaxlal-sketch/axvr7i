@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v840</title>
+<title>Deck 3D v841</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1717,7 +1717,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v840';
+var GAME_VERSION='v841';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -15511,7 +15511,7 @@ function agPmKeep(pm){ var o={}; AG_PM.forEach(function(x){ if(pm && pm[x[0]]) o
 function agPmLine(p, br){ if(!p.pm) return ''; var l=AG_PM.filter(function(x){ return p.pm[x[0]]; }).map(function(x){ return x[3]; }); return l.length ? br+'Promised: '+l.join(', ')+'.' : ''; }   // la fiche : les promesses de son contrat
 function agThread(c, uid){ return cellMsgs(c, 'agents').filter(function(m){ return uid==null ? m.u==null : m.u===uid; }); }
 function agPush(c, p, me, t, x, hl){ var M=(c.msgs=c.msgs||[]), m={d:c.date, s:c.season, t:t, r:1, k:'agents', u:p.uid}; if(me) m.me=1; if(x) m.x=x; if(hl) m.hl=hl; M.push(m); msgTrim(c); return m; }
-function agIntro(c, p){ var b=agBlock(c, p); if(!b) return; var th=agThread(c, p.uid), last=th[th.length-1]; if(last && (last.t===b.t || (b.k==='ins' && last.x==='bad'))) return; agPush(c, p, false, b.t).rx=1; }   // l'agent dit tout de suite ce qui bloque (une seule fois de suite)
+function agIntro(c, p){ var b=mtBlk(c, p); if(!b) return; var th=agThread(c, p.uid), last=th[th.length-1]; if(last && (last.t===b.t || (b.k==='ins' && last.x==='bad'))) return; agPush(c, p, false, b.t).rx=1; }   // l'agent dit tout de suite ce qui bloque (une seule fois de suite)
 var AG_W1={money:'Money first.', win:'Winning first.', ice:'Ice time first.', sec:'Security first. He wants a long contract.', loyal:'Loyalty first. He wants to stay with one club.', city:'His family first. The city matters most.'};
 var AG_W2={money:'money', win:'to win', ice:'ice time', sec:'security', loyal:'loyalty', city:'the right city'};
 function agWantTxt(p){ var pr=p.pri||CT_PRI; return AG_W1[pr[0]]+' Then he wants '+AG_W2[pr[1]]+', and '+AG_W2[pr[2]]+'.'+(p.proud ? ' He is proud: a low offer will insult him.' : ''); }
@@ -15584,7 +15584,7 @@ function agSend(tone){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=n
   CELL.off=0; careerSave(); agRefresh(); }
 function agAccept(){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null; if(!p || !p.ag || !p.ag.co || AGS.scr!=='chat') return; var b=agBlock(c, p); if(b && b.k!=='week') return;
   var o=p.ag.co; p.ag.co=null; agPush(c, p, true, 'OK, '+agTerms(o)+'.'); agDeal(c, p, o); CELL.off=0; careerSave(); agRefresh(); }
-function agMode(c, p){ var b=agBlock(c, p); if(b && b.k==='ins') return 'none'; if(p.ag && p.ag.co && (!b || b.k==='week')) return 'counter'; return b ? 'q' : 'offer'; }   // les boutons du bas : none | counter (Accept / New offer) | q (les questions) | offer (les questions + Make an offer)
+function agMode(c, p){ var b=mtBlk(c, p); if(b && b.k==='ins') return 'none'; if(p.ag && p.ag.co && (!b || b.k==='week')) return 'counter'; return b ? 'q' : 'offer'; }   // les boutons du bas : none | counter (Accept / New offer) | q (les questions) | offer (les questions + Make an offer)
 function agCall(uid){ if(careerCoachLock()) return; var c=CAREER, p=c && agFind(c, uid); if(!p || CELL.on) return; CELL.conv='agents'; AGS.u=uid; AGS.scr='chat'; AGS.of=null; AGS.off=0; CELL.off=0; agIntro(c, p); cellOpen(true); }   // « Call his agent » (le Rolodex, l'ecran des agents libres) : le cellulaire ouvre son fil
 function agWeek(c){   // le lundi : 3 nouvelles offres a l'agent de chaque joueur ; les promesses ; le texto des contrats qui finissent
   var T=c.teams[c.my]; finPlayers(T).concat(c.fa||[]).forEach(function(p){ if(p.ag){ p.ag.n=0; p.ag.co=null; p.ag.bid=0; } });
@@ -17704,7 +17704,7 @@ function pracPlan(){ pracClose(); careerGo('schedule'); }   // v820 : « 📅 Pl
 function pracView(v){ PRAC_UI.view=(v==='plan' || v==='treat') ? v : 'focus'; PRAC_UI.pick=null; pracRender(); var el=document.getElementById('pracCard'); if(el) el.scrollTop=0; }
 // ===== v820 : le plan des jours (calendrier 3D : bulle + barre ; calendrier 2D : la liste des 14 jours) ; les fiches PRACTICE et TREATMENTS =====
 function pdCan(c, n){ if(tcCampDay(c)!=null) return !careerGmOn(c) && n>=c.tc.d && n<=TC_X.days-1 && TC_X.gd.indexOf(n)<0 && !(n===c.tc.d && c.tc.pend); return !!c && c.phase==='regular' && !c.job && !careerGmOn(c) && n>=c.date && n<=careerEndDate(c) && !pracDayInfo(c, n); }   // un jour ou je peux planifier : pas un jour de match, pas GM only ; v821 : au camp : aujourd'hui et les jours a venir, sauf les 4 matchs
-function pdLabel(c, n){ var mb=mtOn(c, n); if(mb && tcCampDay(c)==null) return mtLabel(c, mb); if(tcCampDay(c)!=null){ var gi=TC_X.gd.indexOf(n); return gi>=0 ? 'Game '+(gi+1)+' vs '+champCity(c, c.tc.opp[gi]) : careerPdText(c, n); } var k=c.phase==='regular' ? pracDayInfo(c, n) : ''; return k==='cup' ? 'Cup game' : (k ? 'Game day' : careerPdText(c, n)); }
+function pdLabel(c, n){ var mb=mtOn(c, n); if(mb && tcCampDay(c)==null) return mtLabel(c, mb); if(tcCampDay(c)!=null){ var cb=(c.mt||[]).filter(function(b){ return b.cd===n && b.y===c.season; })[0]; if(cb) return mtLabel(c, cb); var gi=TC_X.gd.indexOf(n); return gi>=0 ? 'Game '+(gi+1)+' vs '+champCity(c, c.tc.opp[gi]) : careerPdText(c, n); } var k=c.phase==='regular' ? pracDayInfo(c, n) : ''; return k==='cup' ? 'Cup game' : (k ? 'Game day' : careerPdText(c, n)); }
 function pdDayTxt(c, n){ if(tcCampDay(c)!=null) return 'Week '+(Math.floor(n/7)+1)+' · '+PRAC_DAYS[n%7]+' · day '+(n+1); return careerDateTxt(c, n); }   // v821 : le titre des fiches : la date, ou « Week 1 · Thu · day 4 » au camp
 function pdBtnsHtml(c, n, bar){   // les boutons d'un jour : Practice, Treatments, Rest (si quelque chose est prevu), Sim to this day (jours a venir)
   var h='', e=careerPdOf(c, n);
@@ -20757,16 +20757,28 @@ function mtAgSt(c, a){ var R=(c.ags=c.ags||{}); if(!R[a.id]) R[a.id]={r:MT_X.res
 function mtR(v){ return v>=950000 ? Math.round(v/100000)*100000 : Math.max(10000, Math.round(v/10000)*10000); }
 function mtBook(c, p){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].u===p.uid) return l[i]; return null; }
 function mtOn(c, n){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].d===n) return l[i]; return null; }
-function mtToday(c){ c=c||CAREER; if(!c || !c.mt || !c.mt.length || c.phase!=='regular' || c.job || careerCoachOn(c)) return null; var b=mtOn(c, c.date); return (b && agFind(c, b.u)) ? b : null; }
+function mtMode(c){ c=c||CAREER; if(!c || c.job) return null; if(tcOn(c) && tcCampDay(c)!=null) return 'camp'; if(c.phase==='regular') return 'reg'; if(c.phase==='done' && sumOn(c) && c.sum && c.sum.y===c.season && (c.sum.ph==='ct' || c.sum.ph==='j1' || c.sum.ph==='wk')) return 'sum'; return null; }   // v841 : reg = la saison (calendrier) ; camp = les 14 jours du camp ; sum = l'ete (contrats qui finissent, 1er juillet, 3 semaines)
+function mtStep(c){ var s=c.sum; if(!s || s.ph==='ct') return 0; if(s.ph==='j1') return s.fin ? 7 : 1+(s.r||0); return 7+(s.w||1); }   // v841 : le « temps » de l'ete : contrats 0, ronde r du 1er juillet 1 a 6, fin de la journee 7, semaine w : 7+w
+function mtStepTxt(c, n){ if(n<=6) return 'round '+Math.max(1, n)+' ('+SUM_X.hours[Math.max(1, n)-1]+':00)'; if(n===7) return 'the end of July 1'; return (n-7)<=SUM_X.weeks ? 'week '+(n-7) : null; }
+function mtWait(c, p){ var mk=p.ag && p.ag.mk; if(mtMode(c)!=='sum' || !mk || mk.sy!==c.season || mk.ns==null || mtStep(c)>=mk.ns) return null; return mtStepTxt(c, mk.ns) || 'next summer'; }   // v841 : l'ete : « Meet again: round 3 (11:00) » tant que son pas n'est pas arrive
+function mtBlk(c, p){ var b=agBlock(c, p); if(!b || b.k!=='closed' || agMine(c, p) || mtMode(c)!=='sum' || c.sum.ph!=='j1' || !mtHard(c, p)) return b;   // v841 : le 1er juillet la fenetre des agents libres est « fermee » pour les offres du telephone, mais la rencontre est permise (les autres refus restent)
+  var T=c.teams[c.my]; if(p.pos==='G' ? faGoalies(T).length>=FA_MAX_G : T.skaters.length>=FA_MAX_SK) return {k:'full', t:'Your roster is full. Put a player on waivers first.'};
+  if(p.ag && p.ag.n>=AG_X.max && !p.ag.bid) return {k:'week', t:'Call me next week.'}; if(relNotNow(c, 'ag:'+p.uid)) return {k:'rel', t:'Not now.'}; return null; }
+function mtToday(c){ c=c||CAREER; if(!c || !c.mt || !c.mt.length || c.job || careerCoachOn(c)) return null; var md=mtMode(c), i, l=c.mt;
+  if(md==='camp'){ for(i=0;i<l.length;i++) if(l[i].cd===c.tc.d && l[i].y===c.season && agFind(c, l[i].u)) return l[i]; return null; }   // v841 : au camp : la rencontre du jour du camp
+  if(md!=='reg') return null; var b=mtOn(c, c.date); return (b && agFind(c, b.u)) ? b : null; }
 function mtLabel(c, b){ var p=agFind(c, b.u), a=AGX[b.ag] || AGX[0]; return 'Meeting · '+a.name+(p ? ' ('+p.name+')' : ''); }
-function mtFindDay(c, p, from){ var a=mtAgent(c, p), end=careerEndDate(c); for(var n=from;n<=end && n<=from+40;n++){ if(pracDayInfo(c, n)) continue; var b=mtOn(c, n); if(b && AGX[b.ag] && AGX[b.ag].id===a.id) continue; return n; } return null; }
-function mtSet(){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null; if(!p || AGS.scr!=='chat' || c.phase!=='regular' || !mtHard(c, p) || agBlock(c, p) || mtBook(c, p)) return;
-  var mk=p.ag && p.ag.mk, d=mtFindDay(c, p, Math.max(c.date+1, (mk && mk.nx) || 0)); agPush(c, p, true, 'Can we meet?');
-  if(d==null) agPush(c, p, false, 'No day is left this season.');
-  else { mtAgent(c, p); (c.mt=c.mt||[]).push({u:p.uid, ag:mtAgentN(p), d:d, n:((mk && mk.n) || 0)+1}); agPush(c, p, false, 'Meeting set: '+careerDateTxt(c, d)+' 10:00.'); }
+function mtFindDay(c, p, from){ var a=mtAgent(c, p), end=careerEndDate(c), n, l, i;
+  if(mtMode(c)==='camp'){ for(n=from;n<TC_X.days;n++){ if(tcGameIdx(n)>=0) continue; l=c.mt||[]; for(i=0;i<l.length;i++) if(l[i].cd===n && l[i].y===c.season && AGX[l[i].ag] && AGX[l[i].ag].id===a.id) break; if(i<l.length) continue; return n; } return null; }   // v841 : au camp : un jour sans match, une rencontre par agent et par jour
+  for(n=from;n<=end && n<=from+40;n++){ if(pracDayInfo(c, n)) continue; var b=mtOn(c, n); if(b && AGX[b.ag] && AGX[b.ag].id===a.id) continue; return n; } return null; }
+function mtSet(){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null, md=mtMode(c); if(!p || AGS.scr!=='chat' || (md!=='reg' && md!=='camp') || !mtHard(c, p) || mtBlk(c, p) || mtBook(c, p)) return;
+  var mk=p.ag && p.ag.mk, camp=(md==='camp'), d=mtFindDay(c, p, camp ? Math.max(c.tc.d+1, (mk && mk.sy===c.season && mk.nc) || 0) : Math.max(c.date+1, (mk && mk.nx) || 0)); agPush(c, p, true, 'Can we meet?');
+  if(d==null) agPush(c, p, false, camp ? 'No day is left in camp.' : 'No day is left this season.');
+  else { mtAgent(c, p); (c.mt=c.mt||[]).push(camp ? {u:p.uid, ag:mtAgentN(p), cd:d, y:c.season, n:((mk && mk.n) || 0)+1} : {u:p.uid, ag:mtAgentN(p), d:d, n:((mk && mk.n) || 0)+1}); agPush(c, p, false, 'Meeting set: '+(camp ? pdDayTxt(c, d) : careerDateTxt(c, d))+' 10:00.'); }
   CELL.off=0; careerSave(); agRefresh(); }
+function mtNow(){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null; if(!p || AGS.scr!=='chat' || mtMode(c)!=='sum' || !mtHard(c, p) || mtBlk(c, p) || mtWait(c, p) || MTS) return; if(CELL.on) cellClose(); mtOpen(p.uid); }   // v841 : l'ete : « Meet now » du telephone : la rencontre s'ouvre tout de suite, sans reservation
 function mtDay(c){ if(!c.mt || !c.mt.length) return;   // chaque jour : un joueur parti ailleurs (signe, echange) : la rencontre tombe, son agent le dit ; un jour passe : elle tombe
-  c.mt=c.mt.filter(function(b){ if(b.d<c.date) return false; var p=agFind(c, b.u); if(p && (agMine(c, p) || faFind(c, p.uid))) return true;
+  c.mt=c.mt.filter(function(b){ if(b.cd!=null){ if(!(tcOn(c) && tcCampDay(c)!=null && b.y===c.season)) return false; } else if(b.d<c.date) return false; var p=agFind(c, b.u); if(p && (agMine(c, p) || faFind(c, p.uid))) return true;
     var ks=Object.keys(c.teams), city='another club', i, T; for(i=0;i<ks.length;i++){ T=c.teams[ks[i]]; if(careerPlayerByUid(T, b.u)){ city=T.city; break; } }
     finAgentMsg(c, 'He signed with '+city+'.', b.u); return false; }); }
 
@@ -20811,11 +20823,13 @@ function mtFacts(c, p){   // {facts : [{id, html, tag}] (8), tok : les mots pour
 function mtPmKeys(c, p){ var o=[]; AG_PM.forEach(function(x){ if(!(p.ag && p.ag.mk && p.ag.mk.gv && p.ag.mk.gv[x[0]])) o.push(x[0]); }); return o; }
 function mtPmWants(p, k){ var pr=p.pri||CT_PRI; if(k==='ice') return pr.indexOf('ice')>=0 && pr.indexOf('ice')<3 ? 'ice' : null; if(k==='cup') return pr.indexOf('win')>=0 && pr.indexOf('win')<3 ? 'win' : null;
   var a=pr.indexOf('sec'), b=pr.indexOf('loyal'); return ((a>=0 && a<3) || (b>=0 && b<3)) ? ((a>=0 && a<3) ? 'sec' : 'loyal') : null; }
-function mtOpen(){ var c=CAREER, b=mtToday(c); if(!c || !b) return; var p=agFind(c, b.u); if(!p) return;
+function mtOpen(uid){ var c=CAREER, md=mtMode(c), b=null, p; if(!c || careerCoachOn(c)) return;
+  if(typeof uid==='number'){ p=agFind(c, uid); if(md!=='sum' || !p || !mtHard(c, p) || mtBlk(c, p) || mtWait(c, p)) return; }   // v841 : l'ete : tout de suite (uid), sans reservation
+  else { b=mtToday(c); if(!b) return; p=agFind(c, b.u); if(!p) return; }
   var a=mtAgent(c, p), mk=(p.ag && p.ag.mk) || null, F=mtFacts(c, p), ask, offer;
   if(mk){ ask={s:mk.a, y:mk.ay}; offer={s:mk.o, y:mk.oy}; } else { ask={s:mtR(relPriceAsk(c, p)), y:agYearsWanted(p)}; offer={s:mtR(ask.s*MT_X.startOffer), y:ask.y}; }
   var nt=(mk && mk.gv && mk.gv.ntc) ? (mk.nt||[]) : agNtw(c, p).slice();
-  MTS={screen:'prep', u:p.uid, ag:a, b:b, facts:F.facts, tok:F.tok, kept:[], gives:[], gave:(mk && mk.gv) ? JSON.parse(JSON.stringify(mk.gv)) : {}, maxY:offer.y, ask:ask, offer:offer, ask0:ask.s, meeting:((mk && mk.n) || 0)+1, last:(mk && mk.last) || null, nt:nt,
+  MTS={screen:'prep', mode:md, u:p.uid, ag:a, b:b, facts:F.facts, tok:F.tok, kept:[], gives:[], gave:(mk && mk.gv) ? JSON.parse(JSON.stringify(mk.gv)) : {}, maxY:offer.y, ask:ask, offer:offer, ask0:ask.s, meeting:((mk && mk.n) || 0)+1, last:(mk && mk.last) || null, nt:nt,
     speed:finRating(p)>=MT_X.star ? 2 : 1, readyGap:Math.max(10000, mtR(ask.s*MT_X.readyPct)), respect:mtAgSt(c, a).r, againUsed:(mk && mk.au) ? JSON.parse(JSON.stringify(mk.au)) : {}, results:[], colors:[]};
   MTS.tok.ntTxt=nt.length ? ctNtAnd(nt) : '';
   _show('mtOverlay'); mtRender(); }
@@ -20881,37 +20895,42 @@ function mtConclude(kind){ var S=MTS, c=CAREER, p=agFind(c, S.u), a=S.ag, st=mtA
   else if(kind==='big' || kind==='small'){ S.ask.s=mtR(S.ask.s-gap*Math.min(1, MT_X.close[kind]*S.speed)); if(kind==='big'){ var dy=Math.abs(S.offer.y-S.ask.y); S.ask.y=S.offer.y; if(dy) S.ask.s=mtR(S.ask.s*(1+AG_X.year*dy)); } }   // un gros pas : il prend ton terme (3 % par annee d'ecart, comme agValue)
   if(kind!=='hung' && kind!=='insulted' && S.ask.s-S.offer.s<=S.readyGap) kind='ready';
   var before=st.r, delta=MT_X.respect[kind]; st.r=Math.max(MT_X.respectMin, Math.min(MT_X.respectMax, before+delta));
-  var wait=(kind==='hung' || kind==='insulted') ? MT_X.insultedDays : MT_X.daysBetween, nx=c.date+wait, day=null;
+  var md=S.mode||'reg', ang=(kind==='hung' || kind==='insulted'), wait=ang ? MT_X.insultedDays : MT_X.daysBetween, nx=(md==='reg') ? c.date+wait : 0, day=null, stp=null;
   p.ag=p.ag||{n:0}; p.ag.mk={a:S.ask.s, ay:S.ask.y, o:S.offer.s, oy:S.offer.y, last:kind, n:S.meeting, nx:nx, gv:S.gave, au:S.againUsed, nt:S.nt};
+  if(md==='camp'){ p.ag.mk.nc=c.tc.d+wait; p.ag.mk.sy=c.season; } else if(md==='sum'){ stp=mtStep(c)+(ang ? 3 : 1); p.ag.mk.ns=stp; p.ag.mk.sy=c.season; }   // v841 : camp : nc = le jour du camp ; ete : ns = le pas (ronde / semaine), sy = l'ete de cette saison
   c.mt=(c.mt||[]).filter(function(b){ return b.u!==p.uid; });   // la rencontre est tenue : plus de reservation
-  if(kind!=='ready'){ day=mtFindDay(c, p, nx); if(day!=null) c.mt.push({u:p.uid, ag:mtAgentN(p), d:day, n:S.meeting+1}); }
+  if(kind!=='ready' && md!=='sum'){ day=mtFindDay(c, p, md==='camp' ? p.ag.mk.nc : nx); if(day!=null) c.mt.push(md==='camp' ? {u:p.uid, ag:mtAgentN(p), cd:day, y:c.season, n:S.meeting+1} : {u:p.uid, ag:mtAgentN(p), d:day, n:S.meeting+1}); }
   var gv=Object.keys(S.gave).filter(function(k){ return S.gave[k]; });
-  S.result={kind:kind, hung:kind==='hung', delta:st.r-before, respectBefore:before, respectAfter:st.r, oldAsk:oldAsk, oldOffer:oldOffer, newAsk:{s:S.ask.s, y:S.ask.y}, offer:{s:S.offer.s, y:S.offer.y}, gap:S.ask.s-S.offer.s, nx:nx, day:day, gv:gv};
-  var T0=MT_RES[kind==='hung' ? 'hung' : kind]; agPush(c, p, false, 'Meeting '+S.meeting+': '+T0.label.toLowerCase().replace(/^\w/, function(m){ return m.toUpperCase(); })+'. '+(kind==='ready' ? 'Ready to sign at '+finFmt(S.offer.s)+' for '+S.offer.y+' years.' : (day!=null ? 'Next meeting: '+careerDateTxt(c, day)+' 10:00.' : 'No day is left this season.')), kind==='ready' ? 'good' : ((kind==='hung' || kind==='insulted') ? 'bad' : null));
+  S.result={kind:kind, hung:kind==='hung', delta:st.r-before, respectBefore:before, respectAfter:st.r, oldAsk:oldAsk, oldOffer:oldOffer, newAsk:{s:S.ask.s, y:S.ask.y}, offer:{s:S.offer.s, y:S.offer.y}, gap:S.ask.s-S.offer.s, nx:nx, day:day, step:stp, gv:gv};
+  var T0=MT_RES[kind==='hung' ? 'hung' : kind]; agPush(c, p, false, 'Meeting '+S.meeting+': '+T0.label.toLowerCase().replace(/^\w/, function(m){ return m.toUpperCase(); })+'. '+(kind==='ready' ? 'Ready to sign at '+finFmt(S.offer.s)+' for '+S.offer.y+' years.' : (mtNextLbl(c, S.result) ? 'Next meeting: '+mtNextLbl(c, S.result)+'.' : mtNoneTxt(S.mode))), kind==='ready' ? 'good' : ((kind==='hung' || kind==='insulted') ? 'bad' : null));
   S.over=true; careerSave(); }
+function mtNextLbl(c, r){ var md=MTS && MTS.mode || 'reg'; if(md==='sum') return r.step!=null ? mtStepTxt(c, r.step) : null; return r.day!=null ? (md==='camp' ? pdDayTxt(c, r.day) : careerDateTxt(c, r.day))+' 10:00' : null; }   // v841 : « Next meeting: ... » selon le temps (calendrier, jour du camp, ronde / semaine)
+function mtNoneTxt(md){ return md==='sum' ? 'No time is left this summer.' : (md==='camp' ? 'No day is left in camp.' : 'No day is left this season.'); }
+function mtWhen(c, S){ var md=S.mode||'reg', t; if(md==='camp') return 'CAMP · Day '+(c.tc.d+1)+' 10:00'; if(md==='sum'){ var st=c.sum; t=st.ph==='ct' ? 'Contracts' : (st.ph==='j1' ? (st.fin ? 'July 1' : 'Round '+((st.r||0)+1)+' '+SUM_X.hours[st.r||0]+':00') : 'Week '+(st.w||1)); return 'SUMMER · '+t; } return 'CALENDAR · '+careerDateTxt(c, c.date).split(' ')[0]+' 10:00'; }
 function mtAdvance(){ var S=MTS; if(!S || S.screen!=='chat' || S.phase!=='react') return; if(S.over){ S.screen='res'; mtTimerStop(); mtRender(); return; } mtEnter(S.next); }
 function mtTick(ms){ var S=MTS; if(!S || S.screen!=='chat') return; S.left-=ms; if(S.left<=0){ if(S.phase==='ask') mtSilence(); else mtAdvance(); return; } mtTimerPaint(); }
 function mtTimerStart(){ mtTimerStop(); var last=Date.now(); MT_TIMER=setInterval(function(){ var n=Date.now(), d=Math.min(250, n-last); last=n; mtTick(d); }, 100); }
 function mtTimerStop(){ if(MT_TIMER){ clearInterval(MT_TIMER); MT_TIMER=null; } }
 function mtClose(){ mtTimerStop(); MTS=null; _hide('mtOverlay'); if(CAREER) careerRender(); }
-function mtNot(){ var c=CAREER, S=MTS; if(S && S.result && S.result.kind==='ready'){ var p=agFind(c, S.u); if(p) agPush(c, p, false, 'He is ready to sign at '+finFmt(S.offer.s)+' for '+S.offer.y+' years. Set a meeting when you want to.'); careerSave(); } mtClose(); }
+function mtNot(){ var c=CAREER, S=MTS; if(S && S.result && S.result.kind==='ready'){ var p=agFind(c, S.u); if(p) agPush(c, p, false, 'He is ready to sign at '+finFmt(S.offer.s)+' for '+S.offer.y+' years. '+(S.mode==='sum' ? 'Meet him again when you want to.' : 'Set a meeting when you want to.')); careerSave(); } mtClose(); }
 function mtSign(){ var S=MTS, c=CAREER; if(!S || S.screen!=='res' || !S.result || S.result.kind!=='ready' || S.signed) return; var p=agFind(c, S.u); if(!p) return;
-  var o={s:S.offer.s, y:S.offer.y, pm:{ice:S.gave.ice ? 1 : 0, cup:S.gave.cup ? 1 : 0, nt:S.gave.nt ? 1 : 0}, nt:S.gave.ntc ? S.nt.slice() : []}, mine=agMine(c, p), bk=agBlock(c, p);
+  var o={s:S.offer.s, y:S.offer.y, pm:{ice:S.gave.ice ? 1 : 0, cup:S.gave.cup ? 1 : 0, nt:S.gave.nt ? 1 : 0}, nt:S.gave.ntc ? S.nt.slice() : []}, mine=agMine(c, p), bk=mtBlk(c, p);
   if(bk && bk.k!=='week' && bk.k!=='rel'){ S.refuse=bk.t; mtRender(); return; }
   var room=mine ? agCapSpace(c, p) : finCapSpace(c, c.my); if(o.s>room){ S.refuse=(mine ? 'No room under the cap next season: ' : 'Over the cap: you have ')+finFmt(Math.max(0, room))+' of space. Cannot sign '+finFmt(o.s)+'.'; mtRender(); return; }
   var txt='Deal! '+p.name+' signs'+(mine ? '' : ' with you')+': '+agTerms(o)+'.'+(o.nt.length ? ' '+ctNtTxt(o.nt)+'.' : '');
   if(mine){ p.ct.nx=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), 0); p.pm=agPmKeep(o.pm); delete p.ag.mk; }
-  else { var T=c.teams[c.my]; p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), 0); faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); p.pm=agPmKeep(o.pm); if(c.fo) delete c.fo[p.uid]; if(c.fao) delete c.fao[p.uid]; }
+  else { var T=c.teams[c.my]; p.ct=ctRlSet(ctNtSet({s:o.s, y:o.y}, o.nt), 0); var rt0=faRating(p); faJoin(c, T, p, p.pos==='G' ? (T.goalie ? 'goalie2' : 'goalie') : undefined); p.pm=agPmKeep(o.pm); if(c.fo) delete c.fo[p.uid]; if(c.fao) delete c.fao[p.uid];
+    if(S.mode==='sum' && c.sum){ if(c.sum.off) delete c.sum.off[p.uid]; if(c.sum.ao) delete c.sum.ao[p.uid]; delete c.sum.edit; delete p.sf; delete p.prv; (c.sum.mine=c.sum.mine||[]).push({u:p.uid, n:p.name, r:rt0, k:c.my, s:o.s, y:o.y, me:1}); if(SUMSEL===p.uid) SUMSEL=null; } }   // v841 : l'ete : plus d'offre pour lui, il figure dans YOUR SIGNINGS
   agPush(c, p, false, txt, 'good'); c.mt=(c.mt||[]).filter(function(b){ return b.u!==p.uid; }); S.signed=1; careerSave(); mtClose(); }
 document.addEventListener('keydown', function(ev){ if(MTS && MTS.screen==='chat' && MT_KEYS[ev.key]){ ev.preventDefault(); mtChoose(MT_KEYS[ev.key]); } });
 
 // ----- l'ecran -----
 function mtFaceHtml(a, e, id){ return '<div class="mtface'+(a.face.gl ? ' gl' : '')+'" id="'+(id||'mtFace')+'" data-e="'+e+'" style="--skin:'+a.face.skin+';--hair:'+a.face.hair+'"><i class="brow"></i><i class="brow r"></i><i class="eye"></i><i class="eye r"></i><i class="glass"></i><i class="mouth"></i></div>'; }
 function mtRing(r, cls, inner){ return '<div class="mtring '+cls+'" style="background:conic-gradient(#3fa7ff '+r+'%,#26323f 0)"><div class="in">'+inner+'</div></div>'; }
-function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var p=agFind(c, S.u), E=careerEsc, h='', dayTxt=careerDateTxt(c, c.date).split(' ')[0]+' 10:00';
+function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var p=agFind(c, S.u), E=careerEsc, h='', whenTxt=mtWhen(c, S);
   if(!p){ el.innerHTML='<div class="mtpanel">He is not here any more.</div><div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; return; }
   if(S.screen==='prep'){ var mk=p.ag && p.ag.mk, ctTxt=agMine(c, p) ? (p.ct && p.ct.y===1 ? 'His contract ends this season' : 'Under contract for '+(p.ct ? p.ct.y : '?')+' more years') : 'Free agent';
-    h+='<div class="mttop"><span>CALENDAR · '+dayTxt+' · Meeting</span><span>Prepare</span></div><h1>'+E(p.name)+'</h1><p class="mtsub">Agent: '+E(S.ag.name)+' · '+E(S.ag.nick)+' · Respect '+S.respect+'<br>He asks <b>'+finFmt(S.ask.s)+' × '+S.ask.y+'</b> · '+ctTxt+'</p>'
+    h+='<div class="mttop"><span>'+whenTxt+' · Meeting</span><span>Prepare</span></div><h1>'+E(p.name)+'</h1><p class="mtsub">Agent: '+E(S.ag.name)+' · '+E(S.ag.nick)+' · Respect '+S.respect+'<br>He asks <b>'+finFmt(S.ask.s)+' × '+S.ask.y+'</b> · '+ctTxt+'</p>'
       +'<p class="mtsub">Meeting '+S.meeting+'. Watch his signs: they show his patience, and when he bluffs.</p><div class="mth">FACTS · KEEP '+MT_X.keep+' OF '+S.facts.length+'</div>';
     S.facts.forEach(function(f){ var on=S.kept.indexOf(f.id)>=0; h+='<button class="mtfact'+(on ? ' on' : '')+'" id="mtFact_'+f.id+'" data-fact="'+f.id+'" onclick="mtKeptTog(\''+f.id+'\')"><i class="dot"></i><span>'+f.html+'<span class="tag">'+f.tag+'</span></span></button>'; });
     h+='<div class="mtcnt" id="mtCnt">'+S.kept.length+' of '+MT_X.keep+' kept</div><div class="mth">WHAT YOU CAN GIVE</div><div class="mtsub">Max years</div><div class="mtyrs">'+[1, 2, 3, 4, 5].map(function(y){ return '<button id="mtYear'+y+'" class="'+(S.maxY===y ? 'on' : '')+'" onclick="mtYears('+y+')">'+y+'</button>'; }).join('')+'</div>';
@@ -20927,7 +20946,7 @@ function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); 
     h+='</div><div class="mthint">Tap a bubble, or use the arrow keys.</div>'; }
   else { var r=S.result, rd=r.kind==='ready', lab=MT_RES[r.hung ? 'hung' : r.kind], pm=Object.keys(S.gave).filter(function(k){ return S.gave[k]; }).map(function(k){ return MT_PMTXT[k]; });
     var line=mtFill(S, lab.line.replace('{pmTxt}', pm.length ? ', with '+pm.join(' and ') : ''), 'N');
-    h+='<div class="mttop"><span>OFFICE · After the meeting</span><span>'+careerDateTxt(c, c.date).split(' ')[0]+'</span></div><div class="mtphone">'+mtRing(r.respectAfter, 'small', mtFaceHtml(S.ag, (r.hung || r.kind==='insulted') ? 'angry' : (r.kind==='stalled' ? 'guard' : (r.kind==='big' || rd ? 'happy' : 'flat')), 'mtFace2'))+'<div class="mtname">'+E(S.ag.name)+'</div>'
+    h+='<div class="mttop"><span>OFFICE · After the meeting</span><span>'+E(whenTxt.replace(/^\w+ · /, '').replace(' 10:00', ''))+'</span></div><div class="mtphone">'+mtRing(r.respectAfter, 'small', mtFaceHtml(S.ag, (r.hung || r.kind==='insulted') ? 'angry' : (r.kind==='stalled' ? 'guard' : (r.kind==='big' || rd ? 'happy' : 'flat')), 'mtFace2'))+'<div class="mtname">'+E(S.ag.name)+'</div>'
       +'<div class="mtres '+(r.hung ? 'insulted' : r.kind)+'" id="mtRes">'+lab.label+'</div><div class="mtsay">“'+E(line)+'”</div></div>';
     if(rd){ h+='<div class="mtcontract"><h2>Contract · '+E(p.name)+'</h2><div class="rw"><span>Salary</span><b>'+finFmt(S.offer.s)+'</b></div><div class="rw"><span>Years</span><b>'+S.offer.y+'</b></div>'
         +'<div class="rw"><span>Promise</span><b>'+(pm.length ? E(pm.join(', ')) : 'None')+'</b></div><div class="rw"><span>Cap space after</span><b>'+finFmt(agCapSpace(c, p)-S.offer.s)+'</b></div><div class="rw"><span>Agent</span><b>'+E(S.ag.name)+'</b></div></div>'
@@ -20935,7 +20954,7 @@ function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); 
         +'<div class="mtbtns col"><button class="mtbtn ok mtwide" id="mtSignBtn" onclick="mtSign()">Sign</button><button class="mtbtn mtwide" id="mtNotNow" onclick="mtNot()">Not now</button></div>'; }
     else { h+='<div class="mtdrows"><div class="drow"><span>He asked</span><b>'+finFmt(r.oldAsk.s)+' × '+r.oldAsk.y+'</b></div><div class="drow"><span>Now he asks</span><b class="'+(r.newAsk.s<r.oldAsk.s ? 'up' : (r.newAsk.s>r.oldAsk.s ? 'dn' : ''))+'">'+finFmt(r.newAsk.s)+' × '+r.newAsk.y+'</b></div>'
         +'<div class="drow"><span>Your offer</span><b>'+finFmt(r.offer.s)+' × '+r.offer.y+'</b></div><div class="drow"><span>Gap</span><b>'+finFmt(Math.max(0, r.gap))+'</b></div></div>'
-        +'<div class="mtpanel" id="mtNext">'+(r.day!=null ? 'Next meeting: <b>'+careerDateTxt(c, r.day)+' 10:00</b>'+((r.kind==='insulted' || r.hung) ? ' (he is angry: two weeks)' : '') : 'No day is left this season.')+'</div>'
+        +'<div class="mtpanel" id="mtNext">'+(mtNextLbl(c, r) ? 'Next meeting: <b>'+E(mtNextLbl(c, r))+'</b>'+((r.kind==='insulted' || r.hung) ? (S.mode==='sum' ? ' (he is angry: three steps)' : ' (he is angry: two weeks)') : '') : mtNoneTxt(S.mode))+'</div>'
         +'<div class="mtpanel">Respect '+(r.delta>0 ? '<b class="up">+'+r.delta+'</b>' : (r.delta<0 ? '<b class="dn">'+r.delta+'</b>' : '<b>0</b>'))+' ('+r.respectBefore+' &rarr; '+r.respectAfter+').</div>'; }
     var good=[], bad=[]; S.results.forEach(function(x){ if(!x.tag || !MT_LESSONS[x.tag]) return; var list=(x.tag==='repeat' || x.tag==='early' || x.tag==='badfaith') ? bad : (x.p>0 ? good : (x.p<0 ? bad : null)); if(list && list.indexOf(x.tag)<0) list.push(x.tag); }); if(r.hung) bad.unshift('walked');
     function rows(l){ return l.slice(0, 3).map(function(t){ var L=MT_LESSONS[t]; return '<div class="lrow">'+E(L[0])+(L[1] ? ' <span class="src">'+L[1]+'</span>' : '')+'</div>'; }).join(''); }
@@ -20949,7 +20968,10 @@ function agBtns(c, p){   // les boutons du bas de la conversation : [{t, f, g : 
   if(careerCoachOn(c)) return [];   // v781 : Coach only : pour regarder, aucun bouton (« Your GM decides. »)
   var m=agMode(c, p), n=p.ag ? p.ag.n||0 : 0, B=[]; if(m==='none') return B;
   if(m==='counter'){ var co=p.ag.co; B.push({t:'Accept '+finFmt(co.s)+' × '+co.y, f:agAccept, g:1}); B.push((n<AG_X.max || p.ag.bid) ? {t:(p.ag.bid ? 'New offer' : 'New offer ('+(AG_X.max-n)+' left)'), f:agNewOffer} : {t:'Hang up', f:agHang}); return B; }
-  B.push({t:'What does he want?', f:function(){ agAsk('want'); }}); B.push({t:'How is his family?', f:function(){ agAsk('fam'); }}); if(m==='offer'){ if(c.phase==='regular' && !c.job && mtHard(c, p)){ if(!mtBook(c, p)) B.push({t:'Set a meeting', f:mtSet, g:1, id:'meet'}); } else B.push({t:'Make an offer ▸', f:agOfferOpen, g:1}); } return B; }   // v840 : un joueur d'un agent dur : la rencontre remplace l'offre (en saison)
+  B.push({t:'What does he want?', f:function(){ agAsk('want'); }}); B.push({t:'How is his family?', f:function(){ agAsk('fam'); }}); if(m==='offer'){ var md=mtMode(c), hd=mtHard(c, p);
+    if(hd && (md==='reg' || md==='camp')){ if(!mtBook(c, p)) B.push({t:'Set a meeting', f:mtSet, g:1, id:'meet'}); }   // v840 : un joueur d'un agent dur : la rencontre remplace l'offre (en saison) ; v841 : aussi au camp (un jour du camp)
+    else if(hd && md==='sum'){ var wt=mtWait(c, p); if(wt) B.push({t:'Meet again: '+wt, f:function(){}, dis:1, id:'meet'}); else B.push({t:'Meet now', f:mtNow, g:1, id:'meet'}); }   // v841 : l'ete : tout de suite (« Meet again » grise tant que son pas n'est pas la)
+    else B.push({t:'Make an offer ▸', f:agOfferOpen, g:1}); } return B; }
 function cellBtn(x, B, t, fill, line, fs){ offRR(x, B, fill); if(line){ x.strokeStyle=line; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(B.x, B.y, B.w, B.h, 10); else x.rect(B.x, B.y, B.w, B.h); x.stroke(); }
   x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold '+(fs||30)+'px '+OFF_SANS; x.fillText(t, B.x+B.w/2, B.y+B.h/2+(fs ? fs*0.36 : 11), B.w-(fs ? 8 : 24)); }   // v830 : fs : un petit bouton
 function cellToneRow(x, Z, y, h, fn, dis){   // v772 : Mean / Neutral / Nice cote a cote (rouge, gris, vert) ; dis : grise, sans zone
@@ -21017,7 +21039,7 @@ function cellDrawAgents(x, c){
   if(p) cellRelBar(x, c, 'ag:'+p.uid, 20, 160, 480);
   if(N){ var ry=top-84; cellToneRow(x, Z, ry, 64, agReact, false); x.textAlign='left'; x.fillStyle='#8fa0b5'; x.font='bold 22px '+OFF_SANS; x.fillText('Answer:', 26, ry-10); bot=ry-34; }
   cellThread(x, c, M, tTop, bot, Z, {up:{x:AU.aup.x, y:tTop+8, w:76, h:76}, dn:{x:AU.aup.x, y:bot-80, w:76, h:76}});
-  if(B.length){ x.fillStyle='#26303d'; x.fillRect(0, top-6, CELL_W, 3); B.forEach(function(b, i){ var R={x:20, y:top+i*96, w:480, h:84}; cellBtn(x, R, b.t, b.g ? '#2e7d4f' : '#232b38', b.g ? '#4fc27d' : '#3a4658'); Z.push({B:R, f:b.f}); }); }
+  if(B.length){ x.fillStyle='#26303d'; x.fillRect(0, top-6, CELL_W, 3); B.forEach(function(b, i){ var R={x:20, y:top+i*96, w:480, h:84}; cellBtn(x, R, b.t, b.dis ? '#1a2029' : (b.g ? '#2e7d4f' : '#232b38'), b.dis ? '#2a3441' : (b.g ? '#4fc27d' : '#3a4658')); if(!b.dis) Z.push({B:R, f:b.f}); }); }
   else if(careerCoachOn(c) && !cpt){ x.fillStyle='#26303d'; x.fillRect(0, top-6, CELL_W, 3); x.textAlign='center'; x.fillStyle='#e8a838'; x.font='bold 28px '+OFF_SANS; x.fillText('Your GM decides.', CELL_W/2, top+44); } }   // v781 : Coach only : on regarde
 function agPanelHtml(c){   // sans 3D : la meme chose en HTML (boutons a vrais clics : data-ag, data-agq, data-ago, data-agp)
   var s=AGS.scr, p=AGS.u!=null ? agFind(c, AGS.u) : null, E=careerEsc, h='', hd=function(t, sub, av){ return '<div class="cellhd"><button class="mbtn sm" id="cellBack" onclick="'+(s==='list' ? 'cellClose()' : 'agBack()')+'">‹ Back</button>'+(av ? '<span class="cellav"></span>' : '')+'<b>'+E(t)+'</b><small>'+E(sub)+'</small></div>'; };
@@ -21036,7 +21058,7 @@ function agPanelHtml(c){   // sans 3D : la meme chose en HTML (boutons a vrais c
   var cpt=(AGS.u==='cap'), M=agThread(c, AGS.u), B=cpt ? [] : (p ? agBtns(c, p) : []);   // v828 : cpt = le fil du capitaine (ses boutons : capA0..2)
   var gw=(p || cpt) ? null : agWho(c, AGS.u);
   h=hd(cpt ? capHead(c)[0] : (p ? p.name+"'s agent" : (gw ? gw.p.name+"'s agent" : 'Agent news')), cpt ? capHead(c)[1] : (p ? agPosTxt(c, p)+' · '+finRating(p)+' · age '+(p.age||'?') : (gw ? gw.w : 'Your players\' agents')), !!p || cpt || !!gw)+(p ? relBarHtml(c, 'ag:'+p.uid) : '')+'<div class="celllist" id="cellList">'+(M.length ? M.map(function(m, i){ return (i===0 || cellWhen(c, M[i-1])!==cellWhen(c, m) ? '<div class="celldate">'+E(cellWhen(c, m))+'</div>' : '')+'<div class="cellb'+(m.me ? ' me' : '')+(m.x ? ' '+m.x : '')+'">'+E(m.t)+'</div>'; }).join('') : '<div class="celldate">No messages yet.</div>')+'</div>';
-  var ids=['want', 'fam', 'offer'], rr0=p ? relRowHtml(c) : ''; h+=rr0; if(cpt){ var cb=capBtns(c); if(cb.length) h+='<div class="agbtns">'+cb.map(function(b, i){ return '<button class="mbtn" id="capA'+i+'" onclick="capBtnGo('+i+')">'+E(b.t)+'</button>'; }).join('')+'</div>'; return h; }   /* v828 : le capitaine : 3 reponses */ if(careerCoachOn(c)) h+='<div class="celldate" id="gmDecides">Your GM decides.</div>'; if(B.length) h+='<div class="agbtns">'+B.map(function(b, i){ var m=agMode(c, p), id=m==='counter' ? (i===0 ? 'agAccept' : (b.t==='Hang up' ? 'agHang' : 'agNew')) : ids[i]; return '<button class="mbtn'+(b.g ? ' play' : '')+'" '+(m==='counter' ? 'id="'+id+'"' : 'data-agq="'+(b.id||id)+'"')+' onclick="agBtnGo('+i+')">'+E(b.t)+'</button>'; }).join('')+'</div>';
+  var ids=['want', 'fam', 'offer'], rr0=p ? relRowHtml(c) : ''; h+=rr0; if(cpt){ var cb=capBtns(c); if(cb.length) h+='<div class="agbtns">'+cb.map(function(b, i){ return '<button class="mbtn" id="capA'+i+'" onclick="capBtnGo('+i+')">'+E(b.t)+'</button>'; }).join('')+'</div>'; return h; }   /* v828 : le capitaine : 3 reponses */ if(careerCoachOn(c)) h+='<div class="celldate" id="gmDecides">Your GM decides.</div>'; if(B.length) h+='<div class="agbtns">'+B.map(function(b, i){ var m=agMode(c, p), id=m==='counter' ? (i===0 ? 'agAccept' : (b.t==='Hang up' ? 'agHang' : 'agNew')) : ids[i]; return '<button class="mbtn'+(b.g ? ' play' : '')+(b.dis ? ' dis' : '')+'" '+(m==='counter' ? 'id="'+id+'"' : 'data-agq="'+(b.id||id)+'"')+(b.dis ? ' disabled aria-disabled="true"' : '')+' onclick="agBtnGo('+i+')">'+E(b.t)+'</button>'; }).join('')+'</div>';
   return h; }
 function agBtnGo(i){ var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null; if(!p) return; var B=agBtns(c, p); if(B[i]) B[i].f(); }
 function cellSig(c){ return CELL.scr+'|'+CELL.conv+'|'+CELL.off+'|'+c.date+'|'+cellMsgs(c).length+'|'+cellUnread(c)+'|'+cellUnread(c, 'owner')+'|'+AGS.scr+'|'+AGS.u+'|'+AGS.off+'|'+(AGS.of ? AGS.of.s+','+AGS.of.y+','+AGS.of.pm.ice+AGS.of.pm.cup+AGS.of.pm.nt+'/'+(AGS.of.nt||[]).join('')+'/'+(AGS.of.rl||0) : '')+'|'+(GMS.ln ? [GMS.ln.u, GMS.ln.until, GMS.ln.sh, GMS.ln.fee, GMS.ln.dir].join(',') : '')+'|'+GMS.scr+'|'+GMS.k+'|'+GMS.off+'|'+GMS.po+'|'+GMS.side+'|'+(GMS.tr ? GMS.tr.get.join(',')+'/'+GMS.tr.give.join(',')+'/'+GMS.tr.cash : '')+'|'+(c.trn||[]).length+'|'+Object.keys(c.gmo||{}).map(function(k){ return k+(c.gmo[k] && c.gmo[k].un!=null ? ':'+c.gmo[k].un : ''); }).join()+'|'+(GMS.k && c.teams[GMS.k].gm && c.teams[GMS.k].gm.co ? 'co' : '')+'|'+ogSig(c)+'|'+relSig(c)+'|'+((c.cap && c.cap.v && c.cap.v.q) ? c.cap.v.q.k+c.cap.v.q.st : ''); }   // v772 : les relations ; v769 : la jauge, les objectifs, le bouton   // v739 : ce qui change l'image ; v740 : les GMs
@@ -21335,7 +21357,7 @@ function offHub(c){   // la vue de la porte : la bulle du coach, la barre de bou
   else if(c.phase==='regular'){ var nx=careerMyNext(c); say=careerDateTxt(c, c.date)+'. '+(nx ? 'Next game: '+careerDateTxt(c, nx.date)+' '+(nx.home?'vs':'at')+' '+careerEsc(c.teams[nx.opp].full)+(nx.cup ? (nx.cup.ch ? ' (Champions Cup)' : ' (League Cup)') : '')+'.' : (champLive(c) ? champNextTxt(c) : 'No more games this season.')); play='<button class="mbtn play" id="offPlay" onclick="offNextGame()">▶ Next game</button>'; }   // v708 : un jour sans match : ▶ Next game ouvre les lignes, qui offrent ⏭ Next day
   else if(sumWk(c)){ say=sumHubTxt(c)+'.'; play=sumWeekBtn(c, 'offSummer'); }   // v794 : l'ete : Next week
   else if(c.phase==='done'){ say='The season is over.'; play='<button class="mbtn play" id="offSeason" onclick="offContinue()">🏆 Season summary</button>'; }
-  var mtb=mtToday(c); if(mtb){ say=careerDateTxt(c, c.date)+' — you have a meeting at 10:00.'; play='<button class="mbtn play" id="offMeeting" onclick="mtOpen()">🤝 '+careerEsc(mtLabel(c, mtb))+'</button>'; }   // v840 : un jour de rencontre : le bouton remplace Next game
+  var mtb=mtToday(c); if(mtb){ say=(tcCampDay(c)!=null ? 'Camp day '+(c.tc.d+1) : careerDateTxt(c, c.date))+' — you have a meeting at 10:00.'; play='<button class="mbtn play" id="offMeeting" onclick="mtOpen()">🤝 '+careerEsc(mtLabel(c, mtb))+'</button>'; }   // v840 : un jour de rencontre : le bouton remplace Next game
   document.getElementById('offSay').innerHTML='<div class="who">'+(careerGmOn(c) ? 'GM' : 'COACH'+(T.coach ? ' '+careerEsc(String(T.coach.name).toUpperCase()) : ''))+'</div>'+say+(CAREER_MSG ? '<div class="cmsg">'+CAREER_MSG+'</div>' : '')+finCapBanner(c)+'<small>'+sub+'</small>';   // v738 : « Over the cap: release a player »
   var gold=offWaiting(c).length;   // v611 : les aimants dores -> une pastille sur Lines (v620 : ceux qui peuvent placer ou choisir)
   if(OFF_WAITQ){ var wq=offWaiting(c).map(function(p){ return '<b>'+careerEsc(offSurname(p.name))+'</b>'; });   // v618 : ▶ Next game -- des convoques attendent encore
@@ -21932,7 +21954,8 @@ function sumJ1Html(c){ var E=careerEsc, st=sumEnsure(c), T=c.teams[c.my], coach=
   shown.forEach(function(p){ var pr=(p.pri||[])[0]||'money', n=(st.ao[p.uid]||[]).length, o=st.off[p.uid], sel=(SUMSEL===p.uid);
     h+='<div class="camprow sumrow'+(sel ? ' sel' : '')+(o ? ' mine' : '')+'" data-sum="'+p.uid+'" onclick="sumSel('+p.uid+')"><span class="campic">'+SUM_PI[pr]+'</span><span class="sumtx"><b>'+E(p.name)+' · '+E(p.pos||'?')+' · '+(p.age||'?')+'</b><small>Now '+faRating(p)+' · asks '+agTerms({s:finAsk(p), y:agYearsWanted(p)})+' · '+sumRowTxt(c, p)+(n ? ' · '+n+' offer'+(n===1 ? '' : 's') : '')+'</small></span><span class="sumst">'+(o ? 'your offer: '+finFmt(o.s)+' × '+o.y : '—')+'</span></div>';
     if(sel && !coach){ var ed=st.edit && st.edit.u===p.uid ? st.edit : null;
-      if(!ed) h+='<button class="mbtn play" id="sumOffer" onclick="sumOffer()">💼 Make an offer</button>';
+      if(!ed && mtHard(c, p)){ var wt=mtWait(c, p); h+=wt ? '<button class="mbtn dis" id="sumMeet" disabled aria-disabled="true">Meet again: '+E(wt)+'</button>' : '<button class="mbtn play" id="sumMeet" onclick="sumMeet()">🤝 Meet now</button>'; }   // v841 : un agent dur : la rencontre remplace l'offre (tout de suite)
+      else if(!ed) h+='<button class="mbtn play" id="sumOffer" onclick="sumOffer()">💼 Make an offer</button>';
       else h+='<div class="sumed"><div class="sumedr"><span>Salary</span><button class="mbtn sm" id="sumSalDn" onclick="sumSal(-1)">−</button><b>'+finFmt(ed.s)+'</b><button class="mbtn sm" id="sumSalUp" onclick="sumSal(1)">+</button></div><div class="sumedr"><span>Years</span><button class="mbtn sm" id="sumYrDn" onclick="sumYr(-1)">−</button><b>'+ed.y+'</b><button class="mbtn sm" id="sumYrUp" onclick="sumYr(1)">+</button></div>'
         +'<button class="mbtn play" id="sumSend" onclick="sumSend()">✅ Send offer</button>'+(o ? '<button class="mbtn" id="sumWd" onclick="sumWd()">Withdraw my offer</button>' : '')+'<button class="mbtn" id="sumCancel" onclick="sumCancel()">Cancel</button></div>'; } });
   if(M.length>shown.length) h+='<button class="mbtn" id="sumMore" onclick="sumMore()">Show more ('+(M.length-shown.length)+' left)</button>';
@@ -21951,6 +21974,7 @@ function sumCall(uid){ var c=CAREER, p=c && agFind(c, uid); if(!p || CELL.on) re
 function sumResign(){ var c=CAREER; if(!c || careerCoachLock() || SUMSEL==null) return; sumCall(SUMSEL); }
 function sumLetGo(){ var c=CAREER, p=c && SUMSEL!=null ? agFind(c, SUMSEL) : null; if(!p || careerCoachLock() || p.ct.nx || sumForced(c)[p.uid]) return; c.sum.lg[p.uid]=1; careerSave(); careerRender(); }
 function sumCtClick(){ var c=CAREER; if(!c || !c.sum || c.sum.ph!=='ct') return; SUMSEL=null; sumCtGo(c); careerSave(); careerGo('sumj1'); }
+function sumMeet(){ var c=CAREER, p=c && SUMSEL!=null ? faFind(c, SUMSEL) : null; if(!p || careerCoachLock() || MTS) return; var bk=mtBlk(c, p); if(bk){ CAREER_MSG='🚫 '+bk.t; careerRender(); return; } mtOpen(p.uid); }   // v841 : July 1 : « Meet now » : la rencontre de l'agent libre choisi
 function sumOffer(){ var c=CAREER, st=c && c.sum, p=st && SUMSEL!=null ? faFind(c, SUMSEL) : null; if(!p || careerCoachLock()) return; var o=st.off[p.uid]; st.edit={u:p.uid, s:o ? o.s : Math.max(FIN_SAL.min, Math.round(finAsk(p)/10000)*10000), y:o ? o.y : agYearsWanted(p)}; careerRender(); }
 function sumSal(d){ var c=CAREER, e=c && c.sum && c.sum.edit; if(!e) return; e.s=Math.max(FIN_SAL.min, Math.round((e.s+d*SUM_X.step)/10000)*10000); careerRender(); }
 function sumYr(d){ var c=CAREER, e=c && c.sum && c.sum.edit; if(!e) return; e.y=Math.max(1, Math.min(5, e.y+d)); careerRender(); }
@@ -22040,7 +22064,7 @@ function tcPracticeNotes(c){ var tc=c.tc, t=TC_X.tests[tc.np % TC_X.tests.length
 function tcEvening(c){ var tc=c.tc, T=c.teams[c.my], ex=[]; (tc.xg || []).forEach(function(u){ var p=tcFind(c, u); if(p && T.skaters.indexOf(p)<0 && p!==T.goalie && p!==T.goalie2) ex.push(p); });
   careerDayEndTeam(T, ex); }   // le soir : MON club seulement (les blessures perdent un jour, l'energie et le plafond remontent) ; c.date, le classement, l'argent ne bougent pas
 function tcAdvance(c){ var tc=c.tc; tc.d++; tc.inv=false; TC_UI.sel=null; if(tc.d>=TC_X.days) tcEndCamp(c); }
-function tcDayRun(c){ var tc=c && c.tc; if(!tc || tc.ph!=='camp' || tc.d==null || tcGameIdx(tc.d)>=0) return false; var T=c.teams[c.my], d=tc.d, rec=null;
+function tcDayRun(c){ var tc=c && c.tc; if(!tc || tc.ph!=='camp' || tc.d==null || tcGameIdx(tc.d)>=0 || mtToday(c)) return false;   /* v841 : un jour de rencontre : le camp n'avance pas */ var T=c.teams[c.my], d=tc.d, rec=null;
   if(careerGmOn(c)) tc.pp[d]={k:'P', b:['i', 'i']};   // GM only : ton coach pratique tous les jours libres (individuel x2), sans plan
   var e=careerPdOf(c, d); if(e && e.k==='P') rec=tcPracticeNotes(c);
   var at=CAREER_BGMSG.length; careerPdMine(c, T); tc.txt=CAREER_BGMSG.splice(at).join(' ');   // « Practice: 1-3-1 trap ★, individual skills. » + les badges
@@ -22080,7 +22104,7 @@ function tcStartMatch(){ var c=CAREER, tc=c.tc; if(careerNoCoach(c)){ careerGo('
 function tcFinishMatch(){ var c=CAREER, tc=c.tc, T=c.teams[c.my], i=CAREER_MATCH.camp.i, o=CAREER_MATCH.opp, a=S.score.A, b=S.score.B, ot=!!S._endOT, so=!!S._endSO; matchSaveClear();
   var rep=careerProgress(), rows=rep.rows.map(function(r){ return {uid:r.uid, st:r.st, gk:r.pos==='G'}; }), inj=(rep.inj || []).map(function(x){ return {n:x.name, d:x.left}; });
   delete T._played; tcRecord(c, o, a, b, ot, so, rows, inj); careerSave(); careerClearLook(); newGame('A'); tcAfterGame(c); careerSave(); careerGo('hub'); }   // pas de discours (c.carry), pas de jour qui passe, rien au classement
-function tcEndCamp(c){ var tc=c.tc, M=tcMembers(c); tc.g=tcLetters(c);
+function tcEndCamp(c){ var tc=c.tc, M=tcMembers(c); c.mt=(c.mt||[]).filter(function(b){ return b.cd==null; });   /* v841 : les rencontres du camp tombent */ tc.g=tcLetters(c);
   M.forEach(function(p){ var L=tc.g[p.uid] || 'C', m0=p.mor || 0; tc.was[p.uid]=tcPotR(p); var k=tcEffect(c, p, L); if(k) tc.up[p.uid]=k; tc.mr[p.uid]=(p.mor || 0)-m0; tcNarrow(p); tc.now[p.uid]=tcPotR(p); });
   tcSplit(c); tc.ph='rep'; tc.pend=null; tc.inv=false; }
 function tcCutChance(c, p){ var X=TC_X.gm, T=c.teams[c.my], v=relGet(c, gtKey(c)).v, ch=X.base+(v-50)*X.rel, tp=finPlayers(T).slice().sort(function(a, b){ return finSalary(b)-finSalary(a); }).slice(0, X.top);
@@ -22137,6 +22161,7 @@ function tcPanelHtml(c){ var E=careerEsc, tc=c.tc, n=(TC_UI.sel==null ? tc.d : T
   if(!careerGmOn(c) && n>=tc.d) h+='<div class="tcpb">'+pdBtnsHtml(c, n)+'</div>';
   return h+'</div>'; }
 function tcBtnsHtml(c){ var E=careerEsc, tc=c.tc, d=tc.d, gi=tcGameIdx(d), gmOn=careerGmOn(c), ng=tcNextGameDay(tc), h='';
+  var mtb=mtToday(c); if(mtb && gi<0) return '<button class="mbtn play" id="careerMeeting" onclick="mtOpen()">🤝 '+E(mtLabel(c, mtb))+'</button>';   // v841 : un jour de rencontre au camp : le bouton de la rencontre
   if(gi>=0) return '<button class="mbtn play" id="tcGame" onclick="tcGameClick()">🏒 Game '+(gi+1)+' vs '+E(champCity(c, tc.opp[gi]))+(gmOn ? ' · ⏩ Sim' : '')+'</button>';
   if(gmOn){ if(ng!=null){ var gj=tcGameIdx(ng); return '<button class="mbtn play" id="tcToGame" onclick="tcToGame()">⏩ Go to Game '+(gj+1)+' vs '+E(champCity(c, tc.opp[gj]))+' · Sim</button>'; } return '<button class="mbtn play" id="tcNext" onclick="tcNextDay()">⏭ Finish the camp</button>'; }
   h+='<button class="mbtn play" id="tcNext" onclick="tcNextDay()">⏭ Next day</button>';
