@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v852</title>
+<title>Deck 3D v853</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1720,7 +1720,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v852';
+var GAME_VERSION='v853';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -5004,7 +5004,7 @@ function chIgDays(p){ var d=CH_X.igDays, tm=chTemp(p), pr=p.pri||[];
   if((p.age||26)<=23) d*=CH_X.igFast; if(tm==='leader' || tm==='steady') d*=CH_X.igFast; if(tm==='hothead') d*=CH_X.igSlow; if(pr[0]==='loyal' || pr[0]==='city') d*=CH_X.igSlow;
   return Math.max(CH_X.igMin, Math.min(CH_X.igMax, d)); }
 function chIgTick(p){ if(!p || !p.ig) return; p.ig-=1/chIgDays(p); if(p.ig<=1e-9) delete p.ig; }   // un jour
-function chIgK(p){ var k=(p && p.ig>0) ? 1-CH_X.ig*Math.min(1, p.ig) : 1; return (p && p.sg>0) ? k*(1-PL_X.sulk) : k; }   // v851 : p.sg = il boude (rencontre SULKING) : -5 % encore, quelques matchs   // le facteur sur ses notes de match
+function chIgK(p){ var k=(p && p.ig>0) ? 1-CH_X.ig*Math.min(1, p.ig) : 1; k=(p && p.sg>0) ? k*(1-PL_X.sulk) : k; return (p && p.pl && p.pl.q) ? k*(1-PQ_X.dip) : k; }   // v853 : le discret en etat de signes : -3 % cache   // v851 : p.sg = il boude (rencontre SULKING) : -5 % encore, quelques matchs   // le facteur sur ses notes de match
 function chIgPct(p){ return ((p && p.ig>0) ? Math.round(CH_X.ig*Math.min(1, p.ig)*100) : 0)+((p && p.sg>0) ? Math.round(PL_X.sulk*100) : 0); }   // « -3 % » sur l'aimant
 var CH_IGKEYS={tir:1, passe:1, vitesse:1, physique:1, defense:1, maniement:1, arret100:1, couverture100:1};   // les notes de match qui baissent (pas la Pressure ni le Conditioning)
 function chIgScale(v, p){ var k=chIgK(p); return (k===1 || typeof v!=='number') ? v : Math.round(v*k); }
@@ -14590,7 +14590,7 @@ function careerStatusTag(p){ var o=[];   // v489 : blessure, rouille, sequelle e
   if(p.inj) o.push('<span class="cinjt">🚑 '+p.inj.t+' · out '+careerDaysTxt(p.inj.left)+'</span>');
   if(p.rust>0) o.push('<span class="cst">Rusty</span>');
   if(p.seq && p.seq.left>0) o.push('<span class="cst">'+p.seq.t+': '+p.seq.k.map(function(k){ return CAREER_ABBR[k]+' −'+careerSeqMalus(p, k); }).join(' ')+' ('+p.seq.left+')</span>');
-  if(p.rest) o.push('<span class="cst">In the stands</span>'); if(p.mx) o.push('<span class="cinjt">WANTS OUT</span>'); if(p.sg>0) o.push('<span class="cst">SULKING</span>');   // v851   // v517
+  if(p.rest) o.push('<span class="cst">In the stands</span>'); if(p.mx) o.push('<span class="cinjt">WANTS OUT</span>'); if(p.sg>0) o.push('<span class="cst">SULKING</span>'); if(p.pl && p.pl.q && p.pl.q.s>0) o.push('<span class="cst">Off lately</span>');   // v851 ; v853   // v517
   return o.length ? ' '+o.join(' ') : ''; }
 function careerRestBtn(p){ return '';   /* v517 : l'ecran Match lineup remplace le bouton Rest */ return p.inj ? '' : '<button class="mbtn sm crest'+(p.rest?' on':'')+'" data-uid="'+p.uid+'" onclick="event.stopPropagation();careerRest('+p.uid+')">'+(p.rest?'Resting':'Rest')+'</button>'; }
 function careerRest(uid){ if(careerGmLock()) return; var T=CAREER.teams[CAREER.my], p=careerPlayerByUid(T, uid); if(!p || p.inj) return;
@@ -20083,7 +20083,7 @@ function mpHtmlPlayers(c){
     sc[1].slice().sort(function(a, b){ return (careerWaits(T, b)?1:0)-(careerWaits(T, a)?1:0) || overall(b)-overall(a); }).forEach(function(p){
       var w=careerWaits(T, p), e=careerEn(p), y=p.ct ? p.ct.y : null, bd=w ? '+'+(p.pts>0 ? p.pts : '★') : '';
       h+='<button class="mprow'+(w ? ' gold' : '')+'" id="mpRow'+p.uid+'" onclick="mpTap('+p.uid+')"><span class="mpnm">'+careerEsc(p.name)+vetMark(p)+' <small>'+finPosTxt(T, p)+' · '+p.age+' y</small></span><span class="mppts">'+bd+'</span>'
-        +'<span class="mpr2"><span class="mplvl">LVL '+p.lvl+'</span><span>OVR <b>'+overall(p)+'</b></span><span class="mpen'+(e<50 ? ' low' : '')+'">⚡'+e+'</span>'+(p.inj ? '<span class="mpinj">✚ Injured '+p.inj.left+' g</span>' : '')+(p.mx ? '<span class="mpinj">WANTS OUT</span>' : '')+(p.sg>0 ? '<span class="mpinj">SULKING</span>' : '')+'<span class="mpsal">'+finFmt(finSalary(p))+(y!=null ? ' · '+y+' yr'+(y===1 ? '' : 's') : '')+'</span></span></button>'; }); });
+        +'<span class="mpr2"><span class="mplvl">LVL '+p.lvl+'</span><span>OVR <b>'+overall(p)+'</b></span><span class="mpen'+(e<50 ? ' low' : '')+'">⚡'+e+'</span>'+(p.inj ? '<span class="mpinj">✚ Injured '+p.inj.left+' g</span>' : '')+(p.mx ? '<span class="mpinj">WANTS OUT</span>' : '')+(p.sg>0 ? '<span class="mpinj">SULKING</span>' : '')+(plqOff(p) ? '<span class="mpinj">OFF LATELY</span>' : '')+'<span class="mpsal">'+finFmt(finSalary(p))+(y!=null ? ' · '+y+' yr'+(y===1 ? '' : 's') : '')+'</span></span></button>'+plqRowBtn(c, p); }); });
   return h+'<button class="mbtn" id="mpBack" onclick="careerGo(\'hub\')">◀ Back to the office</button>'; }
 // ===== v818 : LE BOUTON « OFFERS » DU BUREAU (apercu v818-apercu.png) : un ecran, deux onglets =====
 // « Offers (n) » : RECUES (offres d'echange et de pret des DG c.gmo, agents de tes joueurs en fin de contrat c.ag3) puis ENVOYEES (tes offres aux agents libres c.fao / c.sum.off, surencheres p.ag.bid et c.trb,
@@ -21417,7 +21417,7 @@ function mtSet(){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=null ?
   else { mtAgent(c, p); (c.mt=c.mt||[]).push(camp ? {u:p.uid, ag:mtAgentN(p), cd:d, y:c.season, n:((mk && mk.n) || 0)+1} : {u:p.uid, ag:mtAgentN(p), d:d, n:((mk && mk.n) || 0)+1}); agPush(c, p, false, 'Meeting set: '+(camp ? pdDayTxt(c, d) : careerDateTxt(c, d))+' 10:00.'); }
   CELL.off=0; careerSave(); agRefresh(); }
 function mtNow(){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null; if(!p || AGS.scr!=='chat' || mtMode(c)!=='sum' || !mtHard(c, p) || mtBlk(c, p) || mtWait(c, p) || MTS) return; if(CELL.on) cellClose(); mtOpen(p.uid); }   // v841 : l'ete : « Meet now » du telephone : la rencontre s'ouvre tout de suite, sans reservation
-function mtDay(c){ mtCallDue(c); if(!c.mt || !c.mt.length) return;   // chaque jour : un joueur parti ailleurs (signe, echange) : la rencontre tombe, son agent le dit ; un jour passe : elle tombe
+function mtDay(c){ mtCallDue(c); plqDay(c); if(!c.mt || !c.mt.length) return;   // chaque jour : un joueur parti ailleurs (signe, echange) : la rencontre tombe, son agent le dit ; un jour passe : elle tombe
   c.mt=c.mt.filter(function(b){ if(b.g) return gmmDayKeep(c, b); if(b.pl) return plmDayKeep(c, b); if(b.cd!=null){ if(!(tcOn(c) && tcCampDay(c)!=null && b.y===c.season)) return false; } else if(b.d<c.date) return false; var p=agFind(c, b.u); if(p && (agMine(c, p) || faFind(c, p.uid))) return true;
     var ks=Object.keys(c.teams), city='another club', i, T; for(i=0;i<ks.length;i++){ T=c.teams[ks[i]]; if(careerPlayerByUid(T, b.u)){ city=T.city; break; } }
     finAgentMsg(c, 'He signed with '+city+'.', b.u); return false; }); }
@@ -22579,14 +22579,175 @@ function pvAnswer(color){ var S=MTS, c=CAREER, p=agFind(c, S.u), o=pvStep(S, S.n
   if(o.next.indexOf('END:')===0) plmConclude(o.next.slice(4)); S.phase='react'; S.left=MT_X.reactMs; mtRender(); }
 function pvFeed(S){ var l=S.results[S.results.length-1]; if(!l) return ''; return (l.p>0 ? 'His pride opens a little' : (l.p<0 ? ((l.tag==='kid' || l.tag==='early') ? 'He is hurt. His pride closes' : 'His pride closes a little') : 'No change'))+' · Pride '+S.pride; }
 function pvGauge(S){ var E=careerEsc, i, g='<span class="sign" id="mtSign">'+E(PV_SIGNS.filter(function(x){ return S.pride<=x[0]; })[0][1])+'</span>', pt='<span>Pride</span>'; for(i=0;i<PV_X.max;i++) pt+='<i class="'+(i<S.pride ? '' : 'off')+'"></i>'; return {sign:g, pride:pt}; }
+// ===== v853 : LE DISCRET (25 a 29 ans ; ses choix 2026-12-19 « Les deux », « Les deux », « Oui, code-le » ; docs/PROJECT-NOTES.md « v853 APPROUVEE ») =====
+// Les memes 4 raisons que Dylan, mais il n'ecrit JAMAIS. (1) Des SIGNES : une nouvelle par jour (PQ_X.signAt), une marque « Off lately » sur sa fiche + un bouton « Call him » (My players, sa fiche) des le 1er signe ;
+// son jeu baisse un peu en cachant (PQ_X.dip, chIgK, pas d'etiquette). (2) Sans appel : le jour PQ_X.tmAt un COEQUIPIER ecrit « il ne va pas bien » (le capitaine, sinon un ami : meme trio et 2 saisons au club ensemble,
+// sinon le meme age a 1 an pres) et le fil du coequipier porte le bouton d'appel. (3) Toujours sans appel : le jour PQ_X.tradeAt il demande un echange SANS PREVENIR (p.mx, une nouvelle, moral -20).
+// La rencontre : il parle PEU ; sa jauge est son OUVERTURE (S.op 0 a 8 : CLOSED 0-2 / A LITTLE 3-5 / OPEN 6-8) ; le silence (+2) et les reponses calmes l'ouvrent, presser (« Talk to me ») et les chiffres (-1) le ferment ;
+// le vrai probleme au MOMENT 3 seulement (CLOSED : la version courte) ; nommer le coequipier (bulle bleue, le fait « tm ») : au moment 3 ou plus, ou OPEN = +3 ; avant = -3, il se sent trahi (S.betrayed, p.pl.tt[coequipier] -20).
+// p.pl.q = {w : raison, x, d0 : le jour de la raison, s : signes montres, tm : le coequipier qui a ecrit (-1 : personne)} tant que l'etat dure ; p.pl.tt = {uid coequipier : sa confiance en lui (negatif)}.
+var PQ_X={on:true, chance:0.5, signAt:[1, 2, 3], tmAt:5, tradeAt:9, dip:0.03, max:8, start:2, broken:1, kept:4, little:3, open:6, silence:2, repeatCost:-1, early:-3, late:3, tt:-20};
+PL_NICK.quiet='The Quiet One';
+var PQ_MOODS={shut:'CLOSED', guard:'A LITTLE', open:'OPEN'};
+var PQ_SIGNS=[[2, 'He looks at the table. He says almost nothing.'], [5, 'He glances up now and then. He answers in short words.'], [8, 'He looks you in the eye. He talks.']];
+var PQ_SIGNTX=[["{N} arrived last at practice again.", "{N} came in last to practice again.", "{N} was the last player on the ice at practice."],
+  ["{N} ate alone today.", "{N} ate by himself at the rink today.", "{N} sat alone at lunch today."],
+  ["{N} looks off. His play is down.", "{N} is skating slower than usual. Something is off.", "{N} looks tired in games. His play is down."]];
+var PQ_TM=["Coach, {p} is not doing well. He hardly talks to anyone. You should call him in.", "Coach, I'm worried about {p}. He's not doing well. Call him in, he will come.", "Coach, {p} is not doing well. He won't say it, so I will. Call him in."];
+var PQ_OPEN=["He sits and looks at the table. \"You wanted to see me, coach.\"", "He sits down slowly. \"You called me in, coach.\"", "He comes in and stays standing a moment. \"Coach.\""];
+var PQ_AGSAY=[{broken:"He looks at you for a moment. \"You said you would. I remember.\"", kept:"He sits. \"You kept your word. That's why I came.\"", none:"He sits and waits. \"You called me in again, coach.\""},
+  {broken:"He sits and says nothing for a while. \"You broke your word, coach.\"", kept:"He nods once. \"You did what you said. I noticed.\"", none:"He sits and looks at his hands. \"Again, coach.\""},
+  {broken:"He stands by the door. \"I remember what you said.\"", kept:"He gives a small nod. \"Last time, you kept your word.\"", none:"He comes in without a word. \"Coach.\""}];
+var PQ_SORRY={t:"You're right. I broke my word, and I'm sorry.", tag:'sorry', r:"He looks up. \"Thank you for saying it.\"", d:2, next:'m2'};
+var PQ_M2=["He shrugs. \"I'm fine.\"", "He rubs his neck. \"Just tired.\"", "He looks away. \"It's nothing.\""];
+var PQ_M2B=["He hesitates. \"It's not nothing. It's hard to say.\"", "He rubs his neck. \"I'm not fine. I don't know how to say it.\"", "He looks at you for the first time. \"It's something. I don't know where to start.\""];
+var PQ_REAL={scratch:["He shrugs. \"Two games in the stands. {riv} has {rivS}. I get it. It still stings.\"", "He looks at his hands. \"The stands, twice. {riv} has {rivS}. I'm just not good enough right now.\"", "He looks out the window. \"I sat in the stands twice. {riv} plays ahead of me, with {rivS}. That's all it is.\""],
+  down:["He shrugs. \"Line {uln}, then line {ln}. {riv} has {rivS}. I get it. It still stings.\"", "He looks at his hands. \"I'm on line {ln} now. I used to be on line {uln}. {riv} has {rivS}, and I don't.\"", "He looks out the window. \"I went from line {uln} to line {ln}, and nobody said a word. {riv} has {rivS}.\""],
+  promise:["He shrugs. \"You told me {pmTxt}. It didn't happen. I took your word.\"", "He looks at his hands. \"I was promised {pmTxt}. I believed it. That's the whole thing.\"", "He looks out the window. \"{PmTxt} was part of my deal. It never came. I kept waiting.\""],
+  cap:["He shrugs. \"I wore the {letter}. Now {riv} does. I get it. It still stings.\"", "He looks at his hands. \"The {letter} was the one thing that made me feel I belonged. Now {riv} has it.\"", "He looks out the window. \"I lost the {letter} and nobody told me. {riv} wears it now.\""]};
+var PQ_REALS={scratch:"He shrugs. \"The stands. Twice. That's all.\"", down:"He shrugs. \"Line {ln}. That's all.\"", promise:"He shrugs. \"A promise. That's all.\"", cap:"He shrugs. \"The {letter}. That's all.\""};
+var PQ_REALC={scratch:["It is true. You were in the stands twice, and {riv} played ahead of you.", 'riv'], down:["It is true. You went from line {uln} to line {ln}, and {riv} has {rivS}.", 'riv'], promise:["It is true. I told you {pmTxt}, and I did not deliver.", 'ice'], cap:["It is true. {riv} has the {letter} now. I should have told you first.", 'riv']};
+var PQ_NAME={t:"{tmS} told me you're not doing well.",
+  right:["He looks up. \"He told you that.\" A pause. \"Okay. I'm not doing well.\"", "He lets out a long breath. \"So he noticed.\" He nods slowly. \"Thank you for telling me.\"", "He looks at you for a long moment. \"He cares. That's good to know.\" His shoulders drop."],
+  early:["His face goes cold. \"He had no right.\"", "He stares at the table. \"So that's how it works here. People talk behind my back.\"", "He pushes his chair back. \"I thought that was private.\""]};
+var PQ_RES={motivated:{label:'MOTIVATED', line:["He stands and nods. \"I'll be ready, coach.\"", "He almost smiles. \"Thanks, coach. I needed that.\"", "He shakes your hand. \"You'll see a different player, coach.\""], cls:'big'},
+  calmed:{label:'CALMED', line:["He nods and leaves. \"Okay. I'll try, coach.\"", "He gets up slowly. \"Thanks for talking, coach.\"", "He nods once. \"I'll think about it, coach.\""], cls:'small'},
+  sulking:{label:'SULKING', line:"He leaves without a word. At practice, he keeps to himself.", cls:'stalled'},
+  press:{label:'GOES TO THE PRESS', line:"Headline: {SUR}: \"SOMEBODY IN THIS ROOM TALKS TOO MUCH\"", cls:'insulted'},
+  trade:{label:'TRADE REQUEST', line:"He picks up his bag. \"I want to be traded, coach. Call my agent.\"", cls:'insulted'}};
+var PQ_HEAD='Headline: {SUR}: "SOMEBODY IN THIS ROOM TALKS TOO MUCH"';
+var PQ_LESS={C_good:['A true fact, said after he spoke, showed you listened.', 'Fisher & Ury'], C_bad:['Numbers too early. He heard: you only see a number.', 'Voss'], N_good:['You named how heavy it was and you did not push. He felt safe.', 'Voss'], P_good:['Kind words, said quietly. He needed to hear them.', 'Carnegie'],
+  neg_bad:['You pressed him. A quiet man closes when he is pushed.', 'Voss'], silence:['You let the silence work. He opened a little.', 'Voss'], name_good:['You named your source when he was ready. He could take it.', ''], name_early:['You named his teammate too early. He felt betrayed.', ''],
+  learn:['You showed real interest in him.', 'Carnegie'], promise:['A promise helped. Now you must keep it.', ''], sorry:['You admitted your mistake. He respected that.', 'Carnegie'], repeat:['Same move 3 times in a row. He saw it coming.', '']};
+// ses petits details (une seule fois, a la rencontre 1) : il en dit peu ; le 3e devient « sa femme » si ce joueur est marie
+var PQ_SEC=[
+  [{id:'q0a', next:'m2', note:'His <b>dad</b> texts him a thumbs-up after every game', slip:"He turns his phone over. \"My dad texts me after every game. Just a thumbs-up.\"", learn:["Your dad texts you after every game.", "Every game. Even the bad ones. It helps more than he knows."]},
+   {id:'q0b', next:'m2', note:'He fishes with his <b>grandfather</b> every summer', slip:"He looks out the window. \"I fish with my grandfather every summer. He doesn't talk either.\"", learn:["You fish with your grandfather.", "Same lake since I was six. We catch almost nothing, and it's the best week of the year."]},
+   {id:'q0c', next:'m2', note:'His girlfriend <b>Anna</b> works nights as a nurse', slip:"He rubs his thumb on his phone case. \"Anna works nights. We see each other ten minutes a day.\"", learn:["Anna works nights.", "She's a nurse. She says I'm easier to live with when I'm quiet, which isn't a compliment."]}],
+  [{id:'q1a', next:'m2', note:'His <b>sister</b> sends him a photo of her kids every Sunday', slip:"He glances at his phone. \"My sister sends me a photo of her kids every Sunday. I haven't answered this week.\"", learn:["Your sister sends you photos of her kids.", "Every Sunday. Two boys. They think I'm famous, which is generous."]},
+   {id:'q1b', next:'m2', note:'He draws in a <b>notebook</b> on the team bus', slip:"He taps the table. \"I draw in a notebook on the bus. Nobody knows. I didn't draw this week.\"", learn:["You draw on the bus.", "Faces, mostly. Our trainer is my best model. He doesn't hold still."]},
+   {id:'q1c', next:'m2', note:'His girlfriend <b>Maya</b> teaches music', slip:"He looks at his hands. \"Maya teaches music. She says I never hum anymore.\"", learn:["Maya teaches music.", "Kids, mostly. Violins. She says I hum when I'm happy, and I never noticed."]}],
+  [{id:'q2a', next:'m2', note:'His <b>mom</b> sends a box of cookies to the rink every month', slip:"He sits very still. \"My mom sends a box of cookies to the rink every month. I didn't open this one.\"", learn:["Your mom sends cookies to the rink.", "Every month. The trainer eats half. She pretends not to know."]},
+   {id:'q2b', next:'m2', note:'He feeds a <b>stray cat</b> behind his building', slip:"He shrugs one shoulder. \"There's a stray cat behind my building. I feed it every night. It's the one who waits for me.\"", learn:["You feed a stray cat.", "Gray one. No name. I just call it the cat, and it doesn't mind."]},
+   {id:'q2c', next:'m2', note:'His fiancee <b>Julia</b> is a veterinarian', slip:"He looks at the floor. \"Julia is a vet. She's patient with animals. I'm not sure I'm that easy.\"", learn:["Julia is a vet.", "Small animals. She says I'm her biggest patient, and she's smiling when she says it."]}]];
+var PQ_WIFE={id:'q9w', next:'m2', note:'His <b>wife</b> leaves a note in his bag before every road trip', slip:"He opens his hands. \"My wife leaves a note in my bag before every road trip. I read it on the bus.\"", learn:["Your wife leaves you a note.", "Every road trip. Two lines, never more. I keep them all in a shoebox."]};
+// L'ARBRE : 5 moments (open, m2, real = le vrai probleme au MOMENT 3, plan, close). a.C : le fait bleu (need) ; a.C est remplace par la bulle « nommer le coequipier » si le fait « tm » est garde.
+var PQ_TREE={
+ open:{title:'"You wanted to see me"', say:"",
+  a:{C:{t:"You have {stS} this season. I want to understand why.", need:'st', r:"He looks at the table. \"It's just a slump.\"", d:-1, next:'m2'},
+     N:{t:"You've been quiet lately. I'm not here to push you.", r:"He nods slowly. \"Okay.\"", d:1, next:'m2'},
+     P:{t:"You are a good player, {p}. Take all the time you need.", r:"He half smiles. \"Thanks, coach.\"", d:1, next:'m2'},
+     '-':{t:"Talk to me, {p}. I need to know what is wrong.", r:"He folds his arms. \"Nothing is wrong.\"", d:-3, next:'m2'}},
+  sil:'m2', silR:["He looks at the table. A long moment passes. \"Thanks for not pushing.\"", "He waits. The clock ticks. \"I appreciate that, coach.\"", "He lets out a slow breath. \"Okay. I'm listening.\""]},
+ m2:{title:'"I\'m fine"', say:"",
+  a:{C:{t:"You dressed in {dr5}. I'm not forgetting you.", need:'ice', r:"He nods. \"I know.\"", d:-1, next:'real'},
+     N:{t:"I can see it's heavy. I'm here, and I'm not going anywhere.", r:"He nods. \"Thanks, coach.\"", d:1, next:'real'},
+     P:{t:"Whatever it is, you are not alone in this room.", r:"He looks up. \"That means something.\"", d:1, next:'real'},
+     '-':{t:"I can't help you if you say nothing. Tell me.", r:"He closes up. \"There's nothing to tell.\"", d:-3, next:'real'}},
+  sil:'real', silR:["He waits, then nods. \"Thanks, coach.\"", "He takes a slow breath. \"Okay. Thank you.\"", "He glances at you. \"I'll say it. Give me a second.\""]},
+ real:{title:'The real problem', say:"",
+  a:{C:{t:"", need:'riv', r:"", d:1, next:'plan'},
+     N:{t:"That would hurt anyone. Thank you for telling me.", r:"He nods. \"Thanks for listening.\"", d:2, next:'plan'},
+     P:{t:"You matter to this team, {p}.", r:"He shrugs. \"It doesn't feel like it.\"", d:0, next:'plan'},
+     '-':{t:"That's hockey, {p}. Everyone goes through it.", r:"He closes up. \"Right. Of course.\"", d:-3, next:'plan'}},
+  sil:'plan', silD:1, silR:["He nods slowly. \"Thanks for letting me say it.\"", "He waits a moment. \"Thank you for not talking over me.\"", "He lets out a breath. \"That's the first time I said it out loud.\""]},
+ plan:{title:'"What happens now"', say:["He shrugs. \"So what happens now.\"", "He looks at his hands. \"So what do I do.\"", "He sits back. \"So where does that leave me.\""],
+  a:{C:{t:"Work on your {weak}, and I will watch you myself.", need:'weak', r:"He nods. \"I can do that.\"", d:1, next:'close'},
+     N:{t:"You tell me what you need, and I will try to give it.", r:"He thinks about it. \"I'll let you know.\"", d:1, next:'close'},
+     P:{t:"{pmT}", promise:true, r:"He looks at you. \"Then I'll hold you to it.\"", d:2, next:'close'},
+     '-':{t:"Just work harder, and it will come.", r:"He nods without a word. \"Okay.\"", d:-1, next:'close'}},
+  sil:'close', silD:1, silR:"He waits, then shrugs. \"Okay.\""},
+ close:{title:'His last word', say:["He stands and picks up his bag. \"Thanks for your time, coach.\"", "He gets up slowly. \"That's all I had, coach.\"", "He stops at the door. \"I'll think about it, coach.\""],
+  a:{C:{t:"Your morale is {morW} right now. Don't give up on yourself.", need:'mor', r:"He nods. \"I'll try, coach.\"", d:1, next:'END:auto'},
+     N:{t:"My door is open any time, {p}.", r:"He nods. \"Thanks, coach.\"", d:1, next:'END:auto'},
+     P:{t:"I'm glad we talked, {p}.", r:"He almost smiles. \"Me too.\"", d:1, next:'END:auto'},
+     '-':{t:"Don't make me call you in again.", r:"His face goes blank. \"Understood.\"", d:-1, next:'END:auto'}},
+  sil:'END:auto', silD:1, silR:"He waits a moment, then nods. \"Okay.\""}};
+function pqV(S, x){ return Array.isArray(x) ? x[S.voice] : x; }
+function pqMood(S){ return S.op>=PQ_X.open ? 'open' : (S.op>=PQ_X.little ? 'guard' : 'shut'); }
+function pqKind(op, bt){   // sa fin : completement ferme (0) = TRADE ; trahi : au mieux SULKING (PRESS s'il reste ferme) ; sinon selon son ouverture
+  if(op<=0) return 'trade'; if(bt) return op>=PQ_X.little ? 'sulking' : 'press'; return op>=PQ_X.open ? 'motivated' : (op>=PQ_X.little ? 'calmed' : 'sulking'); }
+function pqNode(S, id){
+  var base=(id==='open') ? S.opener : PQ_TREE[id], n=Object.assign({}, base), W=S.why, V=S.voice; n.a=Object.assign({}, base.a);
+  if(id==='m2') n.say=(S.op>=PQ_X.little ? PQ_M2B : PQ_M2)[V];
+  else if(id==='real'){ n.say=S.op>=PQ_X.little ? PQ_REAL[W][V] : PQ_REALS[W]; n.a.C={t:PQ_REALC[W][0], need:PQ_REALC[W][1], r:"He looks up. \"Thank you for not pretending.\"", d:1, next:'plan'}; }
+  if(Array.isArray(n.say)) n.say=n.say[V];
+  if(S.tm!=null && S.kept.indexOf('tm')>=0) n.a.C={t:PQ_NAME.t, need:'tm', naming:true, d:0, r:'', next:base.a.C.next};
+  return n; }
+function pqOpener(S){ var base=PQ_TREE.open, say=S.meeting===1 ? PQ_OPEN[S.voice] : PQ_AGSAY[S.voice][S.last], n={id:'open', title:S.meeting>1 ? '"Again"' : base.title, say:say, sil:base.sil, silR:base.silR, a:{C:base.a.C, N:base.a.N, P:base.a.P, '-':base.a['-']}};
+  if(S.meeting>1 && S.last==='broken') n.a.N=PQ_SORRY;
+  if(S.slip){ n.say+=' '+S.slip.slip; n.a.P={t:'I hear you. '+S.slip.learn[0], r:S.slip.learn[1], d:2, next:S.slip.next, tag:'learn', secret:S.slip.id}; } return n; }
+function pqMeet(S, c, p){
+  S.results=[]; S.route=[]; S.colors=[]; S.visited=[]; S.exch=0; S.over=false; S.hung=false; S.promise=false; S.sorry=false; S.result=null; S.exploded=false; S.slip=null; S.betrayed=false; S.named=false;
+  S.op=S.last==='broken' ? PQ_X.broken : (S.last==='kept' ? PQ_X.kept : PQ_X.start); S.respect=plmTrust(p); S.mood=pqMood(S);
+  if(S.meeting===1){ var sec=plmSecs(c, p), kn=(p.pl && p.pl.kn) || [], i; for(i=0;i<sec.length;i++) if(kn.indexOf(sec[i].id)<0){ S.slip=sec[i]; break; } }
+  S.opener=pqOpener(S); S.screen='chat'; pqEnter('open'); mtTimerStart(); }
+function pqEnter(id){ var S=MTS; S.nodeId=id; S.node=pqNode(S, id); S.exch++; S.mood=pqMood(S); var need=S.node.a.C.need; S.factOk=!need || S.kept.indexOf(need)>=0;
+  S.line=plmFill(S, S.node.say); S.route.push(S.node.title); S.phase='ask'; S.left=MT_X.timerMs; S.face=null; S.reactText=''; S.chosen=null; mtRender(); }
+function pqStep(S, node, color){   // un coup, pur : d = son ouverture (+ il s'ouvre, - il se ferme)
+  var X=PQ_X, out={color:color, tag:null, promise:false, d:0, betray:false};
+  if(!color){ out.d=node.silD!=null ? node.silD : X.silence; out.r=pqV(S, node.silR); out.next=node.sil; out.tag='silence'; }
+  else { var a=node.a[color]; out.next=a.next; out.promise=!!a.promise; out.secret=a.secret;
+    if(a.naming){ var right=S.exch>=3 || S.op>=X.open; out.d=right ? X.late : X.early; out.r=PQ_NAME[right ? 'right' : 'early'][S.voice]; out.tag=right ? 'name_good' : 'name_early'; out.betray=!right; }
+    else { out.d=a.d; out.r=pqV(S, a.r); out.tag=a.tag || (out.promise ? 'promise' : (color==='-' ? 'neg' : color)+(out.d>0 ? '_good' : (out.d<0 ? '_bad' : ''))); if(/^(C|N|P|neg)$/.test(out.tag)) out.tag=null; }
+    var cs=S.colors; if(cs.length>=PL_X.repeatAt-1 && cs.slice(-(PL_X.repeatAt-1)).every(function(q){ return q===color; })){ out.d+=X.repeatCost; out.tag='repeat'; } }
+  out.op=capCl(S.op+out.d, 0, X.max); var bt=S.betrayed || out.betray;
+  if(out.op<=0 && out.next.indexOf('END:')!==0) out.next='END:auto';
+  if(out.next==='END:auto') out.next='END:'+pqKind(out.op, bt);
+  return out; }
+function pqAnswer(color){ var S=MTS, c=CAREER, p=agFind(c, S.u), o=pqStep(S, S.node, color); if(!p){ mtClose(); return; }
+  if(o.secret && o.tag==='learn'){ var po=plmO(p); po.kn=po.kn||[]; if(po.kn.indexOf(o.secret)<0) po.kn.push(o.secret); }
+  if(o.tag==='name_good' || o.tag==='name_early') S.named=true;
+  if(o.betray){ S.betrayed=true; var pt=plmO(p); pt.tt=pt.tt||{}; pt.tt[S.tm]=(pt.tt[S.tm]||0)+PQ_X.tt; }   // il ne fait plus confiance a ce coequipier
+  if(color) S.colors.push(color); if(o.promise) S.promise=true; if(o.tag==='sorry') S.sorry=true; S.visited.push(S.nodeId);
+  S.results.push({mood:S.mood, color:color, d:-o.d, p:o.d, tag:o.tag, title:S.node.title, hot:false, boom:false}); S.op=o.op; S.mood=pqMood(S); S.chosen=color; S.next=o.next;
+  S.reactText=plmFill(S, o.r); S.face=o.d>0 ? 'happy' : (o.d<0 ? 'upset' : 'flat');
+  if(o.next.indexOf('END:')===0) plmConclude(o.next.slice(4)); S.phase='react'; S.left=MT_X.reactMs; mtRender(); }
+function pqFeed(S){ var l=S.results[S.results.length-1]; if(!l) return ''; return (l.p>0 ? 'He opens up a little' : (l.p<0 ? (l.tag==='name_early' ? 'He feels betrayed. He closes up' : 'He closes up a little') : 'No change'))+' · Open '+S.op; }
+function pqGauge(S){ var E=careerEsc, i, g='<span class="sign" id="mtSign">'+E(PQ_SIGNS.filter(function(x){ return S.op<=x[0]; })[0][1])+'</span>', pt='<span>Open</span>'; for(i=0;i<PQ_X.max;i++) pt+='<i class="'+(i<S.op ? '' : 'off')+'"></i>'; return {sign:g, pride:pt}; }
+// ----- les signes, l'appel, le coequipier, l'echange sans prevenir -----
+function plqOff(p){ return !!(p && p.pl && p.pl.q && p.pl.q.s>0); }
+function plqSignTxt(c, p, i){ return PQ_SIGNTX[i][plmVoice(p)].replace('{N}', offSurname(p.name)); }
+function plqMateTxt(c, tm, p){ return PQ_TM[plmVoice(tm)].replace(/\{p\}/g, plmFirst(p)); }
+function plqMate(c, p){   // le coequipier qui t'ecrit : le capitaine ; sinon un ami (meme trio, 2 saisons au club ensemble) ; sinon le meme age a 1 an pres ; le plus petit uid d'abord
+  var T=c.teams[c.my], mates=T.skaters.filter(function(q){ return q!==p && !q.ln; }).sort(function(a, b){ return a.uid-b.uid; }), cp=c.cap, i;
+  if(cp && cp.c!=null && cp.c!==p.uid){ for(i=0;i<mates.length;i++) if(mates[i].uid===cp.c) return mates[i]; }
+  var ln=plmLineCh(T, p), fr=mates.filter(function(q){ return plmLineCh(T, q)===ln && capSeasons(c, q)>=2 && capSeasons(c, p)>=2; }); if(fr.length) return fr[0];
+  var ag=mates.filter(function(q){ return Math.abs((q.age||0)-(p.age||0))<=1; }); return ag[0] || null; }
+function plqStart(c, p, why, x){   // v853 : le discret n'ecrit pas : ses signes commencent ; renvoie faux (il n'a rien ecrit)
+  var o=plmO(p); x=x||{};
+  if(why==='down'){ var cu=String(o.g||'').slice(-1), us=plmUsual(String(o.g||'').slice(0, -3)); x.ln=/[1-4]/.test(cu) ? String(Math.min(3, +cu)) : '3'; x.uln=String(us!=null ? Math.min(3, us) : 1); }
+  o.q={w:why, x:x, d0:c.date, s:0}; return false; }
+function plqCan(c, p){ return !!c && !!p && plqOff(p) && !careerCoachOn(c) && !MTS && c.phase==='regular' && mtMode(c)==='reg' && !plmBooked(c, p) && agMine(c, p); }
+function plqCall(c, p){   // toi, tu l'appelles : la rencontre le lendemain (ou le 1er jour libre), comme celles des autres
+  if(!plqCan(c, p)) return false; var q=p.pl.q, d=plmFindDay(c, c.date+1); if(d==null) return false;
+  (c.mt=c.mt||[]).push({pl:1, u:p.uid, d:d, n:(p.pl.n||0)+1, why:q.w, x:q.x||{}, q:1, tm:(q.tm!=null && q.tm>=0) ? q.tm : null});
+  agPush(c, p, false, 'Meeting set: '+careerDateTxt(c, d)+' 10:00.'); return true; }
+function plqCallUi(uid){ var c=CAREER, p=c ? agFind(c, uid) : null; if(!p || !plqCall(c, p)) return; careerSave(); CELL.off=0; agRefresh(); careerRender(); }
+function plqRowBtn(c, p){ return plqCan(c, p) ? '<button class="mbtn sm mpcall" id="mpCall'+p.uid+'" onclick="plqCallUi('+p.uid+')">📞 Call '+careerEsc(plmFirst(p))+' in</button>' : ''; }
+function plqCardBox(c, p){ if(!plqOff(p) || !agMine(c, p)) return ''; var bk=plmBooked(c, p);
+  return '<div class="vetbox" id="plqBox"><b>Off lately</b><br>He is quieter than usual and his play is down.'+(bk ? '<br><b>Meeting set.</b>' : '')+(plqCan(c, p) ? '<br><button class="mbtn sm" id="plqCallCard" onclick="plqCallUi('+p.uid+')">📞 Call him in</button>' : '')+'</div>'; }
+function plqBtns(c, p){   // le fil du coequipier qui a ecrit : le bouton d'appel du discret
+  var B=[]; if(careerCoachOn(c)) return B; var T=c.teams[c.my], qp=T.skaters.filter(function(q){ return q.pl && q.pl.q && q.pl.q.tm===p.uid; })[0];
+  if(qp && plqCan(c, qp)) B.push({t:'Call '+plmFirst(qp)+' in', f:function(){ plqCallUi(qp.uid); }, g:1, id:'plqcall'}); return B; }
+function plqTrade(c, p){ var o=p.pl; delete o.q; o.g=''; o.cd=c.date+PL_X.cool; plmTradeAsk(c, p); plmTrustAdd(c, p, PL_X.trust.trade);
+  trNewsPush(c, offSurname(p.name)+' asked to be traded. He never said a word before.'); }
+function plqDay(c){   // chaque jour (apres c.date++) : les signes, puis le texto du coequipier, puis l'echange sans prevenir ; une rencontre reservee gele tout
+  if(!c || !c.teams || !c.teams[c.my] || c.job || careerCoachOn(c) || c.phase!=='regular') return;
+  c.teams[c.my].skaters.forEach(function(p){ var o=p.pl, q=o && o.q; if(!q) return;
+    if(plmChar(c, p)!=='quiet' || p.ln){ delete o.q; return; }
+    if(plmBooked(c, p)) return; var k=c.date-q.d0;
+    if(q.s<PQ_X.signAt.length && k>=PQ_X.signAt[q.s]){ trNewsPush(c, plqSignTxt(c, p, q.s)); q.s++; return; }
+    if(q.tm==null && k>=PQ_X.tmAt){ var t=plqMate(c, p); if(t){ q.tm=t.uid; finAgentMsg(c, offSurname(t.name)+': '+plqMateTxt(c, t, p), t.uid); } else q.tm=-1; }
+    if(k>=PQ_X.tradeAt) plqTrade(c, p); }); }
 // ----- les etats du joueur (pur) -----
 function plmFirst(p){ return String(p.name).split(' ')[0]; }
 function plmO(p){ if(!p.pl) p.pl={}; return p.pl; }
 function plmTrust(p){ return (p.pl && p.pl.t!=null) ? p.pl.t : 50; }
 function plmVoice(p){ return relHash('plv|'+p.uid)%3; }
-function plmActs(c, p){ var k=plmChar(c, p); return k==='imp' || k==='vet'; }   // v852 : l'impulsif et le veteran fier agissent ; le discret (v853) : rien encore
-function plmChar(c, p){ var a=(p && p.age) || 26; return (p && !p.ln && a<=PL_X.impAge) ? 'imp' : (a>=30 ? 'vet' : 'quiet'); }   // v851 : l'impulsif ; v852 : le veteran fier (30+) ; le discret (v853) vient apres
-function plmChance(c, p, why){ return plmChar(c, p)==='vet' ? PV_X.chance : PL_X.imp; }   // la chance qu'il demande (0 a 1) selon son caractere : l'impulsif demande souvent (0,7) ; un essai force : window.plmChance
+function plmActs(c, p){ var k=plmChar(c, p); return k==='imp' || k==='vet' || k==='quiet'; }   // v853 : les 3 caracteres agissent ; le discret (25-29) n'ecrit jamais : ses signes (plqStart)
+function plmChar(c, p){ var a=(p && p.age) || 26; return (p && !p.ln && a<=PL_X.impAge) ? 'imp' : (a>=30 ? 'vet' : 'quiet'); }   // v851 : l'impulsif ; v852 : le veteran fier (30+) ; v853 : le discret (25-29)
+function plmChance(c, p, why){ var k=plmChar(c, p); return k==='vet' ? PV_X.chance : (k==='quiet' ? PQ_X.chance : PL_X.imp); }   // la chance qu'il demande (0 a 1) selon son caractere : l'impulsif demande souvent (0,7) ; un essai force : window.plmChance
 function plmBooked(c, p){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].pl && l[i].u===p.uid) return l[i]; return null; }
 function plmLineCh(T, p){ if(!T.lines || !T.lines.s) return '3'; for(var i=0;i<3;i++) if(T.lines.s[i] && T.lines.s[i].indexOf(p.uid)>=0) return String(i+1); return T.lines.x===p.uid ? '4' : '3'; }   // la ligne qu'il joue (la 13e place : « 4 »)
 function plmUsual(g){ var m=null; String(g||'').split('').forEach(function(ch){ if(/[1-4]/.test(ch) && (m==null || +ch<m)) m=+ch; }); return m; }
@@ -22645,13 +22806,15 @@ function plmPromiseStep(c, p, ch){ var o=p.pl, pr=o.pr; if(!pr || ch==='i') retu
 function plmTrustAdd(c, p, d){ var o=plmO(p), a=plmTrust(p), b=capCl(a+d, 0, 100); if(b===50) delete o.t; else o.t=b;
   if(c.cap && capLetter(p)){ var tr=capTr(c, p); tr[1]=capCl(tr[1]+(b-a), 0, 100); } return b-a; }   // un capitaine / un adjoint : la jauge « management » de sa lettre suit
 function plmSay(c, p, t){ finAgentMsg(c, offSurname(p.name)+': '+t, p.uid); }
-function plmKeep(c, p){ var o=p.pl; delete o.pr; o.lp='kept'; plmTrustAdd(c, p, PL_X.kept); plmSay(c, p, "Coach, thank you. You kept your word."); }
-function plmBreak(c, p){ var o=p.pl; delete o.pr; o.lp='broken'; plmTrustAdd(c, p, PL_X.broke); plmSay(c, p, plmChar(c, p)==='vet' ? "You gave me your word, coach." : "You PROMISED me."); plmTradeAsk(c, p); }
+function plmKeep(c, p){ var o=p.pl; delete o.pr; o.lp='kept'; plmTrustAdd(c, p, PL_X.kept); if(plmChar(c, p)!=='quiet') plmSay(c, p, "Coach, thank you. You kept your word."); }   // le discret n'ecrit jamais, meme pour merci
+function plmBreak(c, p){ var o=p.pl; delete o.pr; o.lp='broken'; plmTrustAdd(c, p, PL_X.broke); if(plmChar(c, p)!=='quiet') plmSay(c, p, plmChar(c, p)==='vet' ? "You gave me your word, coach." : "You PROMISED me."); plmTradeAsk(c, p); }
 function plmTradeAsk(c, p){ p.mx=1; p.mor=capCl((p.mor||0)+PL_X.tradeMor, -100, 100); finAgentMsg(c, plmFirst(p)+' wants out. He asks for a trade.', p.uid); }   // p.mx : l'etat existant (la rencontre de fin de saison : « I want a trade. »)
 function plmReason(c, p, why, x){   // une raison est la : l'impulsif ecrit (une chance), la rencontre est reservee le lendemain ; renvoie vrai s'il a ecrit
   if(!PL_X.on || !c || !p || careerCoachOn(c) || c.job || c.phase!=='regular' || mtMode(c)!=='reg' || !plmActs(c, p) || p.ln || p.inj) return false; var o=plmO(p);
-  if(o.pr || plmBooked(c, p) || c.date<(o.cd||0)) return false;
-  var roll=careerRng((c.seed||20261219)+p.uid*131+c.date*7+relHash(why)%977)(); if(!(roll<plmChance(c, p, why))){ if(why==='scratch' || why==='down') o.g=''; return false; }   // il ne demande pas : il faut de nouveaux matchs pour qu'une autre raison compte
+  if(o.pr || o.q || plmBooked(c, p) || c.date<(o.cd||0)) return false;
+  var roll=careerRng((c.seed||20261219)+p.uid*131+c.date*7+relHash(why)%977)(); if(!(roll<plmChance(c, p, why))){ if(why==='scratch' || why==='down') o.g=''; return false; }
+  if(plmChar(c, p)==='quiet') return plqStart(c, p, why, x);   // v853 : le discret n'ecrit pas : ses signes commencent
+  // il ne demande pas : il faut de nouveaux matchs pour qu'une autre raison compte
   var d=plmFindDay(c, c.date+1); if(d==null) return false; x=x||{}; o.cd=c.date+PL_X.cool;
   if(why==='down'){ var cu=String(o.g||'').slice(-1), us=plmUsual(String(o.g||'').slice(0, -3)); x.ln=/[1-4]/.test(cu) ? String(Math.min(3, +cu)) : '3'; x.uln=String(us!=null ? Math.min(3, us) : 1); }   // sa ligne d'alors, gardee dans la rencontre
   (c.mt=c.mt||[]).push({pl:1, u:p.uid, d:d, n:(o.n||0)+1, why:why, x:x});
@@ -22660,15 +22823,16 @@ function plmReason(c, p, why, x){   // une raison est la : l'impulsif ecrit (une
 function plmDayKeep(c, b){ var p=agFind(c, b.u); return b.d>=c.date && !!p && agMine(c, p); }   // chaque jour : un joueur parti, un jour passe : la rencontre tombe
 function plmWeek(c){ if(!c || !c.teams || !c.teams[c.my]) return; c.teams[c.my].skaters.forEach(function(p){ if(p.pl && p.pl.t!=null){ var t=p.pl.t; t=t>50 ? Math.max(50, t-PL_X.drift) : Math.min(50, t+PL_X.drift); if(t===50) delete p.pl.t; else p.pl.t=t; } }); }   // chaque lundi : 1 point vers 50
 function plmQ(E, t){ t=String(t||''); return /"/.test(t) ? E(t.replace(/"([^"]*)"/g, '“$1”')) : '“'+E(t)+'”'; }   // v852 : une ligne avec des paroles entre guillemets (geste + paroles) : pas de guillemets autour du tout
-function plmSecs(c, p){ var vt=plmChar(c, p)==='vet', L=(vt ? PV_SEC : PL_SEC)[plmVoice(p)].slice(); if(p.fam && p.fam.st && p.fam.st!=='single') L[2]=vt ? PV_WIFE : PL_WIFE; return L; }
+function plmSecs(c, p){ var ch=plmChar(c, p), L=(ch==='vet' ? PV_SEC : (ch==='quiet' ? PQ_SEC : PL_SEC))[plmVoice(p)].slice(); if(p.fam && p.fam.st && p.fam.st!=='single') L[2]=ch==='vet' ? PV_WIFE : (ch==='quiet' ? PQ_WIFE : PL_WIFE); return L; }
 // ----- une rencontre -----
 function plmOpen(c, b){ if(!c || careerCoachOn(c) || MTS) return; var p=agFind(c, b.u); if(!p || !agMine(c, p) || mtMode(c)!=='reg') return;
   var o=plmO(p), v=plmVoice(p), why=b.why||'scratch', F=plmTok(c, p, why, b.x||{}), h=relHash('plf|'+p.uid);
-  MTS={kind:'pl', vet:(plmChar(c, p)==='vet'), screen:'prep', mode:'reg', u:p.uid, b:b, why:why, x:b.x||{}, voice:v, ag:{id:'pl_'+p.uid, name:p.name, nick:PL_NICK[plmChar(c, p)==='vet' ? 'vet' : 'imp'], face:{skin:GMM_SKINS[h%GMM_SKINS.length], hair:GMM_HAIRS[(h>>3)%GMM_HAIRS.length], gl:0}},
+  MTS={kind:'pl', vet:(plmChar(c, p)==='vet'), screen:'prep', mode:'reg', u:p.uid, b:b, why:why, x:b.x||{}, voice:v, ag:{id:'pl_'+p.uid, name:p.name, nick:PL_NICK[{vet:'vet', quiet:'quiet'}[plmChar(c, p)] || 'imp'], face:{skin:GMM_SKINS[h%GMM_SKINS.length], hair:GMM_HAIRS[(h>>3)%GMM_HAIRS.length], gl:0}},
     facts:F.facts, tok:F.tok, kept:[], meeting:(o.n||0)+1, last:(o.lp==='kept' || o.lp==='broken') ? o.lp : 'none', respect:plmTrust(p), results:[], colors:[], pk:plmPromiseKind(c, p, o.g)};
   MTS.tok.pmT=MTS.pk.k==='line' ? 'You get back on line '+MTS.pk.ln+' within '+MTS.pk.n+' games. I promise.' : 'You play in '+MTS.tok.nxtG+'. I promise.';
+  if(plmChar(c, p)==='quiet'){ MTS.quiet=true; MTS.tm=null; var tmp=(b.tm!=null && b.tm>=0) ? careerPlayerByUid(c.teams[c.my], b.tm) : null; if(tmp){ var ix=-1; MTS.facts.forEach(function(f, i){ if(f.id==='nxt') ix=i; }); MTS.tm=tmp.uid; MTS.tok.tmS=offSurname(tmp.name); if(ix>=0) MTS.facts[ix]={id:'tm', html:'<b>'+careerEsc(offSurname(tmp.name))+'</b> told you: <b>he is not doing well</b>', tag:'Teammate'}; } }   // v853
   _show('mtOverlay'); mtRender(); }
-function plmMeet(){ var S=MTS, c=CAREER; if(!S || S.kind!=='pl' || S.screen!=='prep') return; var p=agFind(c, S.u); if(!p) return; if(S.vet) return pvMeet(S, c, p); var A=PL_X.anger;
+function plmMeet(){ var S=MTS, c=CAREER; if(!S || S.kind!=='pl' || S.screen!=='prep') return; var p=agFind(c, S.u); if(!p) return; if(S.vet) return pvMeet(S, c, p); if(S.quiet) return pqMeet(S, c, p); var A=PL_X.anger;
   S.results=[]; S.route=[]; S.colors=[]; S.visited=[]; S.exch=0; S.over=false; S.hung=false; S.promise=false; S.sorry=false; S.result=null; S.exploded=false; S.slip=null;
   S.anger=S.last==='broken' ? A.broken : (S.last==='kept' ? A.kept : A.start); S.respect=plmTrust(p); S.pat=PL_X.pat+(S.respect>=PL_X.patHi ? 1 : (S.respect<=PL_X.patLo ? -1 : 0)); S.patience=S.pat;
   if(S.meeting===1){ var sec=plmSecs(c, p), kn=(p.pl && p.pl.kn) || [], i; for(i=0;i<sec.length;i++) if(kn.indexOf(sec[i].id)<0){ S.slip=sec[i]; break; } }
@@ -22678,7 +22842,7 @@ function plmOpener(S){ var base=S.meeting>1 ? PL_AGAIN[S.last] : PL_TREE.start, 
   if(S.slip){ n.say+=' '+S.slip.slip; n.a.P={t:'I hear you. '+S.slip.learn[0], r:S.slip.learn[1], d:-2, next:S.slip.next, tag:'learn', secret:S.slip.id}; } return n; }
 function plmNodeById(S, id){ if(id==='open') return S.opener; var n=PL_TREE[id]; if(n && n.revisit && S.visited.indexOf(id)>=0) return PL_TREE[n.revisit]; return n; }
 function plmMood(S){ var A=PL_X.anger; return S.node && S.node.test ? 'bluff' : (!S.exploded && S.anger>A.listening ? 'held' : (S.anger>=A.furious ? 'angry' : (S.anger<=A.listening ? 'open' : 'guard'))); }
-function plmEnter(id){ var S=MTS; if(S.vet) return pvEnter(id); S.nodeId=id; S.node=plmNodeById(S, id); S.exch++; S.mood=plmMood(S); var need=S.node.a.C.need; S.factOk=!need || S.kept.indexOf(need)>=0;
+function plmEnter(id){ var S=MTS; if(S.vet) return pvEnter(id); if(S.quiet) return pqEnter(id); S.nodeId=id; S.node=plmNodeById(S, id); S.exch++; S.mood=plmMood(S); var need=S.node.a.C.need; S.factOk=!need || S.kept.indexOf(need)>=0;
   S.line=plmFill(S, S.node.say); S.route.push(S.node.title); S.phase='ask'; S.left=MT_X.timerMs; S.face=null; S.reactText=''; S.chosen=null; mtRender(); }
 function plmStep(S, node, color){   // un coup, pur (la regle du prototype : sa colere est une serrure)
   var A=PL_X.anger, out={color:color, tag:null, promise:false}, listening=S.anger<=A.listening;
@@ -22695,7 +22859,7 @@ function plmStep(S, node, color){   // un coup, pur (la regle du prototype : sa 
   if(out.patience<=0 && out.next.indexOf('END:')!==0){ out.next='END:'+(out.anger>=A.furious ? 'trade' : 'press'); out.hung=true; }
   else if(S.exch>=PL_X.maxExch && out.next.indexOf('END:')!==0) out.next='END:'+(out.anger<=A.listening ? 'calmed' : (out.anger<A.furious ? 'sulking' : 'trade'));
   return out; }
-function plmAnswer(color){ if(MTS && MTS.vet) return pvAnswer(color); var S=MTS, c=CAREER, p=agFind(c, S.u), o=plmStep(S, S.node, color); if(!p){ mtClose(); return; }
+function plmAnswer(color){ if(MTS && MTS.vet) return pvAnswer(color); if(MTS && MTS.quiet) return pqAnswer(color); var S=MTS, c=CAREER, p=agFind(c, S.u), o=plmStep(S, S.node, color); if(!p){ mtClose(); return; }
   if(o.secret && o.tag==='learn'){ var po=plmO(p); po.kn=po.kn||[]; if(po.kn.indexOf(o.secret)<0) po.kn.push(o.secret); }
   if(color) S.colors.push(color); if(o.promise) S.promise=true; if(o.tag==='sorry') S.sorry=true; S.visited.push(S.nodeId);
   S.results.push({mood:S.mood, color:color, d:o.d, p:-o.d, tag:o.tag, title:S.node.title, hot:o.hot, boom:!!o.boom}); S.anger=o.anger; S.patience=o.patience; S.exploded=o.exploded;
@@ -22703,16 +22867,16 @@ function plmAnswer(color){ if(MTS && MTS.vet) return pvAnswer(color); var S=MTS,
   if(o.hung){ S.hung=true; S.reactText=plmPick(PL_REACT.hangup); S.face='angry'; }
   else { S.reactText=plmFill(S, o.r); S.face=o.boom ? 'angry' : (o.tag==='vent' ? 'flat' : (o.d<0 ? 'happy' : (o.d>0 ? 'upset' : 'flat'))); }
   if(o.next.indexOf('END:')===0) plmConclude(o.next.slice(4)); S.phase='react'; S.left=MT_X.reactMs; mtRender(); }
-function plmFeed(S){ if(S.vet) return pvFeed(S); var last=S.results[S.results.length-1]; if(!last) return ''; if(S.hung) return 'He walks out'; if(last.boom) return 'He explodes';
+function plmFeed(S){ if(S.vet) return pvFeed(S); if(S.quiet) return pqFeed(S); var last=S.results[S.results.length-1]; if(!last) return ''; if(S.hung) return 'He walks out'; if(last.boom) return 'He explodes';
   if(!S.exploded) return last.d<0 ? 'He relaxes a little' : (last.d>0 ? 'He tenses up' : 'No change'); return (last.d<0 ? 'He cools down' : (last.d>0 ? 'He gets angrier' : 'No change'))+' · Anger '+S.anger; }
 function plmEff(kind){ var m=PL_X.mor[kind]; return kind==='trade' ? 'Morale '+PL_X.tradeMor+' · He wants a trade' : 'Morale '+(m>0 ? '+' : '')+m+(kind==='sulking' ? ' · plays '+Math.round(PL_X.sulk*100)+' % worse for '+PL_X.sulkG+' games' : '')+(kind==='press' ? ' · Team morale '+PL_X.pressMt : ''); }
 function plmConclude(kind){ var S=MTS, c=CAREER, p=agFind(c, S.u), T=c.teams[c.my], o=plmO(p), before=plmTrust(p), d=S.hung ? PL_X.hang : PL_X.trust[kind], R=PL_RES[kind];
   if(S.sorry) d+=PL_X.sorry; plmTrustAdd(c, p, d); p.mor=capCl((p.mor||0)+PL_X.mor[kind], -100, 100);
   if(kind==='sulking') p.sg=PL_X.sulkG;
-  if(kind==='press'){ T.mt=Math.max(TR_X.mtMin, (T.mt||0)+PL_X.pressMt); trNewsPush(c, plmFill(S, S.vet ? PV_HEAD : 'Headline: {SUR}: "I DON\'T KNOW WHAT THEY WANT FROM ME"')); }
+  if(kind==='press'){ T.mt=Math.max(TR_X.mtMin, (T.mt||0)+PL_X.pressMt); trNewsPush(c, plmFill(S, S.vet ? PV_HEAD : (S.quiet ? PQ_HEAD : 'Headline: {SUR}: "I DON\'T KNOW WHAT THEY WANT FROM ME"'))); }
   if(kind==='trade') plmTradeAsk(c, p);
   if(S.promise){ o.pr={k:S.pk.k, n:S.pk.n, ln:S.pk.ln}; o.lp='pending'; } else o.lp='none';
-  o.n=S.meeting; o.r=kind; o.cd=c.date+PL_X.cool; o.g=''; c.mt=(c.mt||[]).filter(function(b){ return !(b.pl && b.u===S.u); });
+  delete o.q; o.n=S.meeting; o.r=kind; o.cd=c.date+PL_X.cool; o.g=''; c.mt=(c.mt||[]).filter(function(b){ return !(b.pl && b.u===S.u); });
   S.result={kind:kind, hung:S.hung, delta:plmTrust(p)-before, before:before, after:plmTrust(p), promise:S.promise};
   agPush(c, p, false, 'Meeting '+S.meeting+': '+R.label.toLowerCase().replace(/^\w/, function(m){ return m.toUpperCase(); })+'.'+(S.promise ? ' You promised: '+plmFill(S, S.tok.pmT).replace(/ I promise\.$/, '')+'.' : ''), (kind==='motivated' || kind==='calmed') ? 'good' : ((kind==='press' || kind==='trade') ? 'bad' : null));
   S.over=true; careerSave(); }
@@ -22721,28 +22885,28 @@ function plmRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard');
   if(!p){ el.innerHTML='<div class="mtpanel">He is not here any more.</div><div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; return; }
   var sub={scratch:'He was scratched', down:'He was moved down a line', promise:'He says you broke a promise', cap:'He lost his letter'}[S.why];
   if(S.screen==='prep'){ var kn=((p.pl && p.pl.kn) || []), sec=plmSecs(c, p).filter(function(x){ return kn.indexOf(x.id)>=0; });
-    h+='<div class="mttop"><span>'+whenTxt+' · Meeting</span><span>Prepare</span></div><h1>'+E(p.name)+'</h1><p class="mtsub">'+E(finPosTxt(T, p))+' · '+p.age+' years · '+E(S.ag.nick)+' · Trust '+S.respect+'<br>'+sub+'. He asked to see you.</p>'
-      +'<p class="mtsub">Meeting '+S.meeting+'. '+(S.vet ? 'He is calm and polite. Watch his pride: it closes when he is hurt, and it does not open again the way anger cools. Talk to him as a man with a career, not as a kid.' : 'He will try to stay calm. Watch his signs: they show what he holds in.')+(S.last==='broken' ? ' <b>You broke your promise last time.</b>' : (S.last==='kept' ? ' <b>You kept your promise last time.</b>' : ''))+'</p><div class="mth">FACTS · KEEP '+MT_X.keep+' OF '+S.facts.length+'</div>';
+    h+='<div class="mttop"><span>'+whenTxt+' · Meeting</span><span>Prepare</span></div><h1>'+E(p.name)+'</h1><p class="mtsub">'+E(finPosTxt(T, p))+' · '+p.age+' years · '+E(S.ag.nick)+' · Trust '+S.respect+'<br>'+sub+'. '+(S.quiet ? 'You called him in.' : 'He asked to see you.')+'</p>'
+      +'<p class="mtsub">Meeting '+S.meeting+'. '+(S.quiet ? 'He talks very little. Watch how open he is: silence and calm words open him, pressing closes him. Do not expect the real problem right away.' : S.vet ? 'He is calm and polite. Watch his pride: it closes when he is hurt, and it does not open again the way anger cools. Talk to him as a man with a career, not as a kid.' : 'He will try to stay calm. Watch his signs: they show what he holds in.')+(S.last==='broken' ? ' <b>You broke your promise last time.</b>' : (S.last==='kept' ? ' <b>You kept your promise last time.</b>' : ''))+'</p><div class="mth">FACTS · KEEP '+MT_X.keep+' OF '+S.facts.length+'</div>';
     S.facts.forEach(function(f){ var on=S.kept.indexOf(f.id)>=0; h+='<button class="mtfact'+(on ? ' on' : '')+'" id="mtFact_'+f.id+'" data-fact="'+f.id+'" onclick="mtKeptTog(\''+f.id+'\')"><i class="dot"></i><span>'+f.html+'<span class="tag">'+f.tag+'</span></span></button>'; });
     h+='<div class="mtcnt" id="mtCnt">'+S.kept.length+' of '+MT_X.keep+' kept</div><div class="mtpanel"><b>What you know about him</b>'+(sec.length ? sec.map(function(x){ return '<div class="lrow">'+x.note+'</div>'; }).join('') : '<div class="lrow">Nothing yet. Listen to him.</div>')+'</div>'
       +'<div class="mtbtns"><button class="mtbtn go mtwide" id="mtReady" onclick="mtMeet()">Ready for the meeting</button></div>'; }
   else if(S.screen==='chat'){ var A=PL_X.anger, g='', i;
-    if(S.vet){ var pg=pvGauge(S); g=pg.sign; } else if(S.exploded){ g='<span>Anger</span>'; for(i=0;i<A.max;i++) g+='<i class="'+(i<S.anger ? 'hot' : 'off')+'"></i>'; } else { for(i=0;i<PL_SIGNS.length;i++) if(S.anger<=PL_SIGNS[i][0]){ g='<span class="sign" id="mtSign">'+E(PL_SIGNS[i][1])+'</span>'; break; } }
-    var pt='<span>Patience</span>'; for(i=0;i<S.pat;i++) pt+='<i class="'+(i<S.patience ? '' : 'off')+'"></i>'; if(S.vet) pt=pvGauge(S).pride;
+    if(S.quiet){ g=pqGauge(S).sign; } else if(S.vet){ var pg=pvGauge(S); g=pg.sign; } else if(S.exploded){ g='<span>Anger</span>'; for(i=0;i<A.max;i++) g+='<i class="'+(i<S.anger ? 'hot' : 'off')+'"></i>'; } else { for(i=0;i<PL_SIGNS.length;i++) if(S.anger<=PL_SIGNS[i][0]){ g='<span class="sign" id="mtSign">'+E(PL_SIGNS[i][1])+'</span>'; break; } }
+    var pt='<span>Patience</span>'; for(i=0;i<S.pat;i++) pt+='<i class="'+(i<S.patience ? '' : 'off')+'"></i>'; if(S.quiet) pt=pqGauge(S).pride; else if(S.vet) pt=pvGauge(S).pride;
     h+='<div class="mttop"><span>OFFICE · Player talk</span><span id="mtExl">'+(S.meeting>1 ? 'Talk '+S.meeting+' · ' : '')+'Moment '+S.exch+'</span></div><div class="mtdeal"><span>Promise <b id="mtdProm">'+(S.promise ? E(plmFill(S, S.tok.pmT).replace(/ I promise\.$/, '')) : 'none')+'</b></span></div>'
-      +'<div class="mtag">'+mtRing(S.respect, 'big', mtFaceHtml(S.ag, S.face || (S.vet ? 'flat' : S.mood==='held' ? (S.anger>=7 ? 'upset' : 'flat') : S.mood)))+'<span class="mtlvl">Trust '+S.respect+'</span><div class="mtname">'+E(S.ag.name)+'</div><div class="mttype">Your player · '+E(S.ag.nick)+' · '+sub+'</div>'
-      +'<div class="mtmood '+S.mood+'">'+(S.vet ? PV_MOODS : PL_MOODS)[S.mood]+'</div><div class="mtang mtpats" id="mtPat">'+pt+'</div><div class="mtang" id="mtAng">'+g+'</div></div>'
+      +'<div class="mtag">'+mtRing(S.respect, 'big', mtFaceHtml(S.ag, S.face || ((S.vet || S.quiet) ? 'flat' : S.mood==='held' ? (S.anger>=7 ? 'upset' : 'flat') : S.mood)))+'<span class="mtlvl">Trust '+S.respect+'</span><div class="mtname">'+E(S.ag.name)+'</div><div class="mttype">Your player · '+E(S.ag.nick)+' · '+sub+'</div>'
+      +'<div class="mtmood '+S.mood+'">'+(S.quiet ? PQ_MOODS : (S.vet ? PV_MOODS : PL_MOODS))[S.mood]+'</div><div class="mtang mtpats" id="mtPat">'+pt+'</div><div class="mtang" id="mtAng">'+g+'</div></div>'
       +'<div class="mtsay'+(S.phase==='react' ? ' react' : '')+'" id="mtSay">'+plmQ(E, S.phase==='react' ? S.reactText : S.line)+'</div><div class="mttimer"><i id="mtBar"></i></div><div class="mttl"><span id="mtTlTxt"></span><span id="mtTlFeed"></span></div><div class="mtcross" id="mtCross">';
     ['C', 'N', 'P', '-'].forEach(function(k){ var off=(k==='C' && !S.factOk), a=S.node.a[k], prom=(k==='P' && !!a.promise);
       h+='<button class="mtb '+({C:'u', N:'l', P:'r', '-':'d'}[k])+(prom ? ' prom' : '')+(S.phase==='react' && k!==S.chosen && !off ? ' done' : '')+'" data-c="'+k+'" id="mtBub'+k+'"'+(off ? ' aria-disabled="true"' : '')+' onclick="mtChoose(\''+k+'\')"><span class="k">'+(k==='P' ? (prom ? 'PROMISE ' : 'POSITIVE ')+MT_ARROWS[k] : MT_ARROWS[k]+' '+MT_COLORS[k])+'</span>'+(off ? 'You did not prepare the fact for this.' : '“'+E(plmFill(S, a.t))+'”')+'</button>'; });
     h+='</div><div class="mthint">Tap a bubble, or use the arrow keys.</div>'; }
-  else { var r=S.result, R=(S.vet ? PV_RES : PL_RES)[r.kind], rl=R.line, line; if(Array.isArray(rl)) rl=rl[S.voice]; line=plmFill(S, rl);
+  else { var r=S.result, R=(S.quiet ? PQ_RES : (S.vet ? PV_RES : PL_RES))[r.kind], rl=R.line, line; if(Array.isArray(rl)) rl=rl[S.voice]; line=plmFill(S, rl);
     h+='<div class="mttop"><span>OFFICE · After the meeting</span><span>'+E(whenTxt.replace(/^\w+ · /, '').replace(' 10:00', ''))+'</span></div><div class="mtphone">'+mtRing(r.after, 'small', mtFaceHtml(S.ag, (r.kind==='motivated') ? 'happy' : ((r.kind==='calmed') ? 'flat' : ((r.kind==='sulking') ? 'upset' : 'angry')), 'mtFace2'))+'<div class="mtname">'+E(S.ag.name)+'</div>'
       +'<div class="mtres '+R.cls+'" id="mtRes">'+R.label+'</div><div class="mtsay">'+plmQ(E, line)+'</div></div>'
-      +'<div class="mtpanel" id="mtEff"><b>What changes</b><div class="lrow">'+E(plmEff(r.kind))+'</div>'+(r.hung ? '<div class="lrow">You lost his patience.</div>' : '')+'</div>'
+      +'<div class="mtpanel" id="mtEff"><b>What changes</b><div class="lrow">'+E(plmEff(r.kind))+'</div>'+(r.hung ? '<div class="lrow">You lost his patience.</div>' : '')+(S.quiet && S.betrayed ? '<div class="lrow">He feels betrayed. His trust in '+E(offSurname((agFind(c, S.tm)||{name:'his teammate'}).name))+' drops.</div>' : '')+'</div>'
       +'<div class="mtpanel" id="mtProm"><b>Your promise</b><div class="lrow">'+(r.promise ? E(plmFill(S, S.tok.pmT).replace(/ I promise\.$/, ''))+'. <b>Keep it.</b> Kept: trust +'+PL_X.kept+'. Broken: trust '+PL_X.broke+' and he asks for a trade.' : 'None.')+'</div></div>'
       +'<div class="mtpanel" id="mtTrust">Trust '+(r.delta>0 ? '<b class="up">+'+r.delta+'</b>' : (r.delta<0 ? '<b class="dn">'+r.delta+'</b>' : '<b>0</b>'))+' ('+r.before+' &rarr; '+r.after+').</div>';
-    var good=[], bad=[]; var LS=S.vet ? PV_LESS : PL_LESS; S.results.forEach(function(x){ if(!x.tag || !LS[x.tag]) return; var list=(x.tag==='repeat' || x.tag==='testsil') ? bad : (x.d<0 ? good : (x.d>0 ? bad : null)); if(list && list.indexOf(x.tag)<0) list.push(x.tag); }); if(S.results.some(function(x){ return x.boom; })) bad.unshift('explode'); if(r.hung) bad.unshift('walked');
+    var good=[], bad=[]; var LS=S.quiet ? PQ_LESS : (S.vet ? PV_LESS : PL_LESS); S.results.forEach(function(x){ if(!x.tag || !LS[x.tag]) return; var list=(x.tag==='repeat' || x.tag==='testsil') ? bad : (x.d<0 ? good : (x.d>0 ? bad : null)); if(list && list.indexOf(x.tag)<0) list.push(x.tag); }); if(S.results.some(function(x){ return x.boom; })) bad.unshift('explode'); if(r.hung) bad.unshift('walked');
     var rows=function(l){ return l.slice(0, 3).map(function(t){ var L=LS[t]; return '<div class="lrow">'+E(L[0])+(L[1] ? ' <span class="src">'+L[1]+'</span>' : '')+'</div>'; }).join(''); };
     h+='<div class="mtpanel"><b class="up">What worked</b>'+(good.length ? rows(good) : '<div class="lrow">Nothing this time.</div>')+'<b class="dn" style="display:block;margin-top:8px">What hurt</b>'+(bad.length ? rows(bad) : '<div class="lrow">Nothing this time.</div>')+'</div>'
       +'<div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; }
@@ -22802,7 +22966,7 @@ function mtTimerPaint(){ var S=MTS; if(!S) return; var bar=document.getElementBy
   else { bar.style.width='0%'; t.textContent=''; var last=S.results[S.results.length-1]; f.textContent=S.kind==='pl' ? plmFeed(S) : !last ? '' : (S.hung ? 'He walks out' : (last.p>0 ? 'He relaxes a little' : (last.p<0 ? 'He tenses up' : 'No change'))); } }
 function agBtns(c, p){   // les boutons du bas de la conversation : [{t, f, g : vert}]
   if(careerCoachOn(c)) return [];   // v781 : Coach only : pour regarder, aucun bouton (« Your GM decides. »)
-  var m=agMode(c, p), n=p.ag ? p.ag.n||0 : 0, B=[]; if(m==='none') return B;
+  var m=agMode(c, p), n=p.ag ? p.ag.n||0 : 0, B=plqBtns(c, p); if(m==='none') return B;
   if(m==='counter'){ var co=p.ag.co; B.push({t:'Accept '+finFmt(co.s)+' × '+co.y, f:agAccept, g:1}); B.push((n<AG_X.max || p.ag.bid) ? {t:(p.ag.bid ? 'New offer' : 'New offer ('+(AG_X.max-n)+' left)'), f:agNewOffer} : {t:'Hang up', f:agHang}); return B; }
   B.push({t:'What does he want?', f:function(){ agAsk('want'); }}); B.push({t:'How is his family?', f:function(){ agAsk('fam'); }}); if(m==='offer'){ var md=mtMode(c), hd=mtHard(c, p);
     if(hd && (md==='reg' || md==='camp')){ if(!mtBook(c, p)) B.push({t:'Set a meeting', f:mtSet, g:1, id:'meet'}); }   // v840 : un joueur d'un agent dur : la rencontre remplace l'offre (en saison) ; v841 : aussi au camp (un jour du camp)
@@ -23458,6 +23622,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     if(!gk) h+='<div class="msub">Perks: '+[P4.perk, P4.perk2].filter(Boolean).map(function(k){ return careerEsc((PERK_INFO[k]||{}).n||k); }).join(', ')+'</div>';
     h+='<div class="msub">'+careerCardStats(P4, P4===T4.goalie || P4===T4.goalie2)+'</div>';   // v579 : la saison et la carriere
     { var bl=careerBadgeLine(P4); if(bl.length) h+='<div class="msub bchips">⭐ '+bl.map(function(x){ return '<span class="bchip">'+careerEsc(x)+'</span>'; }).join(' ')+'</div>'; }   // v715 : une puce par badge
+    h+=plqCardBox(c, P4);   // v853 : le discret : « Off lately » + Call him
     h+=capBox(c, P4);   // v827 : le capitaine / l'adjoint : ses 2 jauges
     { var cc4=chCard(P4); if(cc4) h+='<div class="vetbox chbox" id="chBox"><b>🏆 '+cc4.t+'</b><br>Won: '+careerEsc(cc4.won)+'.<br>'+cc4.l[0]+'</div>'; }   // v826 : le Champion (avant le bon veteran)
     { var vc=vetCard(P4); if(vc) h+=vc.on ? '<div class="vetbox" id="vetBox"><b>🎓 '+vc.t+'</b><br>'+(P4===T4.goalie || P4===T4.goalie2 ? 'The other goalie gets XP ×2 in games and practices.' : 'His linemates get XP ×2 in games and practices.')+'<br>The rest of the team gets +10 %.</div>'
