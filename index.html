@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v854</title>
+<title>Deck 3D v855</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -160,7 +160,7 @@
 .lnp-opp b{color:#ffd23e;} .lnp-opp i{font-style:normal;color:#7fe0a8;}
 .lnp-row{display:flex;align-items:center;gap:8px;}
 .lnp-lbl{flex:0 0 62px;font-size:9px;letter-spacing:.06em;color:#8fa6bd;font-weight:700;line-height:1.15;}
-.lnp-btns{flex:1 1 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+.lnp-btns{flex:1 1 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;} #lnRowF{grid-template-columns:repeat(4,minmax(0,1fr));}
 .lnp-btns button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:33px;padding:2px 4px;border:2px solid #2e4a63;border-radius:9px;background:#16273a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;}
 .lnp-btns button small{font-size:10px;font-weight:700;color:#7fe0a8;} .lnp-btns button small.orange{color:#ffb36b;} .lnp-btns button small.red{color:#ff6b6b;}
 .lnp-btns button.on{background:#1a8f86;border-color:#8ff0e6;}
@@ -1720,7 +1720,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v854';
+var GAME_VERSION='v855';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -10781,19 +10781,20 @@ function lnHome(){   // qui est local : carriere = le calendrier ; Play / Quick 
 function lnRank(team){ S._lnU=S._lnU||{}; var c=S._lnU[team]; if(c) return c;
   var all=teamSkaters(team).filter(function(p){ return !p.vacant && !lnInj(p); }), F=all.filter(function(p){ return p.pos==='F'; }).sort(lnByOvr), D=all.filter(function(p){ return p.pos==='D'; }).sort(lnByOvr), f=[], d=[], ids=function(a){ return a.map(function(p){ return p.id; }); };
   var byLine=lnDefaultRoster();   // le roster d'origine (les 2 equipes de depart) : ses lignes 1-3 (celles qui y sont sur la glace au depart) ; sinon le rang par cote
-  for(var i=0;i<3;i++){ var a=byLine ? F.filter(function(p){ return p.line===i+1; }) : F.slice(3*i, 3*i+3), b=byLine ? D.filter(function(p){ return p.line===i+1; }) : D.slice(2*i, 2*i+2); f.push(a.length===3 ? ids(spotArrange(a, DRAFT_FSLOTS)) : null); d.push(b.length===2 ? ids(spotArrange(b, DRAFT_DSLOTS)) : null); }
+  for(var i=0;i<4;i++){ var a=byLine ? F.filter(function(p){ return p.line===i+1; }) : F.slice(3*i, 3*i+3), b=i<3 ? (byLine ? D.filter(function(p){ return p.line===i+1; }) : D.slice(2*i, 2*i+2)) : []; f.push(a.length===3 ? ids(spotArrange(a, DRAFT_FSLOTS)) : null); if(i<3) d.push(b.length===2 ? ids(spotArrange(b, DRAFT_DSLOTS)) : null); }   // v855 : 4 trios (le 4e : les avants 10-12 par cote, ou line 4), 3 paires
   return (S._lnU[team]={F:f, D:d}); }
-function lnGroups(team, pos){   // [3 unites] : des pieces (un absent est remplace : le reserviste, sinon le meilleur du poste) ; null si on n'arrive pas a la completer
+function lnGroups(team, pos){   // v855 : [4 trios] ou [3 paires] : des pieces (un absent est remplace par le meilleur habille du poste) ; null si on n'arrive pas a la completer
   var n=pos==='F' ? 3 : 2, T=lnCareerT(team), mine=!!(T && T.lines && team===HUMAN_TEAM), raw, x=null;
-  if(mine){ raw=[0, 1, 2].map(function(i){ var a=T.lines.s[i]; return (pos==='F' ? a.slice(0, 3) : a.slice(3, 5)).map(function(u){ return lnPieceOfUid(team, u); }); }); x=lnPieceOfUid(team, T.lines.x); }
+  if(mine){ raw=[0, 1, 2].map(function(i){ var a=T.lines.s[i]; return (pos==='F' ? a.slice(0, 3) : a.slice(3, 5)).map(function(u){ return lnPieceOfUid(team, u); }); });
+    if(pos==='F') raw.push((T.lines.t4 || []).slice(0, 3).map(function(u){ return lnPieceOfUid(team, u); })); }
   else { var c=lnRank(team); raw=(pos==='F' ? c.F : c.D).map(function(g){ return g ? g.map(function(id){ return byId(id); }) : []; }); }
   var used={}; raw.forEach(function(g){ g.forEach(function(p){ if(lnOk(p, team)) used[p.id]=1; }); });
   var pool=lnPool(team).filter(function(p){ return p.pos===pos; }).sort(lnByOvr);
-  return raw.map(function(g){ var cur={}, out=[]; g.forEach(function(p){ if(lnOk(p, team)) cur[p.id]=1; });
+  return raw.map(function(g, gi){ var cur={}, out=[]; g.forEach(function(p){ if(lnOk(p, team)) cur[p.id]=1; });
+    if(pos==='F' && gi===3 && !Object.keys(cur).length) return null;   // v855 : un 4e trio vide (pas assez d'avants habilles) : bouton eteint, pas de doublon
     for(var k=0;k<n;k++){ var p=g[k];
       if(!lnOk(p, team)){ p=null;
-        if(x && x.pos===pos && lnOk(x, team) && !used[x.id] && !cur[x.id]) p=x;
-        if(!p) p=pool.filter(function(q){ return !used[q.id] && !cur[q.id]; })[0] || pool.filter(function(q){ return !cur[q.id]; })[0] || null;
+        p=pool.filter(function(q){ return !used[q.id] && !cur[q.id]; })[0] || pool.filter(function(q){ return !cur[q.id]; })[0] || null;
         if(p){ used[p.id]=1; cur[p.id]=1; } }
       out.push(p); }
     return out.length===n && out.every(Boolean) ? out : null; }); }
@@ -14677,8 +14678,9 @@ function careerTeamFit(T){   // v489 : la force du jour (match simule) : les dis
 }
 function careerSimEffects(T, vs){   // v489 : un match simule : 20 a 30 d'energie par patineur qui joue, 15 pour le gardien ; blessures au hasard (v742 : vs = le club d'en face)
   T._played={}; var ros=careerMatchRoster(T, vs);
+  var nF=T.skaters.filter(function(p){ return ros.indexOf(p.uid)>=0 && p.pos==='F'; }).length, fk=3/Math.max(1, Math.min(4, Math.floor(nF/3)))*CAREER_EN.simFx;   // v855 : un avant joue 1 presence sur (nb de trios, 4 au plus) ; le cout de base (20-30) est celui d'un trio sur 3 : x (3 / nb de trios) x simFx (1,1 : reglage pour qu'un regulier de l'IA finisse vers 79-80)
   T.skaters.forEach(function(p){ if(ros.indexOf(p.uid)<0) return; T._played[p.uid]=1;
-    careerSpend(p, CAREER_EN.simLo+careerRand()*(CAREER_EN.simHi-CAREER_EN.simLo), 'sim');
+    careerSpend(p, (CAREER_EN.simLo+careerRand()*(CAREER_EN.simHi-CAREER_EN.simLo))*(p.pos==='F' ? fk : 1), 'sim');
     var inj=careerInjRoll('sim', careerEn(p)); if(inj) careerInjure(p, inj); });
   var G=careerGoalieOf(T); T._played[G.uid]=1; careerSpend(G, CAREER_EN.goalie, 'sim');
   var gi=careerInjRoll('goalie', careerEn(G)); if(gi) careerInjure(G, gi);
@@ -17397,7 +17399,7 @@ function careerWaitsAfter(p, x, gk){   // l'apercu d'un match (careerXpCalc) : a
   return (gk ? CAREER_GATTRS : CAREER_ATTRS).some(function(k){ return (k in x.val ? x.val[k] : p[k])<careerTop(p, k); }); }
 function careerTakePerk(p, k){ if(!p.perkPick || p.perkPick.indexOf(k)<0) return false; p.perk2=k; p.perkPick=null; return true; }
 // ---- v489 : ENERGIE ET BLESSURES (spec docs/superpowers/specs/2026-10-10-carriere-3-energie-blessures-design.md) ----
-var CAREER_EN={per:20, hitR:3, hitG:2, bat:2, cells:10, goalie:15, day:15, gDay:12, aiRest:50, aiRestMax:2, aiG2:60, simLo:20, simHi:30, restMax:3};
+var CAREER_EN={per:20, hitR:3, hitG:2, bat:2, cells:10, goalie:15, day:15, gDay:12, aiRest:50, aiRestMax:2, aiG2:60, simLo:20, simHi:30, simFx:1.1, restMax:3};
 var CAREER_INJ={hit:0.015, bat:0.008, blk:0.01, goalie:0.005, sim:0.006,
   sev:[['light', 0.6, 4, 8], ['med', 0.3, 12, 20], ['severe', 0.1, 24, 48]],   // v708 : en JOURS (avant, en matchs : 1-2 / 3-5 / 6-12 ; x4)
   rust:{light:1, med:2, severe:2}, seq:{med:[0.25, 4, 4], severe:[2/3, 7, 8]}, perm:0.05, permLo:3, permHi:6};
