@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v856</title>
+<title>Deck 3D v857</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1720,7 +1720,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v856';
+var GAME_VERSION='v857';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -1943,7 +1943,7 @@ function defStepMove(seq, dMove, df){
   // (def>=4) met en echec automatiquement au contact (l'ordre explicite est optionnel), donc son trajet
   // compte aussi ; un petit (poke-checkeur) a besoin de l'adjacence, il n'arme pas le croisement.
   if(!S._tempoCheck && ((dMove.order==='check') || hasOrder(df.id,'check') || (df.def>=4))){ S._tempoCheck={id:df.id, from:{c:oc,r:orr}, to:{c:df.c,r:df.r}, rank:seq.rank}; }   // v622 : deux joueurs au meme temps -> le 1er garde le croisement
-  var _ot=pickupAlongPath(df, oc, orr, df.c, df.r);
+  var _ot=pickupAlongPath(df, oc, orr, df.c, df.r, spot.path ? pathCellsTo(spot.path, df.c, df.r) : null);   // v857 : son vrai trajet s'il est courbe
   if(_ot || S.puckOwner===df.id){
     if(S.puckOwner===df.id){
       pushLog('<b>'+df.name+'</b> skates right onto the loose puck — he takes over!');
@@ -2126,16 +2126,22 @@ function resolveSeq(seq){
     var _omMs=0, _omRes=null;
     if(_om){ var _slO=S.slides && S.slides[p.id], _tot=_slO ? (_slO.pts ? Math.max(450, 190*(_slO.cells||_slO.pts.length)) : 1000*Math.max(0.3, 0.28*Math.max(Math.abs(_slO.dx),Math.abs(_slO.dy)))) : 450;
       _omMs=Math.round(_tot*(_om.k+0.7)/_om.n); }   // v614 : quand il passe a cote du defenseur
+    var _xmMs=0; if(_xm && S.slides && S.slides[p.id]){ var _sx=S.slides[p.id]; _sx.thru=true; var _n1=_xm.k+1, _nT=_n1+(_xm.curve ? _xm.restPath.length : cheb(p, _xm.full)), _sd=S.slides[_xm.d.id], _nd=_sd ? (_sd.pts ? (_sd.cells||_sd.pts.length) : Math.max(Math.abs(_sd.dx), Math.abs(_sd.dy))) : 0; _sx.ms=Math.max(160, (_xm.curve ? Math.max(450, 190*_nT) : 1000*Math.max(0.3, 0.28*_nT))/ANIM_RATE*_n1/_nT, 110*_nd); if(_sd) _sd.ms=_sx.ms; _xm.pace=_sx.ms/_n1; _xm.lead=Math.min(XC_LEAD, _sx.ms*ANIM_RATE); _xmMs=_sx.ms*ANIM_RATE; var _ed=xcLastSkate(_xm.d.id); if(_ed && _sd) _ed.ms=Math.round(_sx.ms); var _e1=xcLastSkate(p.id); if(_e1) _e1.ms=Math.round(_sx.ms); }   // v857 : la 3D en direct : il arrive lance au croisement, en meme temps que le frappeur ; _xmMs = son arrivee
     S.animating=true; sfx('skate'); render();
     brushPass(_om ? _om.d.id : null);   // v615 : les frolements de ce temps, apres l'instantane (la 3D a les glissements)
     if(_om) setTimeout(function(){ _omRes=(_om.passBy==='trip') ? passByTrip(seq, p, _om) : orderMeetTry(seq, p, _om); }, _omMs);
+    var _realCells=function(){   // v857 : les cases du VRAI trajet de ce rang (arc, contournement, coude, ligne), coupees a sa case d'arrivee ; la suite du coup au croisement comprise
+      var pc=_crv ? ((_rsp && _rsp.path) ? _rsp.path.slice() : null) : ((_det && _dsp && _dsp.path) ? _dsp.path.slice() : null);
+      if(pc && _xm && _xm.curve && _xm.restPath) pc=pc.concat(_xm.restPath);
+      if(!pc) pc=_bend ? lineCells(oc, orr, a.viaC, a.viaR).concat(lineCells(a.viaC, a.viaR, p.c, p.r)) : lineCells(oc, orr, p.c, p.r);
+      return pathCellsTo(pc, p.c, p.r) || []; };
     var _endFn=function(){
       if(_xm && !_xm.done){ _xm.done=true; if(seq!==S.currentSeq) return; crossStage(seq, p, _xm, _endFn); return; }   // v811 : le coup au croisement, puis la fin habituelle
       if(_omRes && _omRes.success) return;   // v614 : le coup en route a reussi -- looseBall pilote (il tue la sequence)
       S.animating=false;
       if(seq!==S.currentSeq) return;
       var wasLoose=!!S.puckLoose;
-      var ot=_bend ? (pickupAlongPath(p, a.viaC, a.viaR, p.c, p.r) || pickupAlongPath(p, oc, orr, a.viaC, a.viaR)) : pickupAlongPath(p, oc, orr, p.c, p.r);
+      var _real=_realCells(); var ot=_bend ? (pickupAlongPath(p, a.viaC, a.viaR, p.c, p.r) || pickupAlongPath(p, oc, orr, a.viaC, a.viaR)) : pickupAlongPath(p, oc, orr, p.c, p.r, (_crv||_det) ? _real : null);   // v857 : courbe / contournement : les vraies cases
       if(!ot && S.puckLoose && S.puckLoose.c===p.c && S.puckLoose.r===p.r){ if(p.type==='sk' && Math.sign(p.c-oc)===-facingOf(p).dc) p.facing={dc:Math.sign(p.c-oc), dr:0}; ot=pickupLoose(p,p.c,p.r); }   // v475 : il finit SUR la rondelle -> il se retourne et la prend (en chemin : toujours jamais a reculons)
       if(ot){ killSeq(seq); S.currentSeq=null; render(); triggerOffside(ot,p.r); return; }
       if(wasLoose && S.puckOwner===p.id){
@@ -2147,6 +2153,8 @@ function resolveSeq(seq){
       }
       // HORS-JEU PORTE : le porteur amene lui-meme la rondelle en zone offensive alors qu'un coequipier
       // y est deja -> sifflet. (Manquait dans la resolution planifiee : c'etait seulement dans doMoveExec.)
+      var _ec=(S.puckOwner===p.id && _preMateInZone) ? zoneEntryCell(p.team, oc, _real) : null;   // v857 (son match v853, P3 1:42, Friberg) : il entre en zone ET ressort dans le meme patinage : hors-jeu a la 1re case en zone
+      if(_ec){ p.c=_ec.c; p.r=_ec.r; killSeq(seq); S.currentSeq=null; render(); triggerOffside(p.team, p.r); return; }
       if(S.puckOwner===p.id && inOffZone(p.team, p.c) && !inOffZone(p.team, oc) && (_preMateInZone || (_mirMate && _mirMate.onIce && inOffZone(p.team,_mirMate.c) && (p.team==='A' ? _mirMate.c>p.c : _mirMate.c<p.c)))){
         killSeq(seq); S.currentSeq=null; render(); triggerOffside(p.team, p.r); return;
       }
@@ -2166,7 +2174,7 @@ function resolveSeq(seq){
       var _nx=seq.atk[seq.rank+1], _same=(_nx && _nx.id===p.id);
       setTimeout(function(){ if(seq!==S.currentSeq) return; seqAdvance(seq); }, _same?TEMPO.same:TEMPO.beat);
     };
-    setTimeout(_endFn, Math.max(TEMPO.slide+TEMPO.settle, _om ? _omMs+500 : 0));   // v614 : apres le coup en route
+    setTimeout(_endFn, _xmMs ? Math.max(0, _xmMs-XC_LEAD) : Math.max(TEMPO.slide+TEMPO.settle, _om ? _omMs+500 : 0));   // v857 : le coup au croisement : le geste part un peu avant, il touche a l'arrivee, sans pause   // v614 : apres le coup en route
     return;
   }
   if(a.kind==='shoot'){
@@ -4629,10 +4637,16 @@ function goalieCover(gk){
   S.animating=true; render();
   setTimeout(function(){ S.animating=false; gkFreeze(gk); }, 420);
 }
-function pickupAlongPath(p, fromC, fromR, toC, toR){
+function zoneEntryCell(team, fromC, cells){ if(inOffZone(team, fromC) || !cells) return null; for(var i=0;i<cells.length;i++){ if(inOffZone(team, cells[i].c)) return cells[i]; } return null; }   // v857 : la 1re case du trajet dans la zone d'attaque (venant de dehors)
+function pathCellsTo(cells, toC, toR){ if(!cells || !cells.length) return null; for(var i=0;i<cells.length;i++){ if(cells[i].c===toC && cells[i].r===toR) return cells.slice(0, i+1); } return cells.slice(); }   // v857 : les cases du VRAI trajet (courbe, contournement), coupees a sa case d'arrivee
+function pickupAlongPath(p, fromC, fromR, toC, toR, cells){
   // le joueur prend la rondelle sil la CROISE pendant son deplacement, pas juste a larrivee
   if(!S.puckLoose) return null;
   if(p && p.type==='sk' && Math.sign(toC-fromC)===-facingOf(p).dc) return null;   // il recule vers la rondelle : elle est derriere lui, il faut pivoter
+  if(cells && cells.length){   // v857 (son match v853, P1 1:49, Cox) : un trajet COURBE -- chaque case du vrai trajet, dans l'ordre, pas la ligne droite entre le depart et l'arrivee
+    for(var ci=0;ci<cells.length;ci++){
+      if(S.puckLoose && S.puckLoose.c===cells[ci].c && S.puckLoose.r===cells[ci].r){ p.c=cells[ci].c; p.r=cells[ci].r; return pickupLoose(p, cells[ci].c, cells[ci].r); } }
+    return null; }
   var dx=Math.sign(toC-fromC), dy=Math.sign(toR-fromR);
   var n=Math.max(Math.abs(toC-fromC), Math.abs(toR-fromR));
   for(var k=1;k<=n;k++){
@@ -5225,7 +5239,7 @@ function boardsFall(p, wait){   // il s'ecrase : il tombe, perd la rondelle (lib
   pushLog('<b>'+p.name+'</b> hits the boards at full speed and goes down!');
   var _v=(p.vel && (p.vel.dc||p.vel.dr)) ? p.vel : facingOf(p), _fe={id:p.id, boards:true, c:p.c, r:p.r, dc:_v.dc||0, dr:_v.dr||0};   // la 3D : il tombe sur le dos, a l'oppose de sa course
   var _fw=wait ? slideMs(S.slides && S.slides[p.id]) : 0; if(_fw>0) setTimeout(function(){ matchEv('fall', _fe); }, _fw); else matchEv('fall', _fe);   // a la bande, pas au debut de sa glisse
-  p.mom=0; p.speed=0; p.route=null; p._inA=null; p._skatedDist=0; p._inKeep=0; p._detourLoss=0;
+  p.mom=0; p.speed=0; p.route=null; p._inA=null; p._skatedDist=0; p._inKeep=0; p._detourLoss=0; p._xcLoss=0;
   downSet(p, 'knee'); careerContact(p.id, 'boards', null);   // v679 : par terre une action (plus sonne)
   if(had){ S._looseLoser=p.id; S.puckOwner=null; placeLooseNear(p.c, p.r); }
   S._bothDown=(S._bothDown||[]).concat([p.id]);   // au sol : il ne dispute pas cette rondelle (v657)
@@ -5477,7 +5491,7 @@ function markSkated(p, fromC, fromR, toC, toR){
 }
 // v407 : ELAN = DISTANCE PATINEE (plafonnee). Avant : +1 cran d'acceleration par patinage, meme pour 1 case
 // (2 petits pas = pleine vitesse). Patiner a fond accelere comme avant (2 -> 4 -> 5) ; patiner court = freiner.
-function skatedMom(p){ var d=p._skatedDist||0, e=(p._inA && !p._detourLoss)?inEndMom(p._inA):d; return Math.max(0, Math.max(Math.min(ceilingMom(p), d, e), p._inKeep||0) - (p._detourLoss||0)); }   /* v653 : la vitesse courante ; un contournement reste comme avant (v492) */   /* v492 : -1 apres un contournement (accroche : tout) */   // v408 : une COURBE garde l'elan d'entree
+function skatedMom(p){ var d=p._skatedDist||0, e=(p._inA && !p._detourLoss)?inEndMom(p._inA):d; return Math.max(0, Math.max(Math.min(ceilingMom(p), d, e), p._inKeep||0) - (p._detourLoss||0) - (p._xcLoss||0)); }   /* v857 : _xcLoss = les chevrons perdus au coup au croisement (il l'encaisse) */   /* v653 : la vitesse courante ; un contournement reste comme avant (v492) */   /* v492 : -1 apres un contournement (accroche : tout) */   // v408 : une COURBE garde l'elan d'entree
 // GLISSEMENT / inertie visible (v379) : apres chaque geste, les pieces non commandees derivent sur leur elan.
 function clampGlideOffside(p, spot){
   // s'arrete avant la bleue si l'entree en zone offensive serait illegale (jamais de sifflet)
@@ -5584,7 +5598,7 @@ function resolveGlide(){
     if(!p.onIce || p.type!=='sk') continue;
     if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkate(p, _m0, p.mom); S._souPlan=true; }   // v384 : depuis l'elan garde (angle) ; v716 : l'effort du souffle
     else if((p.mom||0)>0){ var g=glideOrBrake(p); if(g && !got) got=g; }   // v384 : frottement -2 ; v672 : ou il freine
-    p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0;
+    p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0; p._xcLoss=0;
   }
   boardsStopAll();   // v831 : arrive a la bande, il a freine
   return got;
@@ -5605,7 +5619,7 @@ function seqStepMomentum(){
     if(!p.onIce || p.type!=='sk') continue;
     if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkate(p, _m0, p.mom); p._skatedLastStep=true; p._skatedInPlan=true; }   // v716 : l'effort du souffle   // v384 : depuis l'elan garde (angle) ; v393 : a patine pendant ce plan
     else p._skatedLastStep=false;
-    p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0;
+    p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0; p._xcLoss=0;
   }
 }
 // v393 : au debut d'un nouvel echange, les gestes d'une sequence coupee avant sa fin (killSeq) n'ont pas
@@ -5615,7 +5629,7 @@ function flushPlanMomentum(){
     if(!p.onIce || p.type!=='sk') continue;
     if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkate(p, _m0, p.mom); }   // v716
     else if(brakeOn(p.id) && !p._skatedInPlan && (p.mom||0)>0 && !S.planning && !S.defCommit) doBrake(p);   // v672 : le plan coupe avant sa fin -- son frein compte quand meme
-    p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0; p._skatedLastStep=false; p._skatedInPlan=false;
+    p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0; p._xcLoss=0; p._skatedLastStep=false; p._skatedInPlan=false;
   }
   if(!S.planning && !S.defCommit) S.brakes={};
   souPlanEnd();   // v716 : le plan coupe avant sa fin : ceux qui n'ont pas force reprennent leur souffle
@@ -8273,6 +8287,7 @@ function routePassRest(seq){
   S.animating=true; render();
   setTimeout(function(){ S.animating=false;
     if(seq!==S.currentSeq) return;
+    var _ec2=(S.puckOwner===p.id && pre) ? zoneEntryCell(p.team, oc, cells) : null; if(_ec2){ p.c=_ec2.c; p.r=_ec2.r; killSeq(seq); S.currentSeq=null; render(); triggerOffside(p.team, p.r); return; }   // v857 : entre puis ressort : hors-jeu a la 1re case en zone
     if(S.puckOwner===p.id && inOffZone(p.team, p.c) && !inOffZone(p.team, oc) && pre){ killSeq(seq); S.currentSeq=null; render(); triggerOffside(p.team, p.r); return; }
     render();
     if(startPassContacts(seq, p, oc, orr, null)) return;
@@ -8722,7 +8737,7 @@ function crossDuelProb(a, b, la, lb){ return Math.max(0.10, Math.min(0.90, 0.50 
 function stopAtCrossing(p, pts, idx){   // le perdant s arrete juste avant le croisement (case libre la plus proche en remontant sa course)
   for(var s=idx;s>=0;s--){ var c=pts[s], o=pieceAt(c.c,c.r);
     if(!o || o.id===p.id){ if(p.c!==c.c || p.r!==c.r){ p.c=c.c; p.r=c.r; addSlide(p.id, pts[0].c-c.c, pts[0].r-c.r); } break; } }
-  p.mom=0; p.speed=0; p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0; p.route=null;
+  p.mom=0; p.speed=0; p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0; p._xcLoss=0; p.route=null;
 }
 // sans rondelle : duel physique au croisement ; le gagnant passe, le perdant est stoppe ; note pour les penalites
 function resolveCrossDuels(ids){
@@ -8900,8 +8915,10 @@ function crossMeet(p, cells){
 }
 // v811 : le coup au croisement, la ou le porteur a coupe son patinage (m = crossMeet). L'adversaire glisse a sa case (s'il n'y est pas deja), le coup se
 // joue ; si le porteur garde la rondelle (rate, poke rate, il encaisse) il finit son trajet vers l'avant, puis `again` reprend la fin habituelle.
+function xcLastSkate(id){ var ev=S.match&&S.match.events; if(!ev) return null; for(var i=ev.length-1;i>=0;i--){ if(ev[i].k==='ev' && ev[i].e==='skate' && ev[i].id===id) return ev[i]; } return null; }   // v857 : son dernier evenement de patinage (le 3D le lit)
+var XC_LEAD=300, XC_SLOW=0.2;   // v857 : l'elan du frappeur avant l'impact (ms du moteur) ; le 2e bout dure 20 % de plus par chevron perdu
 function crossStage(seq, p, m, again){
-  var d=m.d, dEnd={c:d.c, r:d.r}, placed=false, res=null;
+  var d=m.d, dEnd={c:d.c, r:d.r}, placed=false, res=null, hitDone=false, ev1=xcLastSkate(p.id);   // v857 : ev1 = son 1er bout (jusqu'au croisement)
   function done(){   // apres le coup : le porteur finit sa course s'il a toujours la rondelle
     if(seq!==S.currentSeq) return;
     if(!seqAlive(seq)){ killSeq(seq); S.currentSeq=null; endExchange(); return; }
@@ -8912,21 +8929,28 @@ function crossStage(seq, p, m, again){
     var rest=m.curve ? m.restPath : lineCells(p.c, p.r, m.full.c, m.full.r), tgt=null, ok=[];
     for(var i=0;i<rest.length;i++){ if(pieceAt(rest[i].c, rest[i].r)) break; tgt=rest[i]; ok.push(rest[i]); }
     var fc=p.c, fr=p.r;
+    // v857 (son choix « selon le poids », P1 1:00) : il ENCAISSE (garde la rondelle) -- il ne freine pas : il perd des chevrons d'elan (-2 si le frappeur est plus lourd, sinon -1), puis il finit son trajet
+    var xl=hitDone ? ((playerLb(d)>playerLb(p)) ? 2 : 1) : 0; p._xcLoss=(p._xcLoss||0)+xl; m.xcLoss=xl; if(ev1 && tgt && xl) ev1.thru=true;   // 3D : il arrive lance, sans freiner
+    var _nEv=(S.match&&S.match.events)?S.match.events.length:0;
     if(tgt && m.curve) skateToSpot(p, {c:tgt.c, r:tgt.r, path:ok, keep:false, rest:[], kind:'atk'});   // la suite de l'arc
     else if(tgt){ p.c=tgt.c; p.r=tgt.r; addSlide(p.id, fc-tgt.c, fr-tgt.r); applyMoveKinematics(p, fc, fr, tgt.c, tgt.r); }
+    if(tgt && xl){ var ev2=xcLastSkate(p.id); if(ev2 && S.match.events.indexOf(ev2)>=_nEv){ ev2.cont=xl; if(ev2.sp){ ev2.sp=ev2.sp.map(function(v){ return Math.max(1, v-xl); }); if(ev2.s0!=null) ev2.s0=Math.max(1, ev2.s0-xl); if(ev2.end!=null) ev2.end=Math.max(0, ev2.end-xl); } } }   // v857 : il repart sans arret : vitesse reduite des chevrons perdus (3D)
+    if(tgt && xl && S.slides && S.slides[p.id]) { var _s2=S.slides[p.id]; _s2.cont=true; _s2.ms=(m.pace ? m.pace*ok.length : slideMs(_s2))*(1+XC_SLOW*xl); m.ms2=_s2.ms*ANIM_RATE+150; var _e2=xcLastSkate(p.id); if(_e2 && _e2.cont) _e2.ms=Math.round(_s2.ms); }   // v857 : 3D en direct : il repart sans arret
     var dMoved=false;   // v831 : le frappeur (coupe au croisement) finit SON patinage vers l'avant, en meme temps que le porteur, jusqu'a sa case
     if(m.dRest && d.onIce && !isDown(d) && !(res && res.success)){ var rc=[];
       for(var j=0;j<m.dRest.cells.length;j++){ var rq=m.dRest.cells[j], ro=pieceAt(rq.c, rq.r); if(ro && ro.id!==d.id) break; rc.push(rq); }
       if(rc.length){ var re=rc[rc.length-1]; skateToSpot(d, m.dRest.curve ? {c:re.c, r:re.r, path:rc, keep:false, rest:[], kind:m.dRest.kind} : {c:re.c, r:re.r}); dMoved=true; } }
     S._ordTried=d.id;   // il a deja tente son coup (une seule fois par patinage)
     S.animating=true; sfx('skate'); render();
-    setTimeout(function(){ if(seq!==S.currentSeq) return; again(); }, (tgt || dMoved) ? TEMPO.slide+TEMPO.settle : 0);
+    setTimeout(function(){ if(seq===S.currentSeq) S.animating=true; }, 480);   // v857 : la fin du coup rate (450 ms) remet animating a faux pendant qu'il patine
+    setTimeout(function(){ if(seq!==S.currentSeq) return; again(); }, (tgt || dMoved) ? Math.max(TEMPO.slide+TEMPO.settle, m.ms2||0) : 0);
   }
   function hit(){
     if(seq!==S.currentSeq) return;
     if(S.puckOwner!==p.id || !d.onIce){ done(); return; }
-    S.planNext=null;
+    S.planNext=null; hitDone=true;
     res=resolveCheck(d, false);
+    if(!res.success && S.puckOwner===p.id){ setTimeout(done, placed ? 0 : (m.lead||0)); return; }   // v857 : il encaisse : il ne s'arrete pas, le contact le ralentit et il continue
     setTimeout(done, 1500);
   }
   S.animating=true;
@@ -8945,7 +8969,7 @@ function passByTrip(seq, p, m){
   document.getElementById('outcome').innerHTML=d.name+' trips '+p.name+'!';
   matchEv('hit', {id:d.id, on:p.id, body:false, ok:false, run:0, pen:true});   // ok:false : le geste, sans vol de rondelle au credit ; pen : la victime ne perd pas de moral
   matchEv('fall', {id:p.id, by:d.id});   // v647 : on le voit tomber
-  p.mom=0; p.speed=0; p.route=null; p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0;
+  p.mom=0; p.speed=0; p.route=null; p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._inKeep=0; p._detourLoss=0; p._xcLoss=0;
   downSet(p, 'knee');   // v679 : par terre une action (plus sonne) ; v680 : a genou
   S._looseLoser=p.id; placeLooseNear(cc, cr); looseOffside(d.team, cc);
   penTry(d, 1, 'trip');
@@ -12898,6 +12922,7 @@ function hj3dSlides(sl){   // glissements de ce render (S.slides : decalage depa
     if(s.pts){ var pts=[]; for(var i=0;i<s.pts.length;i++) pts.push([(gp?gp.c:p.c)+s.pts[i].dx, (gp?gp.r:p.r)+s.pts[i].dy]); pts.push([gp?gp.c:p.c, gp?gp.r:p.r]);
       out[id]={pts:pts, ms:s.ms || Math.max(450, 190*(s.cells||s.pts.length))/ANIM_RATE}; if(s.cells){ var _pc=inProfFor(p, s.cells); if(_pc) out[id].prof=_pc; } }   // v537 : une duree imposee (l'approche de la fusillade)   // courbe : duree du pion 2D (v411, v463)
     else if(s.dx || s.dy){ out[id]={pts:[[(gp?gp.c:p.c)+s.dx, (gp?gp.r:p.r)+s.dy],[gp?gp.c:p.c, gp?gp.r:p.r]], ms:s.ms || 1000*Math.max(0.3, 0.28*Math.max(Math.abs(s.dx),Math.abs(s.dy)))/ANIM_RATE}; var _ps=inProfFor(p, Math.max(Math.abs(s.dx),Math.abs(s.dy))); if(_ps) out[id].prof=_ps; }   // --slidedur de la 2D ; v633 : le retardataire (s.ms)
+    if(out[id]){ if(s.thru) out[id].thru=1; if(s.cont) out[id].cont=1; }   // v857 : le coup au croisement : arrive lance / repart sans arret (3D en direct)
   }
   return out;
 }
@@ -25146,7 +25171,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5104080,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5105088,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
