@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v860</title>
+<title>Deck 3D v861</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -654,6 +654,7 @@ html.vdesk .offcell{right:calc((100% - 100vw) / 2);}   /* v737 relu : sur l'ordi
 .vetbox.chbox{background:#0f2a4a;border-color:#4a90d9;color:#cfe6ff;} .vetbox.chbox b{color:#8cc4ff;} .pgchamp{margin-top:6px;font:800 12px/1.2 system-ui,sans-serif;color:#f2c14e;text-align:center;}
 #perfBanner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:95;background:rgba(10,20,34,.9);color:#fff;font:700 13px/1.2 system-ui,sans-serif;padding:8px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;}
 #perfBanner[hidden]{display:none;}
+#svWarn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:9500;width:min(92vw,380px);box-sizing:border-box;background:#8c1c1c;color:#fff;border:2px solid #ffd23e;border-radius:12px;padding:10px 12px;font:600 13px/1.35 system-ui,sans-serif;text-align:center;} #svWarn[hidden]{display:none;} #svWarn b,#svWarn span{display:block;} #svWarn b{font-size:15px;margin-bottom:3px;} #svWarn div{display:flex;gap:8px;justify-content:center;margin-top:8px;} #svWarn .mbtn{width:auto;margin:0;}
 .setrow label{flex:1;font-size:13px;color:#cfe0ef;font-weight:700;min-width:120px;}
 .setrow input[type=range]{flex:1;min-width:120px;}
 #setVer.warn{color:#ff6b6b;}   /* v590 : la 3D n'est pas de la meme version (rouge : le jaune normal de .setv est trop proche de l'orange) */
@@ -1401,6 +1402,7 @@ body:not(.vrink) .thumbx{display:none !important;}
 </div>
 
 <div class="tutcoach" id="tutCoach" style="display:none" role="status" aria-live="polite"><div class="tuthd" id="tutHd"></div><div class="tutsay" id="tutSay"></div><div class="tutbtns" id="tutBtns"></div></div>
+<div id="svWarn" role="alert" hidden></div>
 <div class="ov menu" id="careerOverlay"><div class="mcard" id="careerCard"></div><div class="offsay" id="offSay"></div><div class="offcell" id="offCell"></div><div class="offown" id="offOwn"></div><div class="offbar" id="offBar"></div></div>
 <div id="musBtns"><button id="musMute" type="button">🔇</button><button id="musNext" type="button">⏭</button></div>
 <div class="ov menu" id="cupOverlay"><div class="mcard cupcard" id="cupCard"></div></div>
@@ -1720,7 +1722,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v860';
+var GAME_VERSION='v861';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -15210,12 +15212,16 @@ function careerSimStats(c, r, po){   // v731 : un match simule -> les stats des 
     if(key===c.my){   // v704 : MES vrais chiffres du match simule (pour l'experience) : buts, passes par joueur habille
       var mn={ros:S.sk.map(function(o){ return o.uid; }), g:{}, a:{}, gk:S.G.uid, sv:Math.max(0, O.shots-O.goals)};   // v704 : ses arrets = les tirs recus moins les buts
       out.goals.forEach(function(gl){ if(gl.team!==key) return; mn.g[gl.g]=(mn.g[gl.g]||0)+1; gl.a.forEach(function(u){ mn.a[u]=(mn.a[u]||0)+1; }); });
+      mn.v={}; S.sk.forEach(function(o){ mn.v[o.uid]=Object.assign({}, o.v); }); mn.svc=S.svc||0;   // v861 : ses vraies actions du match simule, pour le BILAN (l'experience garde sa ligne typique, v704)
       out.mine=mn; }
     AddGk(S.G, S.goals>O.goals, S.goals<O.goals && !!r.ot, O.shots, O.goals, po, S.svc);
     S.sk.forEach(function(o){ if(o.p.ln && key!==c.my) careerApplyXp(o.p, careerSimStatLine(o.p, {g:o.v.g||0, a:o.v.a||0}, false), false, 1); });   // v742 : un prete qui joue la-bas progresse comme chez toi : l'experience d'un match simule, ses vrais buts et passes
     if(S.G.ln && key!==c.my) careerApplyXp(S.G, careerSimStatLine(S.G, {sv:Math.max(0, O.shots-O.goals)}, true), true, 1); });
   if(hadSim) chSimCommit(c, sim);   // v744 : la chimie du match simule (sans detail : rien)
-  if(r.home===c.my || r.away===c.my){ CAREER_SIMMINE=out.mine || null; CAREER_SIMGOALS=out.goals; }   // v704 : pour careerSimMine ; v775 : et les buts (les etoiles du bilan GM only)
+  if(r.home===c.my || r.away===c.my){ CAREER_SIMMINE=out.mine || null; CAREER_SIMGOALS=out.goals;
+    CAREER_SIMSTARS=[]; [sim.H, sim.A].forEach(function(S){ var O=S.opp, tm=S.key===c.my ? 'A' : 'B';   // v861 : les 3 etoiles d'un match simule = la formule d'un match joue (careerProgress) : tous les patineurs et les DEUX gardiens
+      S.sk.forEach(function(o){ var v=o.v; CAREER_SIMSTARS.push({name:o.p.name, team:tm, score:(v.g||0)*5+(v.a||0)*3+(v.sog||0)+(v.hit||0)*2+(v.stl||0)*2+(v.dk||0)*2}); });
+      CAREER_SIMSTARS.push({name:S.G.name, team:tm, score:Math.max(0, O.shots-O.goals)}); }); }   // v704 : pour careerSimMine ; v775 : et les buts (les etoiles du bilan GM only)
   try{ delete r.sim; }catch(e){}
   return out;
 }
@@ -17638,23 +17644,21 @@ function careerSimStatLine(p, real, goalie){   // la ligne d'actions d'un match 
   for(var k in real) st[k]=real[k];
   if(!goalie) st.sog=Math.max(real.g||0, (xl && xl.n>=3) ? (xl.t.sog||0)/xl.n : base.sog);   // v704 : pas les tirs simules (~4x un match joue) : sa moyenne / la base, au moins ses buts
   return st; }
+var CAREER_SIMSTARS=null;   // v861
 var CAREER_SIMGOALS=null, CAREER_SIMREP=null;   // v775 : les buts du match simule du jour ; les lignes du bilan (GM only, careerSimXp)
 function careerSimXp(c){   // l'experience de mes habilles pour le match simule du jour ; le niveau, le point et l'atout se placent au bureau comme apres un match joue
   var m=CAREER_SIMMINE; CAREER_SIMMINE=null; if(!m) return; var T=c.teams[c.my], gm=careerGmOn(c), rows=[];
   var row=function(p, st, x, gk){ var rs={}; for(var k in st) rs[k]=Math.round(st[k]||0);   // le bilan montre des entiers (les moyennes du simulateur donnent 0,4 tir) ; l'XP, deja calculee, ne change pas
     rows.push({uid:p.uid, name:p.name, pos:gk?'G':p.pos, st:rs, gain:x.gain, up:x.up, lvl:x.lvl, lvlUp:x.lvl>x.lvlFrom, perkPick:x.perkPick}); };   // v775 : la meme ligne que le bilan d'un match joue
-  m.ros.forEach(function(u){ var p=careerPlayerByUid(T, u); if(p){ var st=careerSimStatLine(p, {g:m.g[u]||0, a:m.a[u]||0}, false), x=careerApplyXp(p, st, false, vetMul(T, p)); if(gm) row(p, st, x, false); } });   // v825 : le bon veteran du jour simule
+  m.ros.forEach(function(u){ var p=careerPlayerByUid(T, u); if(p){ var st=careerSimStatLine(p, {g:m.g[u]||0, a:m.a[u]||0}, false), x=careerApplyXp(p, st, false, vetMul(T, p)); if(gm) row(p, m.v && m.v[u] ? Object.assign({}, st, {sog:0, hit:0, stl:0, bat:0, dk:0, dkf:0, pc:0, pup:0, brk:0}, m.v[u]) : st, x, false); } });   // v861 : le bilan montre ses VRAIS chiffres (les memes que ses stats de saison)   // v825 : le bon veteran du jour simule
   var G=m.gk!=null ? careerPlayerByUid(T, m.gk) : null; if(G){ var gs=careerSimStatLine(G, {sv:m.sv}, true), gx=careerApplyXp(G, gs, true, vetMul(T, G));
-    if(gm){ var ga=(CAREER_SIMGOALS||[]).filter(function(g){ return g.team!==c.my; }).length; row(G, gs, gx, true); var gr=rows[rows.length-1].st; gr.sv=Math.max(0, Math.round(m.sv)); gr.ga=ga; } }   // v775 : le bilan du gardien : ses vrais arrets (tirs recus - buts) et les buts contre (le XP ne change pas)
+    if(gm){ var ga=(CAREER_SIMGOALS||[]).filter(function(g){ return g.team!==c.my; }).length; row(G, gs, gx, true); var gr=rows[rows.length-1].st; gr.sv=Math.max(0, Math.round(m.sv)); gr.ga=ga; if(m.svc!=null) gr.svc=m.svc; } }   // v775 : le bilan du gardien : ses vrais arrets (tirs recus - buts) et les buts contre (le XP ne change pas)
   CAREER_SIMREP=gm ? {rows:rows, sv:m.sv, gk:m.gk} : null; }
 function careerInjSnap(c, keys){ var o={}; keys.forEach(function(k){ var T=c.teams[k]; o[k]={}; T.skaters.concat([T.goalie], T.goalie2?[T.goalie2]:[]).forEach(function(p){ if(p && p.inj) o[k][p.uid]=1; }); }); return o; }
-function careerSimReport(c, r, sn){   // v775 : GM only, ⏩ Sim game : le meme bilan qu'un match joue (score, etoiles, joueurs, energie, blessures) ; sans progression de coach ; l'energie est celle d'apres la recuperation du jour, les etoiles : les buteurs / passeurs des deux clubs et mon gardien
-  var T=c.teams[c.my], home=(r.home===c.my), opp=home ? r.away : r.home, To=c.teams[opp], X=CAREER_SIMREP || {rows:[], sv:0, gk:null}, sc={};
-  var add=function(key, uid, pts){ var p=careerPlayerByUid(c.teams[key], uid); if(!p) return; var o=sc[key+'|'+uid]||(sc[key+'|'+uid]={name:p.name, team:key===c.my ? 'A' : 'B', score:0}); o.score+=pts; };
-  (CAREER_SIMGOALS||[]).forEach(function(g){ add(g.team, g.g, 5); (g.a||[]).forEach(function(u){ add(g.team, u, 3); }); });
-  if(X.gk!=null) add(c.my, X.gk, X.sv||0);
+function careerSimReport(c, r, sn){   // v775 : GM only, ⏩ Sim game : le meme bilan qu'un match joue (score, etoiles, joueurs, energie, blessures) ; sans progression de coach ; l'energie est celle d'apres la recuperation du jour, les etoiles : comme un match joue (v861)
+  var T=c.teams[c.my], home=(r.home===c.my), opp=home ? r.away : r.home, To=c.teams[opp], X=CAREER_SIMREP || {rows:[]};
   var rep={score:[home ? r.hs : r.as, home ? r.as : r.hs], ot:!!r.ot, so:!!r.so, opp:opp, rows:X.rows, en:{}, inj:[], oppInj:[],
-    stars:Object.keys(sc).map(function(k){ return sc[k]; }).sort(function(a, b){ return (b.score-a.score) || (a.name<b.name ? -1 : (a.name>b.name ? 1 : 0)); }).slice(0, 3).map(function(x){ return {name:x.name, team:x.team}; })};
+    stars:(CAREER_SIMSTARS||[]).slice().sort(function(a, b){ return (b.score-a.score) || (a.name<b.name ? -1 : (a.name>b.name ? 1 : 0)); }).slice(0, 3).map(function(x){ return {name:x.name, team:x.team}; })};   // v861 : avant : seulement les buteurs, les passeurs et MON gardien
   X.rows.forEach(function(x){ var p=careerPlayerByUid(T, x.uid); if(p) rep.en[x.uid]=p.en; });
   [[c.my, T, rep.inj], [opp, To, rep.oppInj]].forEach(function(z){ var was=(sn && sn[z[0]]) || {}; z[1].skaters.concat([z[1].goalie], z[1].goalie2?[z[1].goalie2]:[]).forEach(function(p){ if(p && p.inj && !was[p.uid]) z[2].push({uid:p.uid, name:p.name, t:p.inj.t, sev:p.inj.sev, left:p.inj.left, perm:null}); }); });
   return rep; }
@@ -20750,7 +20754,7 @@ function offCabinetSave(c){   // devant le tiroir : la bulle ; Export Import Pas
   var cloud=careerCloudLine();   // v770 : ou « ⚠ The last save ... did not work »
   document.getElementById('offSay').innerHTML='<div class="who">COACH</div>'+(CAREER_MSG ? CAREER_MSG+'<br>' : '')+'Your career saves itself after each game. Tap a folder.<small>'+cloud+'</small>';
   document.getElementById('offBar').innerHTML='<button class="mbtn sm" onclick="careerExport(event)">💾 Export</button><button class="mbtn sm" onclick="offImportPick()">📂 Import</button>'
-    +'<button class="mbtn sm" onclick="offPasteOpen()">📋 Paste</button><button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'
+    +svBtn()+'<button class="mbtn sm" onclick="offPasteOpen()">📋 Paste</button><button class="mbtn sm" onclick="careerGo(\'hub\')">‹ Back</button>'
     +'<input type="file" id="offFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="careerImportFile(this)">'; }
 function offImportPick(){ var f=document.getElementById('offFile'); if(f) f.click(); }
 function offPasteOpen(){ OFF_PASTE=true; CAREER_MSG=''; careerRender(); }
@@ -23713,19 +23717,20 @@ function offNextGame(){   // la porte : l'alignement du match d'abord (spec : la
   offGo('lines', careerPlayClick); }
 function offWaitSee(){ OFF_WAITQ=false; offOpen('roster', 'lines'); }
 function offWaitPlay(){ OFF_WAITQ=false; offGo('lines', careerPlayClick); }
-function showCareer(view){ if(view) CAREER_VIEW=view; if(!CAREER && CAREER_VIEW!=='role' && CAREER_VIEW!=='live' && CAREER_VIEW!=='level' && CAREER_VIEW!=='pick' && CAREER_VIEW!=='save' && CAREER_VIEW!=='play') CAREER_VIEW='start'; _hide('mainMenu'); careerRender(); _show('careerOverlay'); }
+function showCareer(view){ if(view) CAREER_VIEW=view; if(!CAREER && CAREER_VIEW!=='role' && CAREER_VIEW!=='live' && CAREER_VIEW!=='level' && CAREER_VIEW!=='pick' && CAREER_VIEW!=='save' && CAREER_VIEW!=='backups' && CAREER_VIEW!=='play') CAREER_VIEW='start'; _hide('mainMenu'); careerRender(); _show('careerOverlay'); }
 function careerGo(v, keepMsg){ if(v===null || v===undefined){ careerToMenu(); return; } if(v!=='ctalk' && CT.on && !CT.d3){ CT.on=false; CT.ph=''; CT.gm=null; }   /* v777 : la discussion 2D se ferme quand on change d'ecran */ if(v==='hub' && CAREER && CAREER.job && !ovHold(CAREER)){ if(ovList(CAREER).length) CAREER.ovq=[]; v=jobView(CAREER); }   /* v771 : renvoye / contrat / chomage / retraite : l'ecran de ton etat au lieu du bureau ; v774 : sauf si le proprio doit d'abord venir te le dire (ovHold) ; sinon plus de visite */ if(v==='hub' && CAREER && careerNoCoach(CAREER)) v='coach';   /* v503 : ton coach d'abord */ if(v==='hub' && CAREER && CAREER.fq && CAREER.fm==null) v='money';   /* v734 : puis qui gere l'argent (une fois) */ if(!keepMsg) CAREER_MSG=''; if(v==='standings' && CAREER && !OFF.on) CAREER_DIVTAB=careerDivOf(CAREER, CAREER.my);   /* v609 : au bureau, le tableau garde ce qui y est ecrit */ if(v==='stats' && CAREER && !OFF.on){ CAREER_STATDIV=careerDivOf(CAREER, CAREER.my); CAREER_STATK='pts'; CAREER_STATPO=false; }   /* v579 ; v580 ; v610 : au bureau, le portable garde ce qui y est ecrit */ showCareer(v); }
 function careerToMenu(){ _hide('careerOverlay'); showMainMenu(); }
 function careerDivTab(d){ CAREER_DIVTAB=d; careerRender(); }
 function careerPick(key, sure){
   if(!sure && !CAREER && !CAREER_CLOUD.checked && careerCloudPossible()){ careerCloudSync().then(function(){ careerPick(key, false); }); return; }   // v485 : le compte d'abord (rien ne l'ecrase par accident)
-  if(CAREER && !sure){ CAREER_PENDING=key; careerGo('confirm'); return; } var c=careerNew(key, CAREER_ROLE, CAREER_GMSEED); if(!c) return; c.live=!!CAREER_LIVE; if(c.role==='coach') c.fm='ai'; else c.fq=1; CAREER_ROLE_OLD=false;   /* v798 : Live / Stop, choisi a l'ecran d'avant */   /* v781 : Coach only : ton DG gere l'argent, pas de question */ CAREER=c; tcStart(c); tcAiCamp(c); careerSave();   /* v802 (le concepteur : « je veux commencer avant la saison » ; son choix : « au camp d'entrainement ») : la saison 1 commence par le camp, comme les autres */ careerGo('hub'); }   // v734 : une carriere neuve : le coach, puis la question de l'argent
+  if(CAREER && !sure){ CAREER_PENDING=key; careerGo('confirm'); return; } if(CAREER) svBackup(CAREER, null, true); SV.bad=false;   /* v861 */ var c=careerNew(key, CAREER_ROLE, CAREER_GMSEED); if(!c) return; c.live=!!CAREER_LIVE; if(c.role==='coach') c.fm='ai'; else c.fq=1; CAREER_ROLE_OLD=false;   /* v798 : Live / Stop, choisi a l'ecran d'avant */   /* v781 : Coach only : ton DG gere l'argent, pas de question */ CAREER=c; tcStart(c); tcAiCamp(c); careerSave();   /* v802 (le concepteur : « je veux commencer avant la saison » ; son choix : « au camp d'entrainement ») : la saison 1 commence par le camp, comme les autres */ careerGo('hub'); }   // v734 : une carriere neuve : le coach, puis la question de l'argent
 function careerNextSeason(){ if(CAREER.job){ careerGo(jobView(CAREER)); return; }   /* v771 : renvoye / contrat a signer : cet ecran d'abord */ if(eosPending(CAREER)){ careerGo('hub'); return; }   /* v788 : tes joueurs d'abord : les rencontres de fin de saison (ou Skip all) */ if(drPending(CAREER)){ drStep(CAREER); careerSave(); careerGo('draft'); return; }   /* v792 : puis DRAFT DAY (la nouvelle saison attend la fin et Close) */ if(sumPending(CAREER)){ sumOpen(); return; }   /* v794 : puis l'ete : CONTRACTS ENDING, JULY 1, 3 semaines (la nouvelle saison attend la fin) */ careerStartSeason(); }
 function careerExport(ev){ if(CAREER) saveTextFile(careerExportText(), careerFileName(), ev); }
 function careerImport(txt){ var c=careerImportText(txt);
   if(!c){ var oldF=false; try{ var oo=JSON.parse(txt); oldF=careerIsOld(oo && oo.career); }catch(e){}   // v707 : un fichier de l'ancienne ligue
     CAREER_MSG=oldF ? '⚠ This file is from the old league (24 teams). The new league has 48 teams, so it cannot be loaded. Nothing was changed.' : '⚠ This file is not a valid career file. Nothing was changed.'; careerRender(); return false; }
   if(!c.role){ CAREER_MSG='⚠ This career file is from an older version. Start a new career. Nothing was changed.'; careerRender(); return false; }   // v768 : une carriere sans role (avant v768) n'est plus chargee ; aucune copie
+  if(CAREER) svBackup(CAREER, null, true); SV.bad=false;   // v861 : la carriere remplacee est gardee en copie
   CAREER=c; careerSave(); if(OFF.on) offLeave();   /* v616 : au bureau, une autre carriere -> le bureau est refait (ses couleurs, ses images) */ CAREER_MSG='✅ Career loaded: '+careerEsc(c.teams[c.my].full)+', season '+c.season+'.'; careerGo('hub', true); return true; }
 function careerImportFile(inp){ var f=inp.files && inp.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ careerImport(String(rd.result||'')); }; rd.readAsText(f); }
 function careerImportPaste(){ var t=document.getElementById('careerPaste'); careerImport(t ? t.value : ''); }
@@ -23763,11 +23768,13 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
   if(v==='plaque') v='season';   // v616 : la plaque n'existe qu'au bureau (3D) ; sans 3D, ou la 3D en retard (secours de 1,5 s) : le bilan d'aujourd'hui (la vue reste 'plaque' : l'arrivee tardive passe a l'objet)
   if(v==='start'){
     h+='<div class="mtitle">🏆 Career</div><div class="msub">Pick any of the 48 teams. Lead it up to Division 1.</div>'; if(CAREER_MSG) h+='<div class="cmsg">'+CAREER_MSG+'</div>';
+    if(!c && SV.bad) h+='<div class="cmsg" id="svBad">⚠ Your last save is damaged and cannot be read.'+(SV.list.length ? ' Load a backup.' : ' Import a career file if you have one.')+'</div>';   // v861
     if(!c && CAREER_ROLE_OLD) h+='<div class="cmsg">Your career is from an older version. Start a new career.</div>';   // v768
     else if(!c && CAREER_OLD_HOLD) h+='<div class="cmsg">⚠ Your old career (24 teams) could not be copied, so it is kept as it is. A new career will not be saved in this browser.</div>';
     else if(!c && careerOldSaved()) h+='<div class="cmsg" id="careerOldLine">Your old career (24 teams) is saved. The new league has 48 teams: start a new career.</div>';   // v707
     if(c) h+='<button class="mbtn play" onclick="careerGo(\'hub\')">▶ Continue — '+(c.job && c.job.st==='retired' ? 'Retired' : careerEsc(c.teams[c.my].full))+'</button>';
-    h+='<button class="mbtn" onclick="careerGo(\'role\')">New career</button><button class="mbtn" onclick="careerGo(\'save\')">📂 Import a career file</button><button class="mbtn" onclick="careerToMenu()">← Main menu</button>';
+    h+='<button class="mbtn" onclick="careerGo(\'role\')">New career</button><button class="mbtn" onclick="careerGo(\'save\')">📂 Import a career file</button>'+(SV.list.length ? '<button class="mbtn" onclick="svOpen()">🕘 Backups</button>' : '')+'<button class="mbtn" onclick="careerToMenu()">← Main menu</button>';
+  } else if(v==='backups'){ h+=svHtml();   // v861
   } else if(v==='role'){   // v768 : 1) ton role
     h+=careerRoleHtml();
   } else if(v==='live'){   // v798 : 1b) Live ou Stop
@@ -23929,7 +23936,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     h+='<div class="msub">'+careerCloudLine()+'</div>';   // v770 : ou « ⚠ The last save ... did not work »
     if(c) h+='<button class="mbtn play" id="careerExport" onclick="careerExport(event)">💾 Export career</button>';
     h+='<label class="mbtn" for="careerFile">📂 Import a file</label><input type="file" id="careerFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="careerImportFile(this)">';
-    h+='<textarea id="careerPaste" placeholder="…or paste a career file here" style="width:100%;height:70px;margin-top:9px;box-sizing:border-box"></textarea><button class="mbtn sm" onclick="careerImportPaste()">Load pasted file</button>';
+    h+='<textarea id="careerPaste" placeholder="…or paste a career file here" style="width:100%;height:70px;margin-top:9px;box-sizing:border-box"></textarea><button class="mbtn sm" onclick="careerImportPaste()">Load pasted file</button>'+svBtn();
     if(CAREER_MSG) h+='<div class="cmsg">'+CAREER_MSG+'</div>';
     h+='<button class="mbtn" onclick="careerGo(CAREER?\'hub\':\'start\')">← Back</button>';
   } else if(v==='report'){
@@ -23989,8 +23996,46 @@ document.getElementById('btnCareerContinue').onclick=function(){ if(hj3dActive()
 document.getElementById('btnExitCareer').onclick=careerExitMatch;
 document.getElementById('careerOverlay').addEventListener('click', offTap);   // v611 : au bureau, toucher l'objet (un aimant, un +1 de la carte)
 document.getElementById('mmCareer').onclick=function(){ if(!CAREER) CAREER=careerLoad(); careerGo('start'); careerCloudSync(); };   // v485 : et le compte
-var CAREER_KEY='hjCareer';
-function careerSave(){ if(!CAREER) return; if(CAREER.cap) capEnsure(CAREER);   /* v827 : un depart du C : le suivant */ careerLbs(CAREER); CAREER.saved=Date.now(); if(!CAREER_OLD_HOLD){ try{ localStorage.setItem(CAREER_KEY, JSON.stringify(CAREER)); }catch(e){} } careerCloudSave(); }   // v707 : l'ancienne carriere non copiee n'est pas ecrasee   // v485 : et au compte
+var CAREER_KEY='hjCareer'; setTimeout(svBoot, 0);   // v861 : la 2e memoire et les copies, lues a l'ouverture du jeu
+function careerSave(){ if(!CAREER) return; if(CAREER.cap) capEnsure(CAREER);   /* v827 : un depart du C : le suivant */ careerLbs(CAREER); CAREER.saved=Date.now(); if(!CAREER_OLD_HOLD) svWrite(CAREER); careerCloudSave(); }   // v707 : l'ancienne carriere non copiee n'est pas ecrasee   // v485 : et au compte
+// ---- v861 (son accord : la sauvegarde d'abord) : rien ne se perd en silence. localStorage reste LA sauvegarde. S'il refuse (plein, bloque), la carriere va dans la 2e memoire du
+// navigateur (IndexedDB, beaucoup plus grande : 'last') et le chargement prend la plus recente des deux ; si les deux refusent, une bande rouge le dit (avec Export).
+// En plus, des copies datees ('bk|graine|date|texte') : a la 1re sauvegarde d'une session, puis 1 par semaine du calendrier, et avant tout remplacement (nouvelle carriere, import, copie chargee).
+// On garde 3 copies de la carriere en cours et la derniere des 2 autres carrieres les plus recentes. Une copie ne remplace jamais la sauvegarde toute seule.
+var SV={db:null, loc:'ok', last:null, list:[], bk:{}, sure:'', bad:false, keep:3, others:2};
+function svDb(){ if(!SV.db) SV.db=new Promise(function(res){ try{ if(!window.indexedDB){ res(null); return; } var r=window.indexedDB.open('hockeydeck', 1);
+  r.onupgradeneeded=function(){ r.result.createObjectStore('saves'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=r.onblocked=function(){ res(null); }; }catch(e){ res(null); } }); return SV.db; }
+function svDo(mode, fn, no){   // Promise du resultat, ou no si la 2e memoire refuse
+  return svDb().then(function(db){ if(!db) return no; return new Promise(function(res){ try{ var tx=db.transaction('saves', mode), rq=fn(tx.objectStore('saves'));
+    tx.oncomplete=function(){ res(mode==='readwrite' ? true : (rq.result===undefined ? no : rq.result)); }; tx.onerror=tx.onabort=function(){ res(no); }; }catch(e){ res(no); } }); }); }
+function svPut(k, v){ return svDo('readwrite', function(s){ return s.put(v, k); }, false); }
+function svGet(k){ return svDo('readonly', function(s){ return s.get(k); }, null); }
+function svDel(k){ return svDo('readwrite', function(s){ return s.delete(k); }, false); }
+function svKeys(){ return svDo('readonly', function(s){ return s.getAllKeys(); }, []); }
+function svWrite(c){ var txt=JSON.stringify(c), ok=false; try{ localStorage.setItem(CAREER_KEY, txt); ok=true; }catch(e){}
+  if(ok){ SV.loc='ok'; svWarn(); if(SV.last){ SV.last=null; svDel('last'); } }
+  else { SV.last={saved:c.saved, txt:txt}; svPut('last', SV.last).then(function(y){ if(SV.last) SV.loc=y ? 'db' : 'none'; svWarn(); }); }
+  svBackup(c, txt, false); }
+function svWarn(){ var el=document.getElementById('svWarn'); if(!el) return; var on=SV.loc==='none' && !(CAREER_CLOUD.db && CAREER_CLOUD.err===false); el.hidden=!on;   // rien n'est garde nulle part (ni navigateur, ni 2e memoire, ni compte)
+  if(on) el.innerHTML='<b>⚠ YOUR CAREER IS NOT SAVED</b><span>This browser refuses to save. Export a file now, or your last games will be lost.</span><div><button class="mbtn sm" onclick="careerExport(event)">💾 Export</button><button class="mbtn sm" onclick="document.getElementById(\'svWarn\').hidden=true">Close</button></div>'; }
+function svLabel(c){ var T=c.teams[c.my]; return 'Season '+(c.season||1)+' · '+(T ? T.full : c.my)+' · '+(c.phase==='regular' && c.date!=null && c.slots ? careerDateTxt(c, c.date) : 'Summer'); }
+function svBackup(c, txt, force){ if(!c || !c.teams) return Promise.resolve(false); var id=String(c.seed||0), day=(c.season||1)*1000+(c.date||0), was=SV.bk[id];
+  if(!force && was!==undefined && day<was+7 && day>=was) return Promise.resolve(false); SV.bk[id]=day;
+  return svPut('bk|'+id+'|'+(c.saved||Date.now())+'|'+svLabel(c), {saved:c.saved||Date.now(), game:GAME_VERSION, txt:txt||JSON.stringify(c)}).then(function(y){ return y ? svPrune(id).then(function(){ return true; }) : false; }); }
+function svRow(k){ var p=k.split('|'); return {k:k, id:p[1], saved:+p[2]||0, label:p.slice(3).join('|')}; }
+function svList(){ return svKeys().then(function(ks){ SV.list=(ks||[]).filter(function(k){ return typeof k==='string' && k.indexOf('bk|')===0; }).map(svRow).sort(function(a, b){ return b.saved-a.saved; }); return SV.list; }); }
+function svPrune(id){ return svList().then(function(l){ var n=0, seen={}, no=0, del=l.filter(function(r){ if(r.id===id) return ++n>SV.keep; if(seen[r.id]) return true; seen[r.id]=1; return ++no>SV.others; });
+  SV.list=l.filter(function(r){ return del.indexOf(r)<0; }); return Promise.all(del.map(function(r){ return svDel(r.k); })); }); }
+function svWhen(ms){ var d=new Date(ms), p=function(n){ return (n<10 ? '0' : '')+n; }; return CAREER_MON[d.getMonth()].slice(0, 3)+' '+d.getDate()+', '+d.getHours()+':'+p(d.getMinutes()); }
+function svLoad(k){ if(SV.sure!==k){ SV.sure=k; careerRender(); return Promise.resolve(false); } SV.sure='';   // 1er toucher : « Sure? » ; 2e : la carriere en cours est copiee d'abord (careerImport), puis la copie est chargee
+  return svGet(k).then(function(r){ var ok=!!(r && r.txt); if(ok) careerImport('{"career":'+r.txt+'}'); else { CAREER_MSG='⚠ This backup cannot be read. Nothing was changed.'; careerRender(); } return ok; }); }
+function svHtml(){ var h='<div class="mtitle">🕘 Backups</div><div class="msub">The game keeps copies of your career in this browser: one each week of the calendar. Load one to go back. The career you play now is copied first.</div>';
+  if(CAREER_MSG) h+='<div class="cmsg">'+CAREER_MSG+'</div>'; if(!SV.list.length) h+='<div class="msub">No backup yet.</div>';
+  SV.list.forEach(function(r, i){ h+='<button class="mbtn'+(SV.sure===r.k ? ' play' : '')+'" data-bk="'+i+'" onclick="svLoad(SV.list['+i+'].k)">'+(SV.sure===r.k ? 'Sure? Tap again to load' : careerEsc(r.label))+'<br><small>Saved '+svWhen(r.saved)+'</small></button>'; });
+  return h+'<button class="mbtn" onclick="careerGo(CAREER ? \'save\' : \'start\')">← Back</button>'; }
+function svOpen(){ CAREER_MSG=''; SV.sure=''; return svList().then(function(){ careerGo('backups'); }); }
+function svBtn(){ return SV.list.length ? '<button class="mbtn sm" onclick="svOpen()">🕘 Backups</button>' : ''; }
+function svBoot(){ return svGet('last').then(function(r){ if(r && r.txt && !SV.last) SV.last=r; if(r && CAREER && !CAREER_MATCH && (r.saved||0)>(CAREER.saved||0)){ var c=careerLoad(); if(c){ CAREER=c; if(CAREER_VIEW==='start') careerRender(); } } return svList(); }); }
 // ---- v485 : la sauvegarde au compte Claude (artifact claude.ai : capacites db + user ; prive : data/users/<id>/career).
 // Hors artifact (fichier ouvert, version 3D) : pas de window.claude -> la sauvegarde du navigateur seule, comme avant.
 var CAREER_CLOUD={db:null, uid:null, ready:null, saving:false, again:false, checked:false};
@@ -24138,11 +24183,12 @@ function careerCloudSave(){   // une ecriture a la fois ; une sauvegarde pendant
   if(!CAREER_CLOUD.checked){ if(!CAREER_CLOUD.syncing){ CAREER_CLOUD.syncing=true; careerCloudSync().then(function(){ CAREER_CLOUD.syncing=false; careerCloudSave(); }, function(){ CAREER_CLOUD.syncing=false; }); } return; }   // v707 : jamais d'ecriture avant d'avoir lu (et copie) l'ancienne carriere du compte
   if(CAREER_CLOUD.saving){ CAREER_CLOUD.again=true; return; }
   CAREER_CLOUD.saving=true;
-  var fin=function(ok){ CAREER_CLOUD.err=!ok;   // v770 : une ecriture reussie remet err a false ; un echec (ou rien de sur a envoyer) l'affiche
+  var fin=function(ok){ CAREER_CLOUD.err=!ok; svWarn();   // v770 : une ecriture reussie remet err a false ; un echec (ou rien de sur a envoyer) l'affiche
     CAREER_CLOUD.saving=false; if(CAREER_CLOUD.again){ CAREER_CLOUD.again=false; careerCloudSave(); } };
   try{ careerCloudWrite().then(function(ok){ fin(!!ok); }, function(){ fin(false); }); }catch(e){ fin(false); }
 }
-function careerCloudLine(){ return CAREER_CLOUD.db && CAREER_CLOUD.err ? '⚠ The last save to your Claude account did not work. Your career is safe in this browser.'
+function careerCloudLine(){ if(SV.loc==='none') return CAREER_CLOUD.db && CAREER_CLOUD.err===false ? '⚠ This browser refuses to save. Your career is saved in your Claude account only.' : '⚠ YOUR CAREER IS NOT SAVED. This browser refuses to save. Export a file now.';   // v861
+  return CAREER_CLOUD.db && CAREER_CLOUD.err ? '⚠ The last save to your Claude account did not work. Your career is safe in this browser.'
   : (CAREER_CLOUD.db ? '☁ Also saved to your Claude account: it follows you on your phone and computer.' : 'Saved in this browser only: export a file to keep a copy.'); }   // v770
 function careerCloudLoad(){ return careerCloudInit().then(function(ok){ if(!ok) return null;
   return careerCloudDoc().get().then(function(snap){ var b=snap.exists ? snap.data() : null;
@@ -24162,7 +24208,7 @@ function careerCloudSync(){   // a l'ouverture de Career : la plus recente gagne
   if(!careerCloudPossible()){ CAREER_CLOUD.checked=true; return Promise.resolve(); }
   return careerCloudLoad().then(function(cc){ CAREER_CLOUD.checked=true;
     if(cc && !cc.role){ CAREER_ROLE_OLD=true; cc=null; }   // v768 : une carriere du compte sans role (avant v768) n'est pas chargee ; aucune copie (une carriere neuve la remplacera)
-    if(cc && (!CAREER || (cc.saved||0)>(CAREER.saved||0))){ CAREER=cc; try{ localStorage.setItem(CAREER_KEY, JSON.stringify(CAREER)); }catch(e){}
+    if(cc && (!CAREER || (cc.saved||0)>(CAREER.saved||0))){ if(CAREER) svBackup(CAREER, null, true); CAREER=cc; try{ localStorage.setItem(CAREER_KEY, JSON.stringify(CAREER)); }catch(e){}
       CAREER_MSG='☁ Career loaded from your Claude account.'; if(CAREER_VIEW==='start' || CAREER_VIEW==='confirm') careerRender(); }
     else if(CAREER && CAREER_CLOUD.db && (!cc || (CAREER.saved||0)>(cc.saved||0))) careerCloudSave();
     if(!cc && !CAREER && (CAREER_OLD_SEEN || CAREER_ROLE_OLD) && CAREER_VIEW==='start') careerRender(); });   // v707 : la ligne de l'ancienne carriere
@@ -24188,7 +24234,10 @@ function careerKeepOldLocal(raw, key){   // la copie brute dans le navigateur (j
 // si la copie echoue, la carriere reste v13, intacte (elle se jouera sans la courbe et reessaiera au prochain chargement).
 var CAREER_OLD13_KEY='hjCareer-old-v717';
 function careerIsV13(o){ return !!(o && typeof o==='object' && o.v===13 && o.teams && o.divs && o.divs[4]); }
-function careerLoad(){ try{ var t=localStorage.getItem(CAREER_KEY); if(!t) return null; var o=JSON.parse(t);
+function careerLoad(){ var t=null; try{ t=localStorage.getItem(CAREER_KEY); }catch(e){} var L=SV.last;   // v861 : la 2e memoire si elle est plus recente (localStorage plein) ; une sauvegarde abimee n'est plus prise pour « pas de carriere »
+  if(L && L.txt){ var so=null; try{ so=t ? JSON.parse(t) : null; }catch(e){} if(!so || (L.saved||0)>(so.saved||0)) t=L.txt; }
+  var c=careerLoadTxt(t); SV.bad=!!t && !c && !CAREER_OLD_SEEN && !CAREER_OLD_HOLD && !CAREER_ROLE_OLD; if(SV.bad) svPut('bad', {saved:Date.now(), txt:t}); return c; }
+function careerLoadTxt(t){ try{ if(!t) return null; var o=JSON.parse(t);
   if(careerIsOld(o)){ if(careerKeepOldLocal(t)) CAREER_OLD_SEEN=true; else CAREER_OLD_HOLD=true; return null; }   // l'ancienne cle reste en place
   if(o && typeof o==='object' && o.teams && o.divs && !o.role){ CAREER_ROLE_OLD=true; return null; }   // v768 : une carriere sans role (avant v768) n'est pas chargee ; aucune copie, la cle reste en place jusqu'a la prochaine sauvegarde
   var keep13=careerIsV13(o) && !careerKeepOldLocal(t, CAREER_OLD13_KEY);   // v718
