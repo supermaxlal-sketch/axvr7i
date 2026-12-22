@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v865</title>
+<title>Deck 3D v866</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1723,7 +1723,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v865';
+var GAME_VERSION='v866';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -15949,10 +15949,15 @@ function trValue(c, key, p, sty){   // v824 : sty = un style impose (l'adjoint :
   if(p.inj) v*=Math.max(0.7, 1-(p.inj.left||0)/100);   // un blesse vaut un peu moins
   return v; }
 function trCashVal(c, key, amt){ return amt/(finCapOf(c, key)/20)*TR_X.cash; }   // l'argent en valeur : TR_X.cash (30) points par salaire moyen du club (plafond / 20)
+// L'ARGENT DANS LES ECHANGES (sa decision 2026-12-22 : « l'option 2 avec la modification d'Alex ») : (1) il vaut la meme chose pour TOUS les DG : le taux de TON club (avant : le plafond du DG ; un club de D4 vendait un joueur 11,6 M$ a un club de D1) ;
+// (2) au plus un salaire moyen (plafond / 20) de la division la plus BASSE des deux clubs : D1 2,7 M$, D2 1,2 M$, D3 560 K$, D4 200 K$ ; (3) avec de l'argent, chaque club recoit au moins un joueur ou un choix (Future considerations : sans argent).
+// Entre deux clubs de l'ordi : jamais d'argent. trCashVal (le taux d'un club) reste pour les prets et « vaut-il son salaire ».
+function trCashPt(c, amt){ return trCashVal(c, c.my, amt); }
+function trCashMax(c, a, b){ return Math.floor(FIN_CAP[Math.max(careerDivOf(c, a), careerDivOf(c, b))]/20/10000)*10000; }
 function trWorthPay(c, key, p){ return trValue(c, key, p)>=trCashVal(c, key, finSalary(p))*TR_X.fcWorth-1e-9; }   // fcWorth : a 1, TOUS les joueurs de la ligue passent (valeur 3 a 16 fois celle de leur salaire) ; a 5, ~15 % sont trop payes   // v741 : la regle du Future considerations : le joueur vaut son salaire POUR CE CLUB = sa valeur (trValue) est au moins celle d'un salaire egal au sien (trCashVal : 30 points par salaire moyen du club, plafond / 20)
 function trSums(c, S){ var A=c.teams[c.my], B=c.teams[S.b], recv=0, give=0;   // du point de vue du DG : ce qu'il recoit (tes joueurs, ton argent) et ce qu'il donne
   (S.give||[]).forEach(function(u){ var p=careerPlayerByUid(A, u); if(p) recv+=trValue(c, S.b, p); }); (S.get||[]).forEach(function(u){ var p=careerPlayerByUid(B, u); if(p) give+=trValue(c, S.b, p); });
-  if(S.cash>0) recv+=trCashVal(c, S.b, S.cash); else if(S.cash<0) give+=trCashVal(c, S.b, -S.cash); return {recv:recv, give:give}; }
+  if(S.cash>0) recv+=trCashPt(c, S.cash); else if(S.cash<0) give+=trCashPt(c, -S.cash); return {recv:recv, give:give}; }
 function trSide(c, key, out, inn, cashOut, mx){   // un club apres l'echange : out = ses joueurs qui partent, inn = ceux qui arrivent, cashOut > 0 : il paie
   var T=c.teams[key], F=T.fin, cap=finCapOf(c, key), pay=finCapPay(T), sk=T.skaters.slice(), g=faGoalies(T).slice();
   out.forEach(function(p){ if(!finLtir(p)) pay-=finSalary(p); var i=sk.indexOf(p); if(i>=0) sk.splice(i, 1); else { i=g.indexOf(p); if(i>=0) g.splice(i, 1); } });
@@ -15966,6 +15971,7 @@ function trCheck(c, S){   // la proposition est-elle permise ? {ok, errs, me, th
   (S.give||[]).forEach(function(u){ var p=careerPlayerByUid(A, u); if(!p){ errs.push('One of your players is gone.'); return; } if(p.pm && p.pm.nt) errs.push(p.name+' has a No trade.'); var nd=trNtBlock(c, p, S.b); if(nd) errs.push(p.name+': no trade to D'+nd+'.'); if(p.ln) errs.push(p.name+' is on loan.'); out.push(p); });
   (S.get||[]).forEach(function(u){ var p=careerPlayerByUid(B, u); if(!p){ errs.push('One of their players is gone.'); return; } var nd=trNtBlock(c, p, c.my); if(nd) errs.push(p.name+': no trade to D'+nd+'.'); if(p.ln) errs.push(p.name+' is on loan.'); inn.push(p); });   // v741 : la clause « No trade to » du contrat bloque, des deux cotes
   if(!out.length && !inn.length) errs.push('Pick at least one player.'); var mxp=S.mx||TR_X.max; if(out.length>mxp || inn.length>mxp) errs.push('At most '+mxp+' players on each side.');   // v847 : S.mx = l'echelle d'une rencontre : jusqu'a 5 joueurs de ton cote
+  if(cash && (!(S.give||[]).length || !(S.get||[]).length)) errs.push('No cash alone: each team must get a player.'); if(Math.abs(cash)>trCashMax(c, c.my, S.b)) errs.push('Cash: '+finFmt(trCashMax(c, c.my, S.b))+' at most in this trade.');
   var mxs=FA_MAX_SK+FA_OVER_SK, me=trSide(c, c.my, out, inn, cash, mxs), th=trSide(c, S.b, inn, out, -cash, mxs);   // v859 : un echange avec moi : 22 patineurs des deux cotes (le club de l'ordi revient a 20 avant son match : aiRosFix)
   if(!me.capOk) errs.push('Over your cap: '+finFmt(me.pay)+' / '+finFmt(me.cap)+'.'); if(!me.skOk) errs.push('Your roster would be '+me.sk+' / '+mxs+'.'); if(!me.gOk) errs.push('You would have '+me.g+' goalies.'); if(!me.floorOk) errs.push('Your lineup would be incomplete.'); if(!me.cashOk) errs.push('Not enough cash.');
   if(!th.capOk) errs.push(B.city+' would be over the cap.'); if(!th.skOk || !th.gOk) errs.push(B.city+'\'s roster would be full.'); if(!th.floorOk) errs.push(B.city+' would be short of players.'); if(!th.cashOk) errs.push(B.city+' cannot pay that.'); if(!th.starOk) errs.push(B.city+' already has '+FIN_STAR.max+' players rated '+FIN_STAR.at+'+.');
@@ -15984,7 +15990,7 @@ function trCounter(c, S, needV, thr){   // il manque needV (points) : ajouter le
   if(S.get.length>1){ var nk=needV/thr; S.get.forEach(function(u){ var q=careerPlayerByUid(B, u), v=trValue(c, key, q); if(v<nk-1e-9) return;
     var S2=mkS(S.give.slice(), S.get.filter(function(x){ return x!==u; }), S.cash); if(!trCheck(c, S2).ok) return; pl.push({k:'keep', p:q, over:(v-nk)/nk, S:S2}); }); }
   pl.sort(function(a, b){ return (a.over-b.over) || (a.p.uid-b.p.uid); });
-  var unit=trCashVal(c, key, TR_X.step), steps=Math.ceil(needV/unit-1e-9), amt=steps*TR_X.step, S3=mkS(S.give.slice(), S.get.slice(), (S.cash||0)+amt), cashC=(S.give.length && trCheck(c, S3).ok) ? {k:'cash', amt:amt, over:0, S:S3} : null;   /* v741 : pas d'achat avec de l'argent seul : sans joueur de ton cote, jamais de contre-offre en argent */
+  var unit=trCashPt(c, TR_X.fine), steps=Math.ceil(needV/unit-1e-9), amt=steps*TR_X.fine, S3=mkS(S.give.slice(), S.get.slice(), (S.cash||0)+amt), cashC=(S.give.length && trCheck(c, S3).ok) ? {k:'cash', amt:amt, over:0, S:S3} : null;   /* v741 : pas d'achat avec de l'argent seul : sans joueur de ton cote, jamais de contre-offre en argent */
   if(pl.length && pl[0].over<=TR_X.over) best=pl[0]; else best=cashC || pl[0] || null; if(!best) return null;
   var co={k:best.k, give:best.S.give, get:best.S.get, cash:best.S.cash}; if(best.k==='add') co.add=best.p.uid; else if(best.k==='keep') co.keep=best.p.uid; else co.amt=best.amt;
   co.why=best.k==='add' ? trWhyAdd(c, key, best.p) : (best.k==='keep' ? (trNeeds(c, key)[trPos(best.p)] ? 'I need my '+GM_POSN[trPos(best.p)]+'.' : 'He matters to us.') : 'I need a bit more.'); return co; }
@@ -16091,7 +16097,7 @@ function trOffer(c, R, force){   // un DG avec un besoin t'ecrit : il veut un de
       var his=finPlayers(B).filter(function(p){ return !p.ln; }).sort(function(a, b){ return trValue(c, key, b)-trValue(c, key, a) || (a.uid-b.uid); }), mi, hi;
       for(mi=0;mi<mine.length;mi++){ var P=mine[mi], budget=trValue(c, key, P)/thr;
         for(hi=0;hi<his.length;hi++){ var Q=his[hi], vq=trValue(c, key, Q); if(vq>budget || vq<budget*0.3 || trPos(Q)===pos && finPlayers(B).filter(function(x){ return trPos(x)===pos; }).length<=1) continue;
-          var unit=trCashVal(c, key, TR_X.step), amt=Math.min(Math.floor((budget-vq)/unit)*TR_X.step, Math.floor(Math.max(0, B.fin ? B.fin.b : 0)*TR_X.cashMax/TR_X.step)*TR_X.step); amt=Math.max(0, amt);
+          var unit=trCashPt(c, TR_X.fine), amt=Math.min(Math.floor((budget-vq)/unit)*TR_X.fine, Math.floor(Math.max(0, B.fin ? B.fin.b : 0)*TR_X.cashMax/TR_X.fine)*TR_X.fine, trCashMax(c, c.my, key)); amt=Math.max(0, amt);
           var S={b:key, give:[P.uid], get:[Q.uid], cash:amt ? -amt : 0}; if(!trCheck(c, S).ok) continue; if(trAnswer(c, S).k!=='deal') continue;
           c.gmo=c.gmo||{}; c.gmo[key]={give:S.give, get:S.get, cash:S.cash, d:c.date};
           var t2='Coach, I want '+P.name+'. Look at my offer.';   // v824 : le texto est court, la carte doree dit le reste (gmoCard)
@@ -22011,13 +22017,14 @@ function gmtSwap(c, ts, all, give, u, ok){   // le joueur de son gout qui prend 
   var L=all.filter(function(e){ var q=careerPlayerByUid(A, e.u); return give.indexOf(e.u)<0 && q && trPos(q)===trPos(p) && ((p.age||26)>24 || (q.age||26)<=24) && Math.abs(e.v-e0.v)<=e0.v*GMT_X.near+1e-9 && gmtLikes(ts, q); }).sort(function(a, b){ return (Math.abs(a.v-e0.v)-Math.abs(b.v-e0.v)) || (a.u-b.u); });   // le plus pres en valeur d'abord
   for(var i=0;i<L.length;i++){ var r=ok(give.map(function(x){ return x===u ? L[i].u : x; })); if(r) return r; } return null; }
 function gmmLadder(c, key, tgs, pref){ return trWith(function(){ var A=c.teams[c.my], B=c.teams[key], get=tgs.filter(function(u){ var p=careerPlayerByUid(B, u); return p && !p.ln; }), X=GMM_X; if(!get.length) return null;
-  var thr=trThr(c, key, true), give=trSums(c, {b:key, give:[], get:get, cash:0}).give, need=give*thr, unit=trCashVal(c, key, TR_X.step), bal=Math.max(0, A.fin ? A.fin.b : 0), pr=pref||[];
+  var thr=trThr(c, key, true), give=trSums(c, {b:key, give:[], get:get, cash:0}).give, need=give*thr, unit=trCashPt(c, TR_X.fine), bal=Math.max(0, A.fin ? A.fin.b : 0), pr=pref||[];
   var all=finPlayers(A).filter(function(q){ return !q.ln && !(q.pm && q.pm.nt) && !trNtBlock(c, q, key) && !gmoHeld(q.uid); }).map(function(q){ return {u:q.uid, v:trValue(c, key, q)}; }).filter(function(e){ return e.v>0; }).sort(function(a, b){ return (b.v-a.v) || (a.u-b.u); }), pool=all.slice(0, X.pool);
   var cashCap=0; get.forEach(function(u){ cashCap+=finSalary(careerPlayerByUid(B, u))*X.cashFrac; });   // l'argent ne sert qu'a combler un petit ecart : jamais plus de la moitie des salaires des joueurs voulus
+  cashCap=Math.min(cashCap, trCashMax(c, c.my, key), X.cashMax*TR_X.step);
   var yc=B.gm.st==='youth' ? trYouthCase(c, key) : null, wn=B.gm.st==='win', lk=function(u){ var q=careerPlayerByUid(A, u); if(wn) return (q && trWinProd(c, key, q)) ? 0 : 1; if(!yc) return 0; var a=q ? (q.age||26) : 26; return (yc.top ? a>=TR_X.ageOld : (!yc.young && a<=24)) ? 0 : 1; };   // v849 : le DG Likes youth bati ses marches avec les joueurs qu il aime d abord : tes jeunes (renaissance), tes vieux (aspirant), personne de special (equipe jeune)
   var mkS=function(pl, cash){ return {b:key, give:pl, get:get.slice(), cash:cash, mx:X.maxP}; }, best=null;
-  var tryC=function(es){ var V=0, pl=es.map(function(e){ V+=e.v; return e.u; }), gap=need-V, cash=0; if(gap>1e-9){ var n=Math.ceil(gap/unit-1e-9); if(n>X.cashMax || n*TR_X.step>cashCap) return; cash=n*TR_X.step; if(cash>bal) return; }
-    var tot=V+(cash ? trCashVal(c, key, cash) : 0), sc=tot+X.extra*need*(pl.length-1); if(best && sc>=best.sc-1e-9) return; var S=mkS(pl, cash); if(!trCheck(c, S).ok) return; best={S:S, sc:sc}; };
+  var tryC=function(es){ var V=0, pl=es.map(function(e){ V+=e.v; return e.u; }), gap=need-V, cash=0; if(gap>1e-9){ var n=Math.ceil(gap/unit-1e-9); cash=n*TR_X.fine; if(cash>cashCap || cash>bal) return; }
+    var tot=V+(cash ? trCashPt(c, cash) : 0), sc=tot+X.extra*need*(pl.length-1); if(best && sc>=best.sc-1e-9) return; var S=mkS(pl, cash); if(!trCheck(c, S).ok) return; best={S:S, sc:sc}; };
   var n=pool.length, i, j, k; for(i=0;i<n;i++){ tryC([pool[i]]); for(j=i+1;j<n;j++){ tryC([pool[i], pool[j]]); for(k=j+1;k<n;k++) tryC([pool[i], pool[j], pool[k]]); } }
   if(!best) return null; var ts=gmTaste(c, key), okS=function(cash){ return function(g){ var Z=mkS(g, cash); return trCheck(c, Z).ok ? Z : null; }; };
   best.S.give.slice().forEach(function(u){ if(pr.indexOf(u)>=0) return; var Z=gmtSwap(c, ts, all, best.S.give, u, function(g){ var Y=okS(best.S.cash)(g); return Y && trSums(c, Y).recv>=need-1e-9 ? Y : null; }); if(Z) best.S=Z; });   // relecture d'Alex : la 1re marche atteint toujours son seuil ;   // v865 : jamais un joueur que TU as propose
@@ -23502,7 +23509,7 @@ function gmMake(){ if(careerCoachOn()) return; var c=CAREER; if(!c || !GMS.k || 
 function gmLast(c, key){   // v830 (sa demande) : g.lt = ta derniere offre a ce DG qui n'a pas marche (ou la sienne, refusee) ; sans les joueurs partis ou pretes, l'argent borne par les soldes ; on enleve ou on ajoute ensuite
   var l=c.teams[key].gm.lt, A=c.teams[c.my], B=c.teams[key], o={get:[], give:[], cash:0}, keep=function(T, L){ return (Array.isArray(L) ? L : []).filter(function(u){ var p=careerPlayerByUid(T, u); return !!p && !p.ln; }); };
   if(!l || typeof l!=='object') return o; o.get=keep(B, l.get); o.give=keep(A, l.give); if(!o.get.length && !o.give.length) return o;
-  var st=TR_X.fine, hi=Math.floor(Math.max(0, A.fin ? A.fin.b : 0)/st)*st, lo=-Math.floor(Math.max(0, B.fin ? B.fin.b : 0)/st)*st; o.cash=Math.max(lo, Math.min(hi, typeof l.cash==='number' && isFinite(l.cash) ? l.cash : 0))||0; return o; }
+  var st=TR_X.fine, hi=Math.floor(Math.max(0, A.fin ? A.fin.b : 0)/st)*st, lo=-Math.floor(Math.max(0, B.fin ? B.fin.b : 0)/st)*st, mxc=trCashMax(c, c.my, key); hi=Math.min(hi, mxc); lo=Math.max(lo, -mxc); o.cash=Math.max(lo, Math.min(hi, typeof l.cash==='number' && isFinite(l.cash) ? l.cash : 0))||0; return o; }
 function gmAdd(side){ if(side==='loan'){ if(GMS.scr!=='loan' || !GMS.ln) return; GMS.side='loan'; GMS.scr='pick'; GMS.po=0; agRefresh(); return; } if(GMS.scr!=='trade' || !GMS.tr) return; if(GMS.tr[side].length>=TR_X.max) return; GMS.side=side; GMS.scr='pick'; GMS.po=0; agRefresh(); }
 function gmPickSide(side){ return side==='loan' ? (GMS.ln && GMS.ln.dir==='in' ? 'get' : 'give') : side; }   // l'ecran du pret choisit dans l'effectif de celui qui prete
 function gmPickList(c, side){ var sd=gmPickSide(side), T=c.teams[sd==='get' ? GMS.k : c.my], sel=side==='loan' ? (GMS.ln.u!=null ? [GMS.ln.u] : []) : GMS.tr[side];   // l'effectif (meilleurs en haut) sans ceux deja choisis ; No trade : grise
@@ -23512,7 +23519,7 @@ function gmPickList(c, side){ var sd=gmPickSide(side), T=c.teams[sd==='get' ? GM
 function gmPick(uid){ var c=CAREER; if(!c || GMS.scr!=='pick') return; if(GMS.side==='loan'){ var e0=GMS.ln ? gmPickList(c, 'loan').filter(function(q){ return q.p.uid===uid; })[0] : null; if(!e0 || e0.nt) return; GMS.ln.u=uid; GMS.scr='loan'; agRefresh(); return; }
   if(!GMS.tr) return; var e=gmPickList(c, GMS.side).filter(function(q){ return q.p.uid===uid; })[0]; if(!e || e.nt || GMS.tr[GMS.side].length>=TR_X.max) return; GMS.tr[GMS.side].push(uid); GMS.scr='trade'; agRefresh(); }
 function gmDrop(uid){ if(GMS.scr!=='trade' || !GMS.tr) return; ['get', 'give'].forEach(function(s){ GMS.tr[s]=GMS.tr[s].filter(function(u){ return u!==uid; }); }); agRefresh(); }
-function gmCash(d, by){ var c=CAREER; if(!c || GMS.scr!=='trade' || !GMS.tr) return; var st=TR_X.fine, mine=c.teams[c.my].fin, his=c.teams[GMS.k].fin, hi=Math.floor(Math.max(0, mine ? mine.b : 0)/st)*st, lo=-Math.floor(Math.max(0, his ? his.b : 0)/st)*st;   // positif = tu donnes (borne par ton solde), negatif = tu recois (borne par le sien)
+function gmCash(d, by){ var c=CAREER; if(!c || GMS.scr!=='trade' || !GMS.tr) return; var st=TR_X.fine, mine=c.teams[c.my].fin, his=c.teams[GMS.k].fin, hi=Math.floor(Math.max(0, mine ? mine.b : 0)/st)*st, lo=-Math.floor(Math.max(0, his ? his.b : 0)/st)*st, mxc=trCashMax(c, c.my, GMS.k); hi=Math.min(hi, mxc); lo=Math.max(lo, -mxc);   // positif = tu donnes (borne par ton solde), negatif = tu recois (borne par le sien)
   GMS.tr.cash=Math.max(lo, Math.min(hi, GMS.tr.cash+d*(by||TR_X.step))); agRefresh(); }   // v830 (sa demande) : par 250 K$ ou par 10 K$ (TR_X.fine), bornes au 10 K$ pres
 function gmCard(c){ var key=GMS.k, A=c.teams[c.my], B=c.teams[key], tr=GMS.tr, S={b:key, give:tr.give.slice(), get:tr.get.slice(), cash:tr.cash}, chk=trCheck(c, S), me=chk.me;   // tout ce que l'ecran de la proposition montre
   var pl=function(T, l){ return l.map(function(u){ return careerPlayerByUid(T, u); }).filter(Boolean); }, get=pl(B, tr.get), give=pl(A, tr.give), inj=get.concat(give).filter(function(p){ return p.inj; }).map(function(p){ return p.name; });
@@ -23660,7 +23667,7 @@ function gmsPanelHtml(c){   // sans 3D : la meme chose en HTML (vrais clics : da
   if(s==='trade' && GMS.tr){ var K=gmCard(c), row=function(T2, p){ return '<div class="trrow" data-tr="'+p.uid+'"><span class="agtx"><b>'+E(p.name+' · '+finPosTxt(T2, p)+' '+finRating(p))+'</b><small>'+E(finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : ''))+'</small></span><button class="mbtn sm" data-trx="'+p.uid+'" onclick="gmDrop('+p.uid+')">✕</button></div>'; };
     h=hd('GM '+T.gm.n, gmTrSub(c, key), true)+'<div class="celllist agoffer" id="cellList"><div class="agbox"><div class="aghead trhd">YOU GET</div>'+(K.get.length ? '' : '<div class="trfc" id="trFcGet">Future considerations</div>')+K.get.map(function(p){ return row(T, p); }).join('')+(K.get.length<TR_X.max ? '<button class="mbtn trdash" id="trAddGet" onclick="gmAdd(\'get\')">+ Add their player</button>' : '')
       +'<div class="aghead trhd">YOU GIVE</div>'+(K.give.length ? '' : '<div class="trfc" id="trFcGive">Future considerations</div>')+K.give.map(function(p){ return row(c.teams[c.my], p); }).join('')+(K.give.length<TR_X.max ? '<button class="mbtn trdash" id="trAddGive" onclick="gmAdd(\'give\')">+ Add your player</button>' : '')
-      +'<div class="agsal"><span>Cash</span><button class="mbtn sm" data-trc="m" onclick="gmCash(-1)">−250K</button><button class="mbtn sm" data-trc="m1" onclick="gmCash(-1,TR_X.fine)">−10K</button><b id="trCash">'+K.cash+'</b><button class="mbtn sm" data-trc="p1" onclick="gmCash(1,TR_X.fine)">+10K</button><button class="mbtn sm" data-trc="p" onclick="gmCash(1)">+250K</button></div>'
+      +'<div class="agsal"><span>Cash<small id="trCashMax"> max '+finFmt(trCashMax(c, c.my, key))+'</small></span><button class="mbtn sm" data-trc="m" onclick="gmCash(-1)">−250K</button><button class="mbtn sm" data-trc="m1" onclick="gmCash(-1,TR_X.fine)">−10K</button><b id="trCash">'+K.cash+'</b><button class="mbtn sm" data-trc="p1" onclick="gmCash(1,TR_X.fine)">+10K</button><button class="mbtn sm" data-trc="p" onclick="gmCash(1)">+250K</button></div>'
       +'<small id="trCap" class="'+(K.capOk ? 'ok' : 'bad')+'">'+K.cap+'</small><small id="trRos" class="'+(K.rosOk ? 'ok' : 'bad')+'">'+K.ros+'</small>'+(K.gk ? '<small id="trGk" class="'+(K.gkOk ? 'ok' : 'bad')+'">'+K.gk+'</small>' : '')+(K.inj ? '<small id="trInj">'+E(K.inj)+'</small>' : '')+(K.err ? '<small id="trErr" class="bad">'+E(K.err)+'</small>' : '')+'</div></div>'
       +'<div class="agbtns">'+((gmtOn(c, key) && K.get.length) ? '<button class="mbtn play" id="trMeet" onclick="gmmSet()">Set a meeting</button>' : relSendHtml('trSend', 'gmSend', !K.ok))+'<button class="mbtn" id="trHang" onclick="gmBack()">Hang up</button></div>'; return h; }   // v847 : un DG Fair : la proposition devient une rencontre
   if(s==='ana') return hd('Analysis', 'Offer from '+T.city, false)+gmoAnaHtml(c, key, T);   // v824 : la page Analysis
@@ -23715,7 +23722,7 @@ function cellDrawGms(x, c){
         x.fillStyle='#8fa0b5'; x.font='bold 20px '+OFF_SANS; x.fillText(finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : ''), R.x+14, R.y+53, 350); var X={x:R.x+R.w-64, y:R.y+4, w:56, h:56}; x.textAlign='center'; x.fillStyle='#e0453a'; x.font='bold 34px '+OFF_SANS; x.fillText('✕', X.x+X.w/2, X.y+X.h/2+12); Z.push({B:X, f:function(){ gmDrop(p.uid); }}); y+=72; });
       if(list.length<TR_X.max){ var D={x:36, y:y, w:448, h:60}; cellBtn(x, D, add, '#161d27', '#3a4658'); Z.push({B:D, f:function(){ gmAdd(sd); }}); y+=70; } };
     side2('YOU GET', K.get, T, '+ Add their player', 'get'); side2('YOU GIVE', K.give, c.teams[c.my], '+ Add your player', 'give');
-    x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 28px '+OFF_SANS; x.fillText('Cash', 40, y+28); x.textAlign='right'; x.font='bold 30px '+OFF_SANS; x.fillText(K.cash, 478, y+28, 300); y+=40;   // v830 : le montant, puis 4 boutons larges pour le doigt
+    x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 28px '+OFF_SANS; x.fillText('Cash', 40, y+28); x.fillStyle='#8fa0b5'; x.font='bold 22px '+OFF_SANS; x.fillText('max '+finFmt(trCashMax(c, c.my, key)), 112, y+28, 160); x.fillStyle='#ffffff'; x.textAlign='right'; x.font='bold 30px '+OFF_SANS; x.fillText(K.cash, 478, y+28, 300); y+=40;   // v830 : le montant, puis 4 boutons larges pour le doigt
     [[36, -1, 0, '−250K'], [150, -1, 1, '−10K'], [264, 1, 1, '+10K'], [378, 1, 0, '+250K']].forEach(function(b){ var R={x:b[0], y:y, w:106, h:60}; cellBtn(x, R, b[3], b[2] ? '#2a6df0' : '#1d4aa8', null, 28); Z.push({B:R, f:function(){ gmCash(b[1], b[2] ? TR_X.fine : TR_X.step); }}); }); y+=68;
     var nl=2+(K.gk ? 1 : 0)+(K.inj ? 1 : 0)+(K.err ? 1 : 0), lh=Math.min(30, Math.floor((888-y)/nl)), lf=lh<26 ? 19 : 22;   // 3 contre 3 avec toutes les lignes : plus serre, jamais sur Mean / Neutral / Nice
     var ln=function(t, ok){ x.textAlign='left'; x.fillStyle=ok ? '#4fc27d' : '#e0453a'; x.font='bold '+lf+'px '+OFF_SANS; x.fillText(t, 40, y+lf, 440); y+=lh; };
