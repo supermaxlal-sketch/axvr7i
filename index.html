@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v862</title>
+<title>Deck 3D v863</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1722,7 +1722,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v862';
+var GAME_VERSION='v863';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -14790,7 +14790,6 @@ function careerDayEndTeam(T, extra){   // v821 : le soir d'UN club (le camp : se
 function careerFinishMatch(){   // le resultat compte, le reste du jour est simule, on sauvegarde, retour a la carriere
   if(!CAREER || !CAREER_MATCH) return;
   if(CAREER_MATCH.camp){ tcFinishMatch(); return; }   // v795 : un match du camp : son resultat va au camp (ni classement, ni stats de saison, ni jour qui passe)
-  matchSaveClear();   // v499 : le resultat compte -> plus rien a reprendre
   ctGameDone(CAREER);   // v777 : ✓ done / ✗ not done, l'essai de 10 matchs (avant que le jour passe)
   var g=careerMyGame(CAREER), a=S.score.A, b=S.score.B, ot=!!S._endOT;
   CAREER.last={opp:CAREER_MATCH.opp, gf:a, ga:b, ot:ot, so:!!S._endSO, po:!!CAREER_MATCH.po, cup:!!CAREER_MATCH.cup};   // v536 : so = en fusillade ; v710 : cup = un match de coupe
@@ -14807,7 +14806,7 @@ function careerFinishMatch(){   // le resultat compte, le reste du jour est simu
     CAREER.report.cup={title:cupTitle(_cupG), ch:1, tie:_cupG.r===0 ? 'group' : (_cw===CAREER.my ? (_cupG.r===3 ? 'win' : 'through') : 'out'), r:_cupG.r}; }
   else if(_cupG){ var _ct2=CAREER.cup.rd[_cupG.r].t.filter(function(t){ return t.x===CAREER.my || t.y===CAREER.my; })[0];   // le bilan dit ce que le match change dans la coupe
     CAREER.report.cup={title:cupTitle(_cupG), tie:(_ct2 && _ct2.w) ? (_ct2.w===CAREER.my ? (_cupG.r===5 ? 'win' : 'through') : 'out') : 'wait', r:_cupG.r}; }
-  careerSave(); careerClearLook(); _hide('gameoverOverlay'); newGame('A'); careerGo('report', true);   // v484 : le bilan d'abord
+  SV.due=true; careerSave(); careerClearLook(); _hide('gameoverOverlay'); newGame('A'); careerGo('report', true);   // v863 (idee de GPT) : la reprise du match n'est effacee qu'une fois le resultat ENREGISTRE (svFin)   // v484 : le bilan d'abord
 }
 function careerExitMatch(){ matchSaveClear(); if(S.paused) togglePause(); careerClearLook(); newGame('A'); careerGo('hub'); }   // un match quitte ne compte pas
 function careerRand(){ return Math.random(); }
@@ -24026,12 +24025,13 @@ document.getElementById('btnExitCareer').onclick=careerExitMatch;
 document.getElementById('careerOverlay').addEventListener('click', offTap);   // v611 : au bureau, toucher l'objet (un aimant, un +1 de la carte)
 document.getElementById('mmCareer').onclick=function(){ if(!CAREER) CAREER=careerLoad(); careerGo('start'); careerCloudSync(); };   // v485 : et le compte
 var CAREER_KEY='hjCareer'; setTimeout(svBoot, 0);   // v861 : la 2e memoire et les copies, lues a l'ouverture du jeu
-function careerSave(){ if(!CAREER) return; if(CAREER.cap) capEnsure(CAREER);   /* v827 : un depart du C : le suivant */ careerLbs(CAREER); CAREER.saved=Date.now(); if(!CAREER_OLD_HOLD) svWrite(CAREER); careerCloudSave(); }   // v707 : l'ancienne carriere non copiee n'est pas ecrasee   // v485 : et au compte
+function careerSave(){ if(!CAREER) return; if(CAREER.cap) capEnsure(CAREER);   /* v827 : un depart du C : le suivant */ careerLbs(CAREER); CAREER.saved=Date.now(); SV.rev++; if(SV.due){ SV.due=false; SV.fin=SV.rev; } if(!CAREER_OLD_HOLD) svWrite(CAREER); careerCloudSave(); }   // v707 : l'ancienne carriere non copiee n'est pas ecrasee   // v485 : et au compte
 // ---- v861 (son accord : la sauvegarde d'abord) : rien ne se perd en silence. localStorage reste LA sauvegarde. S'il refuse (plein, bloque), la carriere va dans la 2e memoire du
 // navigateur (IndexedDB, beaucoup plus grande : 'last') et le chargement prend la plus recente des deux ; si les deux refusent, une bande rouge le dit (avec Export).
 // En plus, des copies datees ('bk|graine|date|texte') : a la 1re sauvegarde d'une session, puis 1 par semaine du calendrier, et avant tout remplacement (nouvelle carriere, import, copie chargee).
 // On garde 3 copies de la carriere en cours et la derniere des 2 autres carrieres les plus recentes. Une copie ne remplace jamais la sauvegarde toute seule.
-var SV={db:null, loc:'ok', last:null, list:[], bk:{}, sure:'', bad:false, keep:3, others:2};
+var SV={db:null, loc:'ok', last:null, list:[], bk:{}, sure:'', bad:false, keep:3, others:2, fin:0, due:false, rev:0, cl:0, tm:0, gen:0, m:null, mBad:false, mHush:false};   // v863 : rev = le numero de la sauvegarde de carriere ; fin = le numero de celle qui porte le resultat d'un match fini (0 : rien n'attend ; relecture de GPT : une ecriture PLUS VIEILLE qui reussit ne confirme rien) ; due = la prochaine sauvegarde porte ce resultat ; cl = la derniere revision confirmee par le compte ; gen = change a chaque reprise ecrite ou effacee ; m = la reprise du match quand localStorage la refuse ('match' dans la 2e memoire) ; mBad = elle n'est nulle part
+function svFin(rev){ if(!SV.fin || rev<SV.fin) return; SV.fin=0; matchSaveClear(); }
 function svDb(){ if(!SV.db) SV.db=new Promise(function(res){ try{ if(!window.indexedDB){ res(null); return; } var r=window.indexedDB.open('hockeydeck', 1);
   r.onupgradeneeded=function(){ r.result.createObjectStore('saves'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=r.onblocked=function(){ res(null); }; }catch(e){ res(null); } }); return SV.db; }
 function svDo(mode, fn, no){   // Promise du resultat, ou no si la 2e memoire refuse
@@ -24041,12 +24041,16 @@ function svPut(k, v){ return svDo('readwrite', function(s){ return s.put(v, k); 
 function svGet(k){ return svDo('readonly', function(s){ return s.get(k); }, null); }
 function svDel(k){ return svDo('readwrite', function(s){ return s.delete(k); }, false); }
 function svKeys(){ return svDo('readonly', function(s){ return s.getAllKeys(); }, []); }
-function svWrite(c){ var txt=JSON.stringify(c), ok=false; try{ localStorage.setItem(CAREER_KEY, txt); ok=true; }catch(e){}
-  if(ok){ SV.loc='ok'; svWarn(); if(SV.last){ SV.last=null; svDel('last'); } }
-  else { SV.last={saved:c.saved, txt:txt}; svPut('last', SV.last).then(function(y){ if(SV.last) SV.loc=y ? 'db' : 'none'; svWarn(); }); }
+function svWrite(c){ var rev=SV.rev, txt=JSON.stringify(c), ok=false; try{ localStorage.setItem(CAREER_KEY, txt); ok=true; }catch(e){}
+  if(ok){ SV.loc='ok'; svFin(rev); svWarn(); if(SV.last){ SV.last=null; svDel('last'); } }
+  else { SV.last={saved:c.saved, txt:txt}; svPut('last', SV.last).then(function(y){ if(y) svFin(rev); if(rev!==SV.rev) return; if(SV.last) SV.loc=y ? 'db' : 'none'; svWarn(); }); }
   svBackup(c, txt, false); }
-function svWarn(){ var el=document.getElementById('svWarn'); if(!el) return; var on=SV.loc==='none' && !(CAREER_CLOUD.db && CAREER_CLOUD.err===false); el.hidden=!on;   // rien n'est garde nulle part (ni navigateur, ni 2e memoire, ni compte)
-  if(on) el.innerHTML='<b>⚠ YOUR CAREER IS NOT SAVED</b><span>This browser refuses to save. Export a file now, or your last games will be lost.</span><div><button class="mbtn sm" onclick="careerExport(event)">💾 Export</button><button class="mbtn sm" onclick="document.getElementById(\'svWarn\').hidden=true">Close</button></div>'; }
+function svCloudOk(){ return !!CAREER_CLOUD.db && SV.cl>=SV.rev; }   // v863 : le compte a la DERNIERE carriere
+function svWarn(sure){ var el=document.getElementById('svWarn'); if(!el) return; var on=SV.loc==='none' && !svCloudOk();
+  if(on && el.hidden && CAREER_CLOUD.saving && !sure){ if(!SV.tm) SV.tm=setTimeout(function(){ SV.tm=0; svWarn(true); }, 5000); return; }   // le compte ecrit : 5 s pour repondre avant la bande
+  el.hidden=!on;   // rien n'est garde nulle part (ni navigateur, ni 2e memoire, ni compte)
+  if(on) el.innerHTML='<b>⚠ YOUR CAREER IS NOT SAVED</b><span>This browser refuses to save. Export a file now, or your last games will be lost.</span><div><button class="mbtn sm" onclick="careerExport(event)">💾 Export</button><button class="mbtn sm" onclick="careerSave()">Try again</button><button class="mbtn sm" onclick="document.getElementById(\'svWarn\').hidden=true">Close</button></div>';
+  else if(SV.mBad && !SV.mHush){ el.hidden=false; el.innerHTML='<b>⚠ THIS MATCH IS NOT SAVED</b><span>This browser refuses to save. If you close the game, you lose this match.</span><div><button class="mbtn sm" onclick="SV.mHush=true;svWarn()">Close</button></div>'; } }   // v863 : la reprise du match (idee de GPT) ; Close : plus rien jusqu'au prochain match
 function svLabel(c){ var T=c.teams[c.my]; return 'Season '+(c.season||1)+' · '+(T ? T.full : c.my)+' · '+(c.phase==='regular' && c.date!=null && c.slots ? careerDateTxt(c, c.date) : 'Summer'); }
 function svBackup(c, txt, force){ if(!c || !c.teams) return Promise.resolve(false); var id=String(c.seed||0), day=(c.season||1)*1000+(c.date||0), was=SV.bk[id];
   if(!force && was!==undefined && day<was+7 && day>=was) return Promise.resolve(false); SV.bk[id]=day;
@@ -24064,7 +24068,7 @@ function svHtml(){ var h='<div class="mtitle">🕘 Backups</div><div class="msub
   return h+'<button class="mbtn" onclick="careerGo(CAREER ? \'save\' : \'start\')">← Back</button>'; }
 function svOpen(){ CAREER_MSG=''; SV.sure=''; return svList().then(function(){ careerGo('backups'); }); }
 function svBtn(){ return SV.list.length ? '<button class="mbtn sm" onclick="svOpen()">🕘 Backups</button>' : ''; }
-function svBoot(){ return svGet('last').then(function(r){ if(r && r.txt && !SV.last) SV.last=r; if(r && CAREER && !CAREER_MATCH && (r.saved||0)>(CAREER.saved||0)){ var c=careerLoad(); if(c){ CAREER=c; if(CAREER_VIEW==='start') careerRender(); } } return svList(); }); }
+function svBoot(){ var gen=SV.gen; svGet('match').then(function(r){ if(r && r.txt && !SV.m && gen===SV.gen){   /* une reprise ecrite ou effacee pendant la lecture : la vieille copie ne compte plus */ SV.m=r; matchSaveMenu(); } }); return svGet('last').then(function(r){ if(r && r.txt && !SV.last) SV.last=r; if(r && CAREER && !CAREER_MATCH && (r.saved||0)>(CAREER.saved||0)){ var c=careerLoad(); if(c){ CAREER=c; if(CAREER_VIEW==='start') careerRender(); } } return svList(); }); }
 // ---- v485 : la sauvegarde au compte Claude (artifact claude.ai : capacites db + user ; prive : data/users/<id>/career).
 // Hors artifact (fichier ouvert, version 3D) : pas de window.claude -> la sauvegarde du navigateur seule, comme avant.
 var CAREER_CLOUD={db:null, uid:null, ready:null, saving:false, again:false, checked:false};
@@ -24211,12 +24215,12 @@ function careerCloudSave(){   // une ecriture a la fois ; une sauvegarde pendant
   if(!CAREER_CLOUD.db){ careerCloudInit().then(function(ok){ if(ok) careerCloudSave(); }); return; }
   if(!CAREER_CLOUD.checked){ if(!CAREER_CLOUD.syncing){ CAREER_CLOUD.syncing=true; careerCloudSync().then(function(){ CAREER_CLOUD.syncing=false; careerCloudSave(); }, function(){ CAREER_CLOUD.syncing=false; }); } return; }   // v707 : jamais d'ecriture avant d'avoir lu (et copie) l'ancienne carriere du compte
   if(CAREER_CLOUD.saving){ CAREER_CLOUD.again=true; return; }
-  CAREER_CLOUD.saving=true;
-  var fin=function(ok){ CAREER_CLOUD.err=!ok; svWarn();   // v770 : une ecriture reussie remet err a false ; un echec (ou rien de sur a envoyer) l'affiche
-    CAREER_CLOUD.saving=false; if(CAREER_CLOUD.again){ CAREER_CLOUD.again=false; careerCloudSave(); } };
+  CAREER_CLOUD.saving=true; var rev=SV.rev;
+  var fin=function(ok){ CAREER_CLOUD.err=!ok; if(ok){ SV.cl=Math.max(SV.cl, rev); svFin(rev); }   // v770 : une ecriture reussie remet err a false ; un echec (ou rien de sur a envoyer) l'affiche
+    CAREER_CLOUD.saving=false; if(CAREER_CLOUD.again){ CAREER_CLOUD.again=false; careerCloudSave(); } svWarn(); };
   try{ careerCloudWrite().then(function(ok){ fin(!!ok); }, function(){ fin(false); }); }catch(e){ fin(false); }
 }
-function careerCloudLine(){ if(SV.loc==='none') return CAREER_CLOUD.db && CAREER_CLOUD.err===false ? '⚠ This browser refuses to save. Your career is saved in your Claude account only.' : '⚠ YOUR CAREER IS NOT SAVED. This browser refuses to save. Export a file now.';   // v861
+function careerCloudLine(){ if(SV.loc==='none') return svCloudOk() ? '⚠ This browser refuses to save. Your career is saved in your Claude account only.' : '⚠ YOUR CAREER IS NOT SAVED. This browser refuses to save. Export a file now.';   // v861
   return CAREER_CLOUD.db && CAREER_CLOUD.err ? '⚠ The last save to your Claude account did not work. Your career is safe in this browser.'
   : (CAREER_CLOUD.db ? '☁ Also saved to your Claude account: it follows you on your phone and computer.' : 'Saved in this browser only: export a file to keep a copy.'); }   // v770
 function careerCloudLoad(){ return careerCloudInit().then(function(ok){ if(!ok) return null;
@@ -24516,9 +24520,9 @@ function tcStartMatch(){ var c=CAREER, tc=c.tc; if(careerNoCoach(c)){ careerGo('
   CAREER_MATCH={my:c.my, opp:tc.pend.o, home:c.my, day:c.day, po:false, camp:{i:tc.pend.i}}; careerAiPrep(c.teams[CAREER_MATCH.opp], c.my);
   CAREER_MATCH.roster={A:careerMatchRoster(c.teams[CAREER_MATCH.my], CAREER_MATCH.opp), B:careerMatchRoster(c.teams[CAREER_MATCH.opp], CAREER_MATCH.my)};
   careerApplyLook(); _hide('careerOverlay'); _hide('mainMenu'); TIPS_ARMED=true; PG_ARM_NEXT=true; newGame('A'); MSAVE_ON=true; S.pgArm=true; careerMoraleStart(); return true; }
-function tcFinishMatch(){ var c=CAREER, tc=c.tc, T=c.teams[c.my], i=CAREER_MATCH.camp.i, o=CAREER_MATCH.opp, a=S.score.A, b=S.score.B, ot=!!S._endOT, so=!!S._endSO; matchSaveClear();
+function tcFinishMatch(){ var c=CAREER, tc=c.tc, T=c.teams[c.my], i=CAREER_MATCH.camp.i, o=CAREER_MATCH.opp, a=S.score.A, b=S.score.B, ot=!!S._endOT, so=!!S._endSO;
   var rep=careerProgress(), rows=rep.rows.map(function(r){ return {uid:r.uid, st:r.st, gk:r.pos==='G'}; }), inj=(rep.inj || []).map(function(x){ return {n:x.name, d:x.left}; });
-  delete T._played; tcRecord(c, o, a, b, ot, so, rows, inj); careerSave(); careerClearLook(); newGame('A'); tcAfterGame(c); careerSave(); careerGo('hub'); }   // pas de discours (c.carry), pas de jour qui passe, rien au classement
+  delete T._played; tcRecord(c, o, a, b, ot, so, rows, inj); careerClearLook(); newGame('A'); tcAfterGame(c); SV.due=true; careerSave(); careerGo('hub'); }   // v863 : une seule sauvegarde, une fois la soiree faite   // pas de discours (c.carry), pas de jour qui passe, rien au classement
 function tcEndCamp(c){ var tc=c.tc, M=tcMembers(c); c.mt=(c.mt||[]).filter(function(b){ return b.cd==null; });   /* v841 : les rencontres du camp tombent */ tc.g=tcLetters(c);
   M.forEach(function(p){ var L=tc.g[p.uid] || 'C', m0=p.mor || 0; tc.was[p.uid]=tcPotR(p); var k=tcEffect(c, p, L); if(k) tc.up[p.uid]=k; tc.mr[p.uid]=(p.mor || 0)-m0; tcNarrow(p); tc.now[p.uid]=tcPotR(p); });
   tcSplit(c); tc.ph='rep'; tc.pend=null; tc.inv=false; }
@@ -25342,16 +25346,18 @@ function mmMsg(t){ var e=document.getElementById('mmMsg'); if(e){ e.textContent=
 function matchSave(kind, args){
   if(!MSAVE_ON || !S || S.tut || tutPractice()) return;
   if(S.gameEnded && kind!=='over') return;
-  try{ localStorage.setItem(MSAVE_KEY, JSON.stringify({v:1, ver:GAME_VERSION, t:Date.now(), kind:kind, args:args||[], S:S,
+  SV.fin=0; SV.due=false; SV.gen++; var t0=Date.now(), txt=JSON.stringify({v:1, ver:GAME_VERSION, t:t0, kind:kind, args:args||[], S:S,
       career:CAREER_MATCH ? {m:CAREER_MATCH, log:CAREER_LOG} : null,
       play:(PLAY_LG && !CAREER_MATCH) ? {a:PLAY_LG.A, b:PLAY_LG.B} : null,   // v743 : Play avec les equipes de la ligue : les deux equipes (les joueurs viennent de la graine fixe)
-      label:{per:S.overtime ? 'OT' : ('P'+S.period), clk:fmtClockShown(S.clock), a:TEAM_ABBR.A, b:TEAM_ABBR.B, sa:S.score.A, sb:S.score.B}})); }catch(e){}
+      label:{per:S.overtime ? 'OT' : ('P'+S.period), clk:fmtClockShown(S.clock), a:TEAM_ABBR.A, b:TEAM_ABBR.B, sa:S.score.A, sb:S.score.B}});
+  try{ localStorage.setItem(MSAVE_KEY, txt); if(SV.m){ SV.m=null; svDel('match'); } if(SV.mBad){ SV.mBad=false; svWarn(); } }
+  catch(e){ SV.m={t:t0, txt:txt}; svPut('match', SV.m).then(function(y){ if(!SV.m) return; SV.mBad=!y; svWarn(); }); }   // v863 : localStorage plein : la 2e memoire ; aucune des deux : on le dit
 }
-function matchSaveClear(){ try{ localStorage.removeItem(MSAVE_KEY); }catch(e){} }
+function matchSaveClear(){ try{ localStorage.removeItem(MSAVE_KEY); }catch(e){} SV.gen++; SV.m=null; svDel('match'); SV.mHush=false; if(SV.mBad){ SV.mBad=false; svWarn(); } }
 function matchSaveRead(){   // la sauvegarde, ou null (illisible -> effacee)
-  var t=null; try{ t=localStorage.getItem(MSAVE_KEY); }catch(e){ return null; }
-  if(!t) return null;
-  try{ var d=JSON.parse(t); if(d && d.v===1 && d.S && d.S.pieces && d.S.pieces.length && d.S.score && d.label) return d; }catch(e){}
+  var t=null, best=null, any=false; try{ t=localStorage.getItem(MSAVE_KEY); }catch(e){}
+  [t, SV.m && SV.m.txt].forEach(function(x){ if(!x) return; any=true; try{ var d=JSON.parse(x); if(d && d.v===1 && d.S && d.S.pieces && d.S.pieces.length && d.S.score && d.label && (!best || (d.t||0)>(best.t||0))) best=d; }catch(e){} });   // v863 : la plus recente des deux memoires
+  if(best || !any) return best;
   matchSaveClear(); return null;
 }
 function matchSaveLabel(d){ var L=d.label; return '▶️ Resume match — '+L.per+' '+L.clk+' · '+L.a+' '+L.sa+'–'+L.sb+' '+L.b; }
