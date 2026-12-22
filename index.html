@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v868</title>
+<title>Deck 3D v869</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1724,7 +1724,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v868';
+var GAME_VERSION='v869';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -16231,11 +16231,13 @@ function lnCan(c, hk, tk, p, L){   // un pret est-il permis ? (p : le joueur ; h
   if(!finLtir(p) && finCapPay(T1)+sal*L.sh>finCapOf(c, tk)+1e-9) errs.push(tm ? 'Over your cap.' : T1.city+' would be over the cap.');
   if(isG ? faGoalies(T1).length>=FA_MAX_G : T1.skaters.length>=(FA_MAX_SK+((mine || tm) ? FA_OVER_SK : 0))) errs.push(tm ? 'Your roster is full.' : T1.city+'\'s roster would be full.');
   if((L.un||L.until)==='half' && c.date>=lnDate(c, 'half')) errs.push('The half season has passed.');
+  if((L.fee||0)>lnMax(c, hk, tk)) errs.push('Loan fee: '+finFmt(lnMax(c, hk, tk))+' at most.');   // v869
   if((L.fee||0)>0 && (!T1.fin || T1.fin.b<L.fee)) errs.push(tm ? 'Not enough cash.' : T1.city+' cannot pay that.');
   if(lnOut(H).length>=LN_X.max) errs.push(mine ? 'At most '+LN_X.max+' players on loan.' : H.city+' has too many players on loan.');
   if(tm && lnBorrowed(c).length>=LN_X.max) errs.push('At most '+LN_X.max+' loaned players from other clubs.');
   return errs; }
 function lnCheck(c, key, L){ var in_=L.dir==='in', p=lnPl(c, key, L), errs=lnCan(c, in_ ? key : c.my, in_ ? c.my : key, p, L); return {ok:!errs.length, errs:errs}; }
+function lnMax(c, a, b){ return Math.floor(Math.min(LN_X.feeMax, trCashMax(c, a, b))/LN_X.step)*LN_X.step; }   // v869 (trouve par Alex) : le prix d'un pret a le meme maximum que l'argent d'un echange : un salaire moyen de la division la plus basse des deux clubs (avant : un club de D4 recevait 1,5 M$ d'un club de D3)
 function lnEval(c, key, L, mine, pp){   // les deux cotes du calcul du DG (key : le DG qui decide) : b = ce qu'il gagne, cost = ce que ca lui coute ; il accepte si b >= cost x son seuil
   return trWith(function(){ var in_=L.dir==='in', p=pp||lnPl(c, key, L), fr=lnFrac(c, L.until||L.un), thr=trThr(c, key, mine!==false), sal=p ? finSalary(p) : 0, b, cost;
     if(in_){ b=trCashVal(c, key, sal*L.sh*fr)+trCashVal(c, key, L.fee||0); cost=p ? trValue(c, key, p)*LN_X.lend*fr : 0; }
@@ -16243,7 +16245,7 @@ function lnEval(c, key, L, mine, pp){   // les deux cotes du calcul du DG (key :
     return {b:b, cost:cost, thr:thr, fr:fr, p:p}; }); }
 function lnVal(c, key, L){ return lnEval(c, key, L, true); }
 function lnCounter(c, key, L, mine){   // le plus petit changement qui passe : le prix, puis la part du salaire (puis les deux) ; null : rien ne passe
-  var in_=L.dir==='in', st=LN_X.step, fb=c.teams[c.my].fin ? c.teams[c.my].fin.b : 0, mx=Math.floor(Math.max(0, Math.min(LN_X.feeMax, fb))/st)*st, cand=[], f, i, sh, x, v;
+  var in_=L.dir==='in', st=LN_X.step, fb=c.teams[c.my].fin ? c.teams[c.my].fin.b : 0, mx=Math.floor(Math.max(0, Math.min(lnMax(c, c.my, key), fb))/st)*st, cand=[], f, i, sh, x, v;
   if(!in_){ for(f=(L.fee||0)-st;f>=0;f-=st) cand.push({sh:L.sh, fee:f, k:'fee'});
     for(i=LN_X.shares.length-1;i>=0;i--){ sh=LN_X.shares[i]; if(sh<L.sh-1e-9) cand.push({sh:sh, fee:L.fee||0, k:'sh'}); }
     for(i=LN_X.shares.length-1;i>=0;i--){ sh=LN_X.shares[i]; if(sh<L.sh-1e-9 && (L.fee||0)>0) cand.push({sh:sh, fee:0, k:'both'}); } }
@@ -16324,7 +16326,7 @@ function gmLoan(dir){ if(careerCoachOn()) return; var c=CAREER; if(!c || !GMS.k 
 function gmAskLoan(){ gmLoan('in'); }
 function lnUntil(u){ if(GMS.scr!=='loan' || !GMS.ln) return; GMS.ln.until=u; agRefresh(); }
 function lnShare(pct){ if(GMS.scr!=='loan' || !GMS.ln) return; GMS.ln.sh=pct/100; agRefresh(); }
-function lnFee(d){ var c=CAREER; if(!c || GMS.scr!=='loan' || !GMS.ln) return; var st=LN_X.step, F=c.teams[GMS.ln.dir==='in' ? c.my : GMS.k].fin, mx=Math.floor(Math.max(0, Math.min(LN_X.feeMax, F ? F.b : 0))/st)*st;   // le prix : celui qui recoit le paie (borne par son solde)
+function lnFee(d){ var c=CAREER; if(!c || GMS.scr!=='loan' || !GMS.ln) return; var st=LN_X.step, F=c.teams[GMS.ln.dir==='in' ? c.my : GMS.k].fin, mx=Math.floor(Math.max(0, Math.min(lnMax(c, c.my, GMS.k), F ? F.b : 0))/st)*st;   // le prix : celui qui recoit le paie (borne par son solde)
   GMS.ln.fee=Math.max(0, Math.min(mx, GMS.ln.fee+d*st)); agRefresh(); }
 function lnDrop(){ if(GMS.scr!=='loan' || !GMS.ln) return; GMS.ln.u=null; agRefresh(); }
 function lnCard(c){   // tout ce que l'ecran du pret montre
@@ -23208,7 +23210,7 @@ function plmChar(c, p){ var a=(p && p.age) || 26; return (p && !p.ln && a<=PL_X.
 function plmChance(c, p, why){ var k=plmChar(c, p); return k==='vet' ? PV_X.chance : (k==='quiet' ? PQ_X.chance : PL_X.imp); }   // la chance qu'il demande (0 a 1) selon son caractere : l'impulsif demande souvent (0,7) ; un essai force : window.plmChance
 function plmBooked(c, p){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].pl && l[i].u===p.uid) return l[i]; return null; }
 function plmLineCh(T, p){ if(!T.lines || !T.lines.s) return '3'; for(var i=0;i<3;i++) if(T.lines.s[i] && T.lines.s[i].indexOf(p.uid)>=0) return String(i+1); return (T.lines.t4 && T.lines.t4.indexOf(p.uid)>=0) ? '4' : '3'; }   // la ligne qu'il joue (v854 : le 4e trio : « 4 » ; un extra ne joue pas)
-function plmUsual(g){ var m=null; String(g||'').split('').forEach(function(ch){ if(/[1-4]/.test(ch) && (m==null || +ch<m)) m=+ch; }); return m; }
+function plmUsual(g){ var n={}, at={}, m=null; String(g||'').split('').forEach(function(ch, i){ if(/[1-4]/.test(ch)){ n[ch]=(n[ch]||0)+1; at[ch]=i; } }); Object.keys(n).forEach(function(k){ if(m==null || n[k]>n[m] || (n[k]===n[m] && at[k]>at[m])) m=k; }); return m==null ? null : +m; }   // v869 (Alex) : la ligne ou il a joue le PLUS SOUVENT, la plus recente en cas d'egalite (avant : la meilleure jamais jouee : un seul depannage au 1er trio et il se plaignait)
 function plmCount(g){ return String(g||'').split('').filter(function(ch){ return /[1-4]/.test(ch); }).length; }
 function plmWhy(g){   // sa raison, d'apres ses matchs : « scratch » (2 matchs de suite dans les gradins, un habitue) ou « down » (3 matchs plus bas que sa ligne) ou null
   g=String(g||''); var k2=careerGN(2), k3=careerGN(3), rg=careerGN(PL_X.regular);   // v860 : 2 / 3 matchs de suite, 4 matchs d'habitue : x3 en 66 matchs (le meme temps)
@@ -23741,7 +23743,7 @@ function gmsPanelHtml(c){   // sans 3D : la meme chose en HTML (vrais clics : da
     h=hd('GM '+T.gm.n, gmHeadSub(c, key), true)+'<div class="celllist agoffer" id="cellList"><div class="agbox"><div class="aghead trhd">'+(K0.in_ ? 'THEY LOAN' : 'YOU LOAN')+'</div>'+pr()
       +'<div>Until</div><div class="agyrs">'+[['half', 'Half season'], ['end', 'End of season']].map(function(u){ return '<button class="mbtn sm'+(L0.until===u[0] ? ' on' : '')+'" data-lnu="'+u[0]+'" onclick="lnUntil(\''+u[0]+'\')">'+u[1]+'</button>'; }).join('')+'</div>'
       +'<div>'+(K0.in_ ? 'You pay his salary' : 'They pay his salary')+'</div><div class="agyrs">'+LN_X.shares.map(function(s2){ var pc=Math.round(s2*100); return '<button class="mbtn sm'+(Math.abs(L0.sh-s2)<1e-9 ? ' on' : '')+'" data-lnsh="'+pc+'" onclick="lnShare('+pc+')">'+pc+'%</button>'; }).join('')+'</div>'
-      +'<small id="lnPay">'+E(K0.pay)+'</small><div class="agsal"><span>Loan fee</span><button class="mbtn sm" data-lnf="m" onclick="lnFee(-1)">−</button><b id="lnFee">'+finFmt(L0.fee)+'</b><button class="mbtn sm" data-lnf="p" onclick="lnFee(1)">+</button></div>'
+      +'<small id="lnPay">'+E(K0.pay)+'</small><div class="agsal"><span>Loan fee<small id="lnMaxT"> max '+finFmt(lnMax(c, c.my, key))+'</small></span><button class="mbtn sm" data-lnf="m" onclick="lnFee(-1)">−</button><b id="lnFee">'+finFmt(L0.fee)+'</b><button class="mbtn sm" data-lnf="p" onclick="lnFee(1)">+</button></div>'
       +'<small id="lnNote">'+E(K0.note)+'</small>'+((K0.p && K0.err) ? '<small id="lnErr" class="bad">'+E(K0.err)+'</small>' : '')+'</div></div>'
       +'<div class="agbtns"><button class="mbtn play" id="lnSend"'+(K0.ok ? '' : ' disabled')+' onclick="lnSend()">Send the loan</button><button class="mbtn" id="lnHang" onclick="gmBack()">Hang up</button></div>'; return h; }
   if(s==='pick' && (GMS.tr || GMS.ln)){ var L=gmPickList(c, GMS.side), psd=gmPickSide(GMS.side); h=hd(GMS.pk ? (psd==='get' ? 'Their picks' : 'Your picks') : psd==='get' ? 'Their players' : 'Your players', (psd==='get' ? T : c.teams[c.my]).full, false)+'<div class="celllist" id="cellList">';
@@ -23785,7 +23787,7 @@ function cellDrawGms(x, c){
     x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 28px '+OFF_SANS; x.fillText(K1.in_ ? 'You pay his salary' : 'They pay his salary', 40, yl+26); yl+=38;
     LN_X.shares.forEach(function(s2, i){ var pc=Math.round(s2*100); small({x:36+i*92, y:yl, w:84, h:60}, pc+'%', Math.abs(L1.sh-s2)<1e-9, function(){ lnShare(pc); }); }); yl+=70;
     x.textAlign='left'; x.fillStyle='#8fa0b5'; x.font='bold 22px '+OFF_SANS; cellWrap(x, K1.pay, 440, 2).forEach(function(l, k){ x.fillText(l, 40, yl+22+k*26, 440); }); yl+=62;
-    x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 28px '+OFF_SANS; x.fillText('Loan fee', 40, yl+40); var fm={x:236, y:yl+4, w:64, h:60}, fp={x:424, y:yl+4, w:64, h:60}; cellBtn(x, fm, '−', '#2a6df0'); cellBtn(x, fp, '+', '#2a6df0'); Z.push({B:fm, f:function(){ lnFee(-1); }}); Z.push({B:fp, f:function(){ lnFee(1); }});
+    x.textAlign='left'; x.fillStyle='#ffffff'; x.font='bold 28px '+OFF_SANS; x.fillText('Loan fee', 40, yl+30); x.fillStyle='#8fa0b5'; x.font='bold 20px '+OFF_SANS; x.fillText('max '+finFmt(lnMax(c, c.my, key)), 40, yl+56, 180); var fm={x:236, y:yl+4, w:64, h:60}, fp={x:424, y:yl+4, w:64, h:60}; cellBtn(x, fm, '−', '#2a6df0'); cellBtn(x, fp, '+', '#2a6df0'); Z.push({B:fm, f:function(){ lnFee(-1); }}); Z.push({B:fp, f:function(){ lnFee(1); }});
     x.textAlign='center'; x.fillStyle='#ffffff'; x.font='bold 32px '+OFF_SANS; x.fillText(finFmt(L1.fee), 362, yl+44, 110); yl+=76;
     x.textAlign='left'; x.fillStyle='#8fa0b5'; x.font='bold 21px '+OFF_SANS; cellWrap(x, K1.note, 440, 3).forEach(function(l, k){ x.fillText(l, 40, yl+22+k*26, 440); }); yl+=84;
     if(K1.p && K1.err){ x.fillStyle='#e0453a'; x.font='bold 22px '+OFF_SANS; cellWrap(x, K1.err, 440, 2).forEach(function(l, k){ x.fillText(l, 40, yl+22+k*28, 440); }); yl+=60; }
