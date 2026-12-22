@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v864</title>
+<title>Deck 3D v865</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1723,7 +1723,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v864';
+var GAME_VERSION='v865';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){
@@ -21996,6 +21996,20 @@ function gmmDayKeep(c, b){ if(b.d<c.date) return false; var T=c.teams[b.g], g=T 
 // ----- l'echelle : 6 vrais paquets, du plus petit (marche 1 : passe tout juste trThr) au plus gros (marche 6) -----
 // Marche 1 : le moins cher des paquets de 1 a 3 de tes joueurs (+ de l'argent par 250 K$, 8 fois au plus) dont la valeur POUR LUI est au moins (valeur de ses joueurs x trThr), avec un leger malus par joueur de plus (extra) : moins de joueurs d'abord ;
 // chaque marche suivante AJOUTE une piece a la precedente : d'abord un de tes joueurs (les proposes d'abord, puis le moins cher qui vaut au moins 10 % du besoin), puis de l'argent (un bloc = 12 % du besoin, borne par ton solde) ; chaque marche passe trCheck.
+// ===== v865 : LE GOUT SECRET DES DG (son choix, avec Alex 2026-12-21) : big | fast | shot, tire de la graine, du club et du nom du DG (un nouveau DG : un nouveau gout) ; rien de sauve sauf T.gm.tn = les rencontres tenues =====
+// Le besoin de l'equipe passe d'abord : dans l'echelle, son gout REMPLACE un joueur seulement par un autre du MEME poste et de presque la meme valeur (15 % pres). La valeur de l'echange ne change pas ; aucun bonus de patience. Connu apres 2 rencontres.
+var GMT_X={near:0.15, lb:212, fast:9, shot:4, know:2}, GMT_N={big:'Big players', fast:'Fast players', shot:'Scorers'};
+var GMT_SAY={   // les phrases d'Alex
+ big:["We keep losing battles along the boards.", "I want someone who can hold his ground in front.", "Their forwards get way too comfortable in our crease.", "I want our next guy to be tough to move."],
+ fast:["We're always second to loose pucks.", "I want someone who can beat their defense to the puck.", "Their guys catch us before we even cross the blue line.", "Give me a winger who can turn a step into a breakaway."],
+ shot:["We get plenty of chances. We need someone to finish them.", "I'm tired of watching us pass up open shots.", "Give him one look at the net. That's all he needs.", "Our power play needs someone who can bury that rebound."]};
+function gmTaste(c, key){ if(window.gmTasteOff || !c || !c.teams[key] || !c.teams[key].gm) return null; var R=careerRng((c.seed||1)+865865+relHash('gt|'+key+'|'+(c.teams[key].gm.n||''))); R(); return ['big', 'fast', 'shot'][Math.floor(R()*3)]; }   // window.gmTasteOff : un ESSAI (les vieilles batteries)
+function gmtKnown(c, key){ return (c.teams[key].gm.tn||0)>=GMT_X.know; }
+function gmtLikes(ts, p){ if(!ts || !p || finIsG(p)) return false; if(ts==='big') return playerLb(p)>=GMT_X.lb; var o=overall(p); return ts==='fast' ? p.vitesse-o>=GMT_X.fast : p.tir-o>=GMT_X.shot; }
+function gmtSwap(c, ts, all, give, u, ok){   // le joueur de son gout qui prend la place de u : meme poste, valeur a 15 % pres ; ok(liste) : l'echange passe encore ; null = personne
+  if(!ts) return null; var A=c.teams[c.my], p=careerPlayerByUid(A, u), e0=all.filter(function(e){ return e.u===u; })[0]; if(!p || !e0 || gmtLikes(ts, p)) return null;
+  var L=all.filter(function(e){ var q=careerPlayerByUid(A, e.u); return give.indexOf(e.u)<0 && q && trPos(q)===trPos(p) && ((p.age||26)>24 || (q.age||26)<=24) && Math.abs(e.v-e0.v)<=e0.v*GMT_X.near+1e-9 && gmtLikes(ts, q); }).sort(function(a, b){ return (Math.abs(a.v-e0.v)-Math.abs(b.v-e0.v)) || (a.u-b.u); });   // le plus pres en valeur d'abord
+  for(var i=0;i<L.length;i++){ var r=ok(give.map(function(x){ return x===u ? L[i].u : x; })); if(r) return r; } return null; }
 function gmmLadder(c, key, tgs, pref){ return trWith(function(){ var A=c.teams[c.my], B=c.teams[key], get=tgs.filter(function(u){ var p=careerPlayerByUid(B, u); return p && !p.ln; }), X=GMM_X; if(!get.length) return null;
   var thr=trThr(c, key, true), give=trSums(c, {b:key, give:[], get:get, cash:0}).give, need=give*thr, unit=trCashVal(c, key, TR_X.step), bal=Math.max(0, A.fin ? A.fin.b : 0), pr=pref||[];
   var all=finPlayers(A).filter(function(q){ return !q.ln && !(q.pm && q.pm.nt) && !trNtBlock(c, q, key) && !gmoHeld(q.uid); }).map(function(q){ return {u:q.uid, v:trValue(c, key, q)}; }).filter(function(e){ return e.v>0; }).sort(function(a, b){ return (b.v-a.v) || (a.u-b.u); }), pool=all.slice(0, X.pool);
@@ -22005,10 +22019,12 @@ function gmmLadder(c, key, tgs, pref){ return trWith(function(){ var A=c.teams[c
   var tryC=function(es){ var V=0, pl=es.map(function(e){ V+=e.v; return e.u; }), gap=need-V, cash=0; if(gap>1e-9){ var n=Math.ceil(gap/unit-1e-9); if(n>X.cashMax || n*TR_X.step>cashCap) return; cash=n*TR_X.step; if(cash>bal) return; }
     var tot=V+(cash ? trCashVal(c, key, cash) : 0), sc=tot+X.extra*need*(pl.length-1); if(best && sc>=best.sc-1e-9) return; var S=mkS(pl, cash); if(!trCheck(c, S).ok) return; best={S:S, sc:sc}; };
   var n=pool.length, i, j, k; for(i=0;i<n;i++){ tryC([pool[i]]); for(j=i+1;j<n;j++){ tryC([pool[i], pool[j]]); for(k=j+1;k<n;k++) tryC([pool[i], pool[j], pool[k]]); } }
-  if(!best) return null; var st=[best.S], cur=best.S;
+  if(!best) return null; var ts=gmTaste(c, key), okS=function(cash){ return function(g){ var Z=mkS(g, cash); return trCheck(c, Z).ok ? Z : null; }; };
+  best.S.give.slice().forEach(function(u){ if(pr.indexOf(u)>=0) return; var Z=gmtSwap(c, ts, all, best.S.give, u, function(g){ var Y=okS(best.S.cash)(g); return Y && trSums(c, Y).recv>=need-1e-9 ? Y : null; }); if(Z) best.S=Z; });   // relecture d'Alex : la 1re marche atteint toujours son seuil ;   // v865 : jamais un joueur que TU as propose
+  var st=[best.S], cur=best.S;
   while(st.length<X.steps && cur.give.length<X.maxP){   // un joueur de plus
     var cand=all.filter(function(e){ return cur.give.indexOf(e.u)<0; }).sort(function(a, b){ var pa=pr.indexOf(a.u)>=0 ? 0 : 1, pb=pr.indexOf(b.u)>=0 ? 0 : 1; return (pa-pb) || (lk(a.u)-lk(b.u)) || (a.v-b.v) || (a.u-b.u); }), big=cand.filter(function(e){ return e.v>=X.minAdd*need; }), lst=big.length ? big : cand, nx=null, q;
-    for(q=0;q<lst.length;q++){ var S2=mkS(cur.give.concat([lst[q].u]), cur.cash); if(trCheck(c, S2).ok){ nx=S2; break; } } if(!nx) break; st.push(nx); cur=nx; }
+    for(q=0;q<lst.length;q++){ var S2=mkS(cur.give.concat([lst[q].u]), cur.cash); if(trCheck(c, S2).ok){ nx=pr.indexOf(lst[q].u)>=0 ? S2 : (gmtSwap(c, ts, all, S2.give, lst[q].u, okS(cur.cash)) || S2); break; } } if(!nx) break; st.push(nx); cur=nx; }
   if(st.length<X.minSteps) return null;
   if(key && c.teams[key].gm.st==='tough'){ var vOf={}, k2; all.forEach(function(e){ vOf[e.u]=e.v; });   // v848 : le DG Tough : ses 2 marches du haut REMPLACENT un joueur du paquet par un meilleur joueur de toi (meme nombre : l'effectif passe) ; strictement plus de valeur pour lui, trCheck, meme argent
     for(k2=0;k2<GMM_T.top;k2++){ var prevS=st[st.length-1], pr0=trSums(c, prevS).recv, slots=prevS.give.slice().sort(function(a, b){ return ((vOf[a]||0)-(vOf[b]||0)) || (a-b); }), nx2=null, si, qi;
@@ -22541,7 +22557,7 @@ function gmmOpen(c, key, b){ if(!c || careerCoachOn(c) || MTS) return; var md=mt
   var L=gmmLadder(c, key, tg, mk.gv||[]); if(!L){ gmPush(c, key, false, 'I cannot see a deal with what you have. No meeting.', 'bad'); delete g.mk; c.mt=(c.mt||[]).filter(function(x){ return x.g!==key; }); careerSave(); return; }
   var n=L.st.length, ask=Math.min(n-1, mk.ask!=null ? mk.ask : n-1), off=Math.min(ask, mk.off||0), F=gmmFacts(c, key, tg, L), v=gmmVoice(key); F.tok.star=gmmStar(c, key, L); F.tok.him2=F.tok.him; F.tok.s=tg.length>1 ? '' : 's'; if(tg.length>1) F.tok.s='';
   MTS={kind:'gm', sty:gmmStyKey(g.st), cs:F.cs||null, weak:F.weak, wk:(mk.wk||[]).slice(), screen:'prep', mode:md, key:key, u:null, ag:gmmAg(c, key), b:b||null, L:L, ask:ask, off:off, askStart:ask, facts:F.facts, tok:F.tok, press:F.press, pressed:!!mk.pr, kept:[], gives:[], gave:{}, meeting:(mk.n||0)+1, last:mk.last||null, voice:v, speed:GMM_X.speed,
-    respect:g.r!=null ? g.r : MT_X.respectStart, againUsed:JSON.parse(JSON.stringify(mk.au||{})), results:[], colors:[], tg:tg, nt:[]};
+    respect:g.r!=null ? g.r : MT_X.respectStart, againUsed:JSON.parse(JSON.stringify(mk.au||{})), results:[], colors:[], tg:tg, nt:[], ts:gmTaste(c, key), tsKnown:gmtKnown(c, key), tsN:g.tn||0};
   _show('mtOverlay'); mtRender(); }
 function gmmOpenToday(){ var c=CAREER, b=mtToday(c); if(b && b.g) gmmOpen(c, b.g, b); }
 function gmmNow(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || !gmtOn(c, key) || mtMode(c)!=='sum' || !c.teams[key].gm.mk || gmmWait(c, key) || MTS) return; if(CELL.on) cellClose(); gmmOpen(c, key, null); }   // l'ete : « Meet now » : tout de suite, sans reservation
@@ -22569,6 +22585,7 @@ function gmmNode(S, id){ var tr=gmmV(S).tree; if(id==='open') return S.opener; i
   return nd; }
 function gmmOpener(S){ var V=gmmV(S), k=(S.last==='hung') ? 'insulted' : (S.last==='ready' ? 'big' : S.last), base=S.meeting>1 && V.again[k] ? V.again[k] : V.tree.start, says=S.meeting>1 && V.aSays[S.voice][k] ? V.aSays[S.voice][k] : null;
   var n={id:'open', title:base.title, say:says ? says[Math.min(S.againIdx||0, says.length-1)] : (S.meeting===1 ? V.start[S.voice] : base.say), sil:base.sil, silR:base.silR, a:{}}; ['C', 'N', 'P', '-'].forEach(function(q){ n.a[q]=base.a[q]; });
+  if(S.ts && !S.tsKnown) n.say+=' '+GMT_SAY[S.ts][(S.voice+S.tsN)%4];   // v865 : l'indice
   if(S.slip){ n.say+=' '+S.slip.slip; n.a.P={t:S.slip.learn[0], r:S.slip.learn[1], p:1, next:'ask', tag:'learn', secret:S.slip.id}; } return n; }
 function gmmPatStart(S){ var v=MT_X.pat[S.last||'none']+(S.respect>=70 ? 1 : (S.respect<=30 ? -1 : 0)); if(S.sty==='win' && S.cs==='losing') v-=2; return Math.min(10, v); }   // v850 : le Win now qui perd (3 defaites sur 5) commence avec 2 de patience en moins
 function gmmMeet(){ var S=MTS, c=CAREER; if(!S || S.kind!=='gm' || S.screen!=='prep') return; var g=c.teams[S.key].gm;
@@ -22606,11 +22623,12 @@ function gmmConclude(kind){ var S=MTS, c=CAREER, T=c.teams[S.key], g=T.gm, mk=g.
     else S.ask=Math.max(S.off, S.ask-Math.max(1, Math.round(gap*GMM_X.close[kind]*S.speed))); }
   if(kind!=='hung' && kind!=='insulted' && S.ask-S.off<=0) kind='ready';
   var before=S.respect, after=Math.max(MT_X.respectMin, Math.min(MT_X.respectMax, before+MT_X.respect[kind])), ang=(kind==='hung' || kind==='insulted'), wait=ang ? MT_X.insultedDays : MT_X.daysBetween, md=S.mode||'reg', day=null, stp=null, nx=(md==='reg') ? c.date+wait : 0;
+  g.tn=(g.tn||0)+1; var learnT=!!S.ts && !S.tsKnown && g.tn>=GMT_X.know;   // v865
   g.r=after; g.w=(g.w||0)+1; g.kn=(g.kn||0)+1; if(g.kn===TR_X.know) gmPush(c, S.key, false, GM_HINT[g.st]);   // une rencontre compte comme une proposition de la semaine (et pour apprendre son caractere)
   if(S.sty==='tough') mk.wk=S.wk.slice(); mk.n=S.meeting; mk.last=kind; mk.ask=S.ask; mk.off=S.off; mk.au=S.againUsed; mk.nx=nx; mk.sy=c.season; if(S.pressed) mk.pr=1; if(md==='sum'){ stp=mtStep(c)+(ang ? 3 : 1); mk.ns=stp; }
   c.mt=(c.mt||[]).filter(function(b){ return b.g!==S.key; });
   if(kind!=='ready' && md!=='sum'){ day=gmmFindDay(c, S.key, nx); if(day!=null) c.mt.push({g:S.key, d:day, n:S.meeting+1}); }
-  S.result={kind:kind, hung:kind==='hung', delta:after-before, respectBefore:before, respectAfter:after, oldAsk:oldAsk, oldOffer:oldOffer, newAsk:S.ask, offer:S.off, gap:S.ask-S.off, nx:nx, day:day, step:stp}; S.respect=after;
+  S.result={kind:kind, hung:kind==='hung', delta:after-before, respectBefore:before, respectAfter:after, oldAsk:oldAsk, oldOffer:oldOffer, newAsk:S.ask, offer:S.off, gap:S.ask-S.off, nx:nx, day:day, step:stp, learnT:learnT}; S.respect=after;
   gmPush(c, S.key, false, 'Meeting '+S.meeting+': '+gmmV(S).res[kind==='hung' ? 'hung' : kind].label.toLowerCase().replace(/^\w/, function(m){ return m.toUpperCase(); })+'. '+(kind==='ready' ? 'Ready to trade: '+gmmPkgTxt(c, S.L.st[S.ask].S)+'.' : (mtNextLbl(c, S.result) ? 'Next meeting: '+mtNextLbl(c, S.result)+'.' : mtNoneTxt(S.mode))), kind==='ready' ? 'good' : (ang ? 'bad' : null));
   S.over=true; careerSave(); }
 function gmmNot(){ var c=CAREER, S=MTS; if(S && S.kind==='gm' && S.result && S.result.kind==='ready'){ gmPush(c, S.key, false, 'I am ready to trade: '+trText(c, S.L.st[S.ask].S)+'. '+(S.mode==='sum' ? 'Meet me again when you want to.' : 'Set a meeting when you want to.')); careerSave(); } mtClose(); }
@@ -22622,7 +22640,7 @@ function gmmLadHtml(S, ask, off){ var E=careerEsc, h='<div class="mtlad" id="mtL
     h+='<div class="lad'+(i<=ask && i>=off ? ' in' : '')+(i===ask ? ' hi' : '')+'" data-step="'+(i+1)+'"><span>'+(i+1)+'. '+E(S.L.st[i].txt)+'</span><span>'+tg+'</span></div>'; } return h+'</div>'; }
 function gmmRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var T=c.teams[S.key], E=careerEsc, h='', whenTxt=mtWhen(c, S), nm=gmmNames(c, S.key, S.tg), g=T.gm;
   if(S.screen==='prep'){ h+='<div class="mttop"><span>'+whenTxt+' · Meeting</span><span>Prepare</span></div><h1>'+E(S.ag.name)+'</h1><p class="mtsub">'+E(T.full)+' · '+E(S.ag.nick)+' · Respect '+S.respect+'<br>You want <b>'+E(nm)+'</b> · He asks <b>'+E(S.L.st[S.ask].txt)+'</b></p>'
-      +'<p class="mtsub">Meeting '+S.meeting+'. He hides what he feels. Watch his signs: they show his patience, and what he hides.</p>'+gmmLadHtml(S, S.ask, S.off)+'<div class="mth">FACTS · KEEP '+MT_X.keep+' OF '+S.facts.length+'</div>';
+      +'<p class="mtsub">Meeting '+S.meeting+'. He hides what he feels. Watch his signs: they show his patience, and what he hides.</p>'+(S.ts ? '<p class="mtsub" id="gmTaste">Taste: <b>'+(S.tsKnown ? GMT_N[S.ts]+'</b> · At the same position and value, he asks for them first.' : '???</b> · '+(S.tsN ? 'One more meeting' : 'Two meetings')+' to know him. Look at who he asks for.')+'</p>' : '')+gmmLadHtml(S, S.ask, S.off)+'<div class="mth">FACTS · KEEP '+MT_X.keep+' OF '+S.facts.length+'</div>';
     S.facts.forEach(function(f){ var on=S.kept.indexOf(f.id)>=0; h+='<button class="mtfact'+(on ? ' on' : '')+'" id="mtFact_'+f.id+'" data-fact="'+f.id+'" onclick="mtKeptTog(\''+f.id+'\')"><i class="dot"></i><span>'+f.html+'<span class="tag">'+f.tag+'</span></span></button>'; });
     var kn=g.sk||[], sec=gmmV(S).sec[S.voice].filter(function(x){ return kn.indexOf(x.id)>=0; });
     h+='<div class="mtcnt" id="mtCnt">'+S.kept.length+' of '+MT_X.keep+' kept</div>'+(sec.length ? '<div class="mtpanel"><b>What you know about him</b>'+sec.map(function(x){ return '<div class="lrow">'+x.note+'</div>'; }).join('')+'</div>' : '')
@@ -22641,6 +22659,7 @@ function gmmRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard');
         +(S.refuse ? '<div class="mtpanel" id="mtRefuse">'+E(S.refuse)+'</div>' : '')+'<div class="mtbtns col"><button class="mtbtn ok mtwide" id="mtSignBtn" onclick="gmmSign()">Sign the trade</button><button class="mtbtn mtwide" id="mtNotNow" onclick="gmmNot()">Not now</button></div>'; }
     else { h+='<div class="mtpanel" id="mtNext">'+(mtNextLbl(c, r) ? 'Next meeting: <b>'+E(mtNextLbl(c, r))+'</b>'+((r.kind==='insulted' || r.hung) ? (S.mode==='sum' ? ' (he is angry: three steps)' : ' (he is angry: two weeks)') : '') : mtNoneTxt(S.mode))+'</div>'; }
     h+='<div class="mtpanel">Respect '+(r.delta>0 ? '<b class="up">+'+r.delta+'</b>' : (r.delta<0 ? '<b class="dn">'+r.delta+'</b>' : '<b>0</b>'))+' ('+r.respectBefore+' &rarr; '+r.respectAfter+').</div>';
+    if(r.learnT) h+='<div class="mtpanel" id="gmLearned">You know him better now. His taste: <b>'+GMT_N[S.ts]+'</b>.</div>';   // v865
     var good=[], bad=[]; S.results.forEach(function(x){ if(!x.tag || !GM_LESS[x.tag] || !GM_LESS[x.tag][0]) return; var list=(x.tag==='repeat' || x.tag==='early' || x.tag==='bluffed') ? bad : (x.tag==='pressure' || x.tag==='label' ? good : (x.p>0 ? good : (x.p<0 ? bad : null))); if(list && list.indexOf(x.tag)<0) list.push(x.tag); }); if(r.hung) bad.unshift('walked');
     var rowsL=function(l){ return l.slice(0, 3).map(function(t){ var L=GM_LESS[t]; return '<div class="lrow">'+E(L[0])+(L[1] ? ' <span class="src">'+L[1]+'</span>' : '')+'</div>'; }).join(''); };
     h+='<div class="mtpanel"><b class="up">What worked</b>'+(good.length ? rowsL(good) : '<div class="lrow">Nothing this time.</div>')+'<b class="dn" style="display:block;margin-top:8px">What hurt</b>'+(bad.length ? rowsL(bad) : '<div class="lrow">Nothing this time.</div>')+'</div>';
