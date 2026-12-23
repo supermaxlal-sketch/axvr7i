@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v870</title>
+<title>Deck 3D v871</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1737,7 +1737,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v870';
+var GAME_VERSION='v871';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -16309,7 +16309,7 @@ function lnCan(c, hk, tk, p, L){   // un pret est-il permis ? (p : le joueur ; h
   if(!finSellable(H, p)) errs.push(mine ? 'Your lineup would be incomplete.' : H.city+' would be short of players.');
   var sal=finSalary(p), isG=finIsG(p);
   if(!finLtir(p) && finCapPay(T1)+sal*L.sh>finCapOf(c, tk)+1e-9) errs.push(tm ? 'Over your cap.' : T1.city+' would be over the cap.');
-  if(isG ? faGoalies(T1).length>=FA_MAX_G : T1.skaters.length>=(FA_MAX_SK+((mine || tm) ? FA_OVER_SK : 0))) errs.push(tm ? 'Your roster is full.' : T1.city+'\'s roster would be full.');
+  if(isG ? faGoalies(T1).length>=FA_MAX_G : T1.skaters.length>=(FA_MAX_SK+((mine || tm) ? FA_OVER_SK : 0))){ if(!(L.mk && lnRoomW(c, tk, p))) errs.push(tm ? 'Your roster is full.' : T1.city+'\'s roster would be full.'); }
   if((L.un||L.until)==='half' && c.date>=lnDate(c, 'half')) errs.push('The half season has passed.');
   if((L.fee||0)>lnMax(c, hk, tk)) errs.push('Loan fee: '+finFmt(lnMax(c, hk, tk))+' at most.');   // v869
   if((L.fee||0)>0 && (!T1.fin || T1.fin.b<L.fee)) errs.push(tm ? 'Not enough cash.' : T1.city+' cannot pay that.');
@@ -16371,17 +16371,29 @@ function lnDaily(c){ Object.keys(c.teams).sort().forEach(function(k){ var T=c.te
 function lnEndAll(c){ Object.keys(c.teams).sort().forEach(function(k){ var T=c.teams[k]; if(!T.lo) return; var keep=[]; lnOut(T).slice().forEach(function(p){ if(p.lr && p.ln){ keep.push({u:p.uid, k:p.ln.k}); return; } lnBack(c, p, 'end'); }); if(keep.length) T.lo=keep; else delete T.lo; }); }   // v792 : un jeune « Sign and loan » (p.lr) reste prete : drLoanRenew le renouvelle ou le rappelle a la nouvelle saison
 function lnNews(c, key, p, mine){ return c.teams[key].city; }
 function lnTerms(c, kh, kb, p, un, ai){   // les termes qu'un DG de l'ordi propose : la part du salaire que paie celui qui recoit (50, 75, 100 %) puis un prix (0 a 6 pas) -- les premiers termes que le preteur accepte (et, entre clubs de l'ordi, l'emprunteur aussi) ; null : aucun
-  var i, f, sh, L, a1, a2; for(i=0;i<LN_X.aiShares.length;i++){ sh=LN_X.aiShares[i]; for(f=0;f<=LN_X.aiFees;f++){ L={dir:ai ? 'out' : 'in', u:p.uid, until:un, sh:sh, fee:f*LN_X.step}; if(lnCan(c, kh, kb, p, L).length) continue;
-    a2=lnEval(c, kh, {dir:'in', u:p.uid, until:un, sh:sh, fee:L.fee}, !ai, p); if(a2.b<a2.cost*a2.thr-1e-9) continue;
+  var i, f, sh, L, a1, a2; for(i=0;i<LN_X.aiShares.length;i++){ sh=LN_X.aiShares[i]; for(f=0;f<=LN_X.aiFees;f++){ L={dir:ai ? 'out' : 'in', u:p.uid, until:un, sh:sh, fee:f*LN_X.step}; if(ai) L.mk=1;   /* v871 */ if(lnCan(c, kh, kb, p, L).length) continue;
+    a2=lnEval(c, kh, {dir:'in', u:p.uid, until:un, sh:sh, fee:L.fee}, !ai, p); if(ai!=='room' && a2.b<a2.cost*a2.thr-1e-9) continue;   /* v871 : il fait de la place : sinon il le perd au ballottage */
     if(ai){ a1=lnEval(c, kb, {dir:'out', u:p.uid, until:un, sh:sh, fee:L.fee}, false, p); if(a1.b<a1.cost*a1.thr-1e-9) continue; } return L; } }
   return null; }
+// v871 (son choix : « 1 ou il le prête à une autre équipe ») : entre clubs de l'ordi, un club PLEIN (20 patineurs) peut quand meme recevoir un patineur prete : il fait une place avec son moins bon
+// au poste (moins bon que le prete) -- il le prete a un club d'une division plus basse ou il aide vraiment, sinon il le met au ballottage. Une seule suite : le 2e club, s'il est plein, passe par le ballottage. Pas les gardiens : avec 2 places, un club qui prete le sien et en emprunte un autre n'en a plus aucun au retour (la partie plantait).
+// (Depuis la v856, les 40 clubs sont pleins : plus aucun pret entre eux.) Jamais mon club.
+function lnRoomW(c, k, p){ var T=c.teams[k], w=(k===c.my || finIsG(p) || mnCount(T)>=MN_X.max) ? null : drWorst(T, p); return w && finRating(w)<finRating(p) ? w : null; }
+function lnAiPut(c, hk, tk, p, L, R, more){   // le pret entre clubs de l'ordi, avec la place a faire
+  var T=c.teams[tk], w=T.skaters.length>=FA_MAX_SK ? lnRoomW(c, tk, p) : null;
+  lnStart(c, hk, tk, p, L); if(!w) return;
+  if(more && lnOut(T).length<LN_X.max){ var d=careerDivOf(c, tk), pos=trPos(w), r=finRating(w), ks=Object.keys(c.teams).sort().filter(function(k){ return k!==c.my && k!==hk && careerDivOf(c, k)>d && r>lnWeak(c.teams[k], pos); }), i, un=L.until||L.un, L2;
+    for(i=ks.length-1;i>0;i--){ var j=Math.floor(R()*(i+1)), x=ks[i]; ks[i]=ks[j]; ks[j]=x; }
+    ks.sort(function(a, b){ return careerDivOf(c, a)-careerDivOf(c, b); });
+    for(i=0;i<ks.length;i++){ L2=lnTerms(c, tk, ks[i], w, un, 'room'); if(!L2) continue; var tx=T.city+' loans '+w.name+' ('+lnPos(T, w)+' '+r+') to '+c.teams[ks[i]].city+' to make room.'; lnAiPut(c, tk, ks[i], w, L2, R, false); trNewsPush(c, tx); return; } }
+  wvPut(c, T, w); }
 function lnAiLoan(c, R){   // un club de l'ordi prete un joueur peu utilise (hors de ses meilleurs) a un club de l'ordi qui en a besoin : les deux DG disent oui (memes regles), plafonds / effectif / plancher / clauses respectes
   return trWith(function(){ var keys=Object.keys(c.teams).sort().filter(function(k){ return k!==c.my || careerCoachOn(c); }), n=keys.length, t;   // v781 : Coach only : ton DG prete et emprunte comme les autres
     for(t=0;t<LN_X.tries;t++){ var kh=keys[Math.floor(R()*n)], kb=keys[Math.floor(R()*n)]; if(kh===kb) continue; var H=c.teams[kh], B=c.teams[kb], need=trNeeds(c, kb), poss=['F', 'D', 'G'].filter(function(x){ return need[x]; }); if(!poss.length || lnOut(H).length>=LN_X.max) continue;
       var pos=poss[Math.floor(R()*poss.length)], pl=(pos==='G' ? faGoalies(H) : H.skaters.filter(function(q){ return q.pos===pos; })).filter(function(q){ return !q.ln && !q.inj && !lnProtected(c, kh, q); }).sort(function(a, b){ return ((a.age||26)-(b.age||26)) || (a.uid-b.uid); }).slice(0, 3); if(!pl.length) continue;
       var p=pl[Math.floor(R()*pl.length)], un=lnDate(c, 'half')>c.date ? 'half' : 'end', L;
       if(finRating(p)<lnWeak(B, pos)-LN_X.slack || trNeeds(c, kh)[pos]) continue; L=lnTerms(c, kh, kb, p, un, true); if(!L) continue;
-      var txt=H.city+' loans '+p.name+' ('+lnPos(H, p)+' '+finRating(p)+') to '+B.city+' until '+lnUnTxt(un)+'.'; lnStart(c, kh, kb, p, L); trNewsPush(c, txt); return txt; }
+      var txt=H.city+' loans '+p.name+' ('+lnPos(H, p)+' '+finRating(p)+') to '+B.city+' until '+lnUnTxt(un)+'.'; lnAiPut(c, kh, kb, p, L, R, true); trNewsPush(c, txt); return txt; }
     return null; }); }
 function lnOfferMe(c, R){   // un DG t'ecrit : il peut te preter un joueur (ton club a un besoin a ce poste) ; la proposition expire au lundi suivant
   if(!faOpen(c) || careerCoachOn(c) || R()>=LN_X.offerWeek || lnBorrowed(c).length>=LN_X.max) return null;   // v781 : Coach only : aucune offre de pret pour toi
