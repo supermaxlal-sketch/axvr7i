@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v871</title>
+<title>Deck 3D v872</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -192,6 +192,12 @@
 .goalsiren{position:fixed;inset:0;pointer-events:none;z-index:70;display:none;}
 #replayBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:75;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:10px;background:rgba(10,18,32,.9);color:#fff;font:600 13px/1.25 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.5);max-width:94vw;}   /* v527 : la reprise du but */
 #replayBar[hidden]{display:none;}
+/* v872 : le banc d'essai de la glisse */
+#glab{position:fixed;left:0;right:0;bottom:0;margin:0 auto;box-sizing:border-box;max-width:520px;z-index:64;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#0f1c28;border-top:2px solid #2a3748;color:#fff;font:600 14px/1.25 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+#glab .gl-in{height:100%;overflow-y:auto;} #glab[hidden]{display:none;} #glab button{min-height:38px;border:0;border-radius:9px;background:#24384a;color:#fff;font:700 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:0 11px;cursor:pointer;} #glab button.on{background:#f2b632;color:#111;}
+#glab .gl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;} #glab .gl-r{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;} #glab .gl-r div{display:flex;gap:5px;}
+#glOut{position:absolute;left:8px;right:8px;bottom:100%;margin-bottom:6px;padding:5px 10px;border-radius:9px;background:rgba(15,28,40,.9);font-weight:500;font-size:14px;pointer-events:none;} #glOut p{margin:0;padding:1px 0;display:flex;justify-content:space-between;gap:8px;} #glOut p.gl-h{color:#ffd275;font-weight:700;}
+#glab #glGo{flex:1;min-height:42px;background:#2c7be0;font-size:16px;} body.glabon #lsPause,body.glabon #lsMenu{visibility:hidden;}
 /* v870 : Why? */
 #whyBar{position:fixed;left:10px;right:10px;margin:0 auto;max-width:460px;z-index:62;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:11px;background:rgba(20,29,44,.95);border:1.5px solid #e0453a;color:#fff;font:600 14px/1.25 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);}
 #whyBar[hidden],#whyLayer[hidden],#whyS[hidden],#whyTag[hidden]{display:none;}
@@ -1446,6 +1452,12 @@ body:not(.vrink) .thumbx{display:none !important;}
 <div id="replayBar" hidden><span class="rp-tag">REPLAY</span><div class="rp-txt"><span class="rp-goal" id="rpGoal"></span><span class="rp-ast" id="rpAst"></span></div><button id="replaySkip" type="button">Skip</button></div>
 <div id="whyBar" hidden><div class="why-txt"><b id="whyT"></b><span id="whyS"></span></div><button id="whyBtn" type="button">Why?</button></div>
 <div id="whyLayer" hidden><div id="whyCard"><div class="why-top"><span class="rp-tag" id="whyTag">REPLAY</span><button id="whySkip" type="button">Skip</button></div><div class="why-l1" id="whyL1"></div><div class="why-l2"><span id="whyOdds"></span> <b id="whyLuck"></b></div></div></div>
+<div id="glab" hidden><div id="glOut"></div><div class="gl-in"><div class="gl-top"><button type="button" id="glGo">↻ Replay the same play</button><button type="button" id="glExit">Exit</button></div>
+<div class="gl-r"><span>Scene</span><div><button type="button" data-gl="scene:lanes">3 lanes</button><button type="button" data-gl="scene:def">Defender</button><button type="button" data-gl="scene:boards">Boards</button></div></div>
+<div class="gl-r"><span>Glide</span><div><button type="button" data-gl="glide:now">Now</button><button type="button" data-gl="glide:cont">Continuous</button></div></div>
+<div class="gl-r"><span>Friction</span><div><button type="button" data-gl="fric:n">Normal</button><button type="button" data-gl="fric:s">Soft</button><button type="button" data-gl="fric:x">Very soft</button></div></div>
+<div class="gl-r"><span>Brake</span><div><button type="button" data-gl="brake:none">None</button><button type="button" data-gl="brake:auto">At boards</button><button type="button" data-gl="brake:all">BRAKE</button></div></div>
+</div></div>
 <div id="soBoard" hidden><div class="so-row" id="soRowA"></div><div class="so-row" id="soRowB"></div><div class="so-msg" id="soMsg"></div></div>
 <div id="soPad" hidden><div class="so-help">Draw your path<small>Slide from your shooter on the ice</small></div></div>
 <div id="soMoves" hidden><div class="som-t">Shoot</div><div class="som-grid som-net"><button data-so="TL">↖ Top left<b></b></button><button data-so="TR">↗ Top right<b></b></button><button data-so="BL">↙ Low left<b></b></button><button data-so="5H">↑ Five-hole<b></b></button><button data-so="BR">↘ Low right<b></b></button></div><div class="som-t">Deke</div><div class="som-grid" id="soMovesDk"></div></div>
@@ -1457,6 +1469,7 @@ body:not(.vrink) .thumbx{display:none !important;}
 <button class="mbtn" id="mmSettings">⚙️ Settings</button>
 <button class="mbtn" id="mmHow">🎓 Tutorial</button>
 <button class="mbtn" id="mmPractice">🏋️ Practice</button><button class="mbtn" id="mmShootout">🥅 Shootout</button>
+<button class="mbtn" id="mmGlide">🧪 Glide lab</button>
 <button class="mbtn dis" disabled>🌐 Online 1v1 — soon</button>
 <button class="mbtn" id="mmCareer">🏆 Career</button></div></div>
 <div class="ov pause" id="speechOverlay" style="z-index:265"></div>
@@ -1737,7 +1750,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v871';
+var GAME_VERSION='v872';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -12993,11 +13006,11 @@ function hj3dSnapshot(slides){
   var tip=routeTip(), focus=vFocusCol();
   if(focus==null && S.faceoff && S.faceoff.dotC!=null) focus=S.faceoff.dotC;   // v477 : pendant une mise au jeu, la camera 3D va au point de mise au jeu
   if(focus==null && S._lnOpen && S.lnCtx && S.lnCtx.dotC!=null) focus=S.lnCtx.dotC;   // v750 : pendant le panneau des lignes aussi (on voit les joueurs aux places de la mise au jeu)
-  return { v:1, cols:COLS, rows:ROWS, human:HUMAN_TEAM, teams:careerSnapColors(), vrink:isVRink(), zoom:!!(_vfit && _vfit.zoom), focus:focus,
+  return glabSnap({ v:1, cols:COLS, rows:ROWS, human:HUMAN_TEAM, teams:careerSnapColors(), vrink:isVRink(), zoom:!!(_vfit && _vfit.zoom), focus:focus,
     dragging:!!(S._pdown && S._pdown.dragging), animRate:ANIM_RATE, phase:hj3dPhase(), players:players, clock:S.clock, periodSecs:PERIOD_SECS,   /* v798 : slides : + la glisse Live (une seule fois, le temps qui reste) */   /* v528 : la glace s'use pendant la periode */
     puck:S.puckOwner ? {owner:S.puckOwner} : (S.puckLoose ? {loose:[S.puckLoose.c, S.puckLoose.r]} : {}),
     stk:(S.brkBits||[]).map(function(b){ return {id:b.id, c:b.c, r:b.r}; }),   /* v736 : les bouts de baton casse sur la glace (jusqu'au sifflet : l'arbitre les ramasse) */
-    gsw:(S.gkSw3d||null), block:(routeBlock()||undefined), cells:cells, fan:hj3dFan(), ghosts:ghosts, routes:routeLines(), tip:tip ? [tip.c, tip.r] : null, slides:hj3dLiveSlides(hj3dSlides(slides)), bench:hj3dBench(), box:hj3dBox(), injw:hj3dInjw(), ends:!!S.ends, room:hj3dRoom(), arena:hj3dArena(), emblems:hj3dEmblems(), board:{a:TEAM_ABBR.A, b:TEAM_ABBR.B, sa:S.score.A, sb:S.score.B, per:(S.so ? 'SO' : (S.overtime ? 'OT' : 'P'+S.period)), clock:fmtClock(S.clock)},   /* v544 : le tableau indicateur */ abbr:{A:TEAM_ABBR.A, B:TEAM_ABBR.B} };   // v505 : les bancs ; v507 : la chambre
+    gsw:(S.gkSw3d||null), block:(routeBlock()||undefined), cells:cells, fan:hj3dFan(), ghosts:ghosts, routes:routeLines(), tip:tip ? [tip.c, tip.r] : null, slides:hj3dLiveSlides(hj3dSlides(slides)), bench:hj3dBench(), box:hj3dBox(), injw:hj3dInjw(), ends:!!S.ends, room:hj3dRoom(), arena:hj3dArena(), emblems:hj3dEmblems(), board:{a:TEAM_ABBR.A, b:TEAM_ABBR.B, sa:S.score.A, sb:S.score.B, per:(S.so ? 'SO' : (S.overtime ? 'OT' : 'P'+S.period)), clock:fmtClock(S.clock)},   /* v544 : le tableau indicateur */ abbr:{A:TEAM_ABBR.A, B:TEAM_ABBR.B} });   // v505 : les bancs ; v507 : la chambre
 }
 // v776 : la vue PASSERELLE (GM only, 📺 Watch : le match se regarde de haut, de cote, comme a la tele) -- message 'tv' {on} vers la 3D, un seul par changement.
 function hj3dTvWant(){ return !!(typeof CAREER_MATCH!=='undefined' && CAREER_MATCH && typeof CAREER!=='undefined' && CAREER && careerGmOn(CAREER)); }
@@ -25174,7 +25187,7 @@ var TUT_LESSONS=[
 ];
 function tutGuided(){ return !!(typeof S!=='undefined' && S && S.tut && S.tut.phase==='guided'); }
 function tutLuck(prob, fav){ return tutGuided() ? !!fav : (Math.random()<prob); }   // fav = le resultat favorable au joueur humain
-function tutFind(id){ if(id===TUT_PRACTICE.id) return TUT_PRACTICE; for(var i=0;i<TUT_LESSONS.length;i++){ if(TUT_LESSONS[i].id===id) return TUT_LESSONS[i]; } return null; }   // v481 : la pratique n'est pas dans la liste
+function tutFind(id){ if(id===TUT_PRACTICE.id) return TUT_PRACTICE; if(id===TUT_GLAB.id) return TUT_GLAB;   /* v872 */ for(var i=0;i<TUT_LESSONS.length;i++){ if(TUT_LESSONS[i].id===id) return TUT_LESSONS[i]; } return null; }   // v481 : la pratique n'est pas dans la liste
 function tutLesson(){ if(typeof S==='undefined' || !S || !S.tut) return null; return tutFind(S.tut.id); }
 function tutStep(){ var L=tutLesson(); return (L && S.tut.phase==='guided') ? (L.steps[S.tut.step]||null) : null; }
 function tutHas(list, tok){ return !!list && list.indexOf(tok)>=0; }
@@ -25310,6 +25323,76 @@ function practiceSetup(){ autoFillDraft(); var R=S.draftRoles||{};
 function practiceGkFreeze(){ if(!tutPractice()) return false; var g=goalieHolding(); if(!g || g.team===HUMAN_TEAM) return false; gkFreeze(g); return true; }
 function practiceStart(){ tutStart(TUT_PRACTICE.id); }
 function practiceExit(){ if(S.paused) togglePause(); tutExit(); showMainMenu(); }   // v482 : depuis le menu pause
+// ===== v872 : LE BANC D'ESSAI DE LA GLISSE (Glide lab ; Maxime et Alex, docs/avec-alex/ANALYSE-TECHNIQUE-INERTIE-2026-12-22.md) =====
+// Trois patineurs, trois couloirs. « Now » = le jeu d'aujourd'hui (personne ne glisse pendant le plan) ; « Continuous » = chacun continue sur son elan
+// pendant les actions des autres. A PART : aucun match n'appelle ce code (GLAB est null en match ; glabSnap rend alors la photo telle quelle).
+// 1 patinage = 1 temps. La glisse d'un temps = la regle de glide() : la moitie de l'elan (arrondie au-dessus), puis le frottement. Calcul PUR : la vitesse de lecture n'y change rien.
+var GLAB=null, GLAB_FRIC={n:2, s:1.5, x:1}, GLAB_T=1000, GLAB_L=['A','B','C'], TUT_GLAB={id:'glide', practice:true, n:0, title:'Glide lab', blurb:'', steps:[], setup:function(){}, goal:{check:function(){ return false; }}};
+var GLAB_SCENES={   // r : son couloir ; c : sa case ; m : son elan au depart ; ils jouent dans l'ordre A, B, C
+  lanes:{plans:1, focus:7, p:[{r:2, c:3, m:5},{r:5, c:3, m:5},{r:8, c:3, m:5}]},
+  def:{plans:2, focus:7, p:[{r:2, c:3, m:0},{r:5, c:3, m:0},{r:8, c:3, m:0}]},
+  boards:{plans:1, focus:20, p:[{r:2, gap:7, m:5},{r:5, c:15, m:0},{r:8, c:15, m:0}]}};
+function glabGlideAt(m, f, t){   // la glisse, t temps apres son depart : la distance (en cases, avec la fraction) et l'elan. Deux demi-temps = un temps entier (Alex)
+  var d=0, k=m; while(t>1e-9 && k>0){ var x=Math.min(1, t); d+=Math.ceil(k/2)*x; k=Math.max(0, k-f*x); t-=x; if(x<1) break; } return {d:d, m:k}; }
+function glabRoom(c, r){ var n=0; while(onIce(c+n+1, r)) n++; return n; }   // les cases libres devant lui, jusqu'a la bande
+function glabReach(m){ return moveBudget({type:'sk', mom:Math.floor(m), spd:4, acceleration100:55}); }   // la regle de portee du jeu, pour un patineur moyen
+function glabSim(o){   // tout le film, plan par plan : pour chacun, ses temps {k:'skate'|'glide'|'wait', n, m0, m1, dur, fall}
+  var sc=GLAB_SCENES[o.scene], f=GLAB_FRIC[o.fric], cont=o.glide==='cont', st=sc.p.map(function(x){ var c=x.c; if(c==null){ c=0; while(!onIce(c, x.r)) c++; c+=glabRoom(c, x.r)-x.gap; } return {c:c, r:x.r, m:x.m, down:false}; }), out=[];
+  for(var n=0;n<sc.plans;n++){
+    var P=st.map(function(q){ return {c0:q.c, r:q.r, m0:q.m, reach0:glabReach(q.m), T:[]}; });
+    for(var t=0;t<3;t++) st.forEach(function(q, i){ var room=glabRoom(q.c, q.r), e={k:'wait', n:0, m0:q.m, m1:q.m, dur:1};
+      if(i===t && !q.down){ e.k='skate'; e.n=Math.min(glabReach(q.m), room); q.c+=e.n; q.m=e.n; if(o.brake==='all') q.m=0; }   // patiner n cases en ligne droite = elan n (skatedMom)
+      else if(cont && q.m>0){ var g=glabGlideAt(q.m, f, 1), d=Math.min(g.d, room); e.k='glide'; e.n=d; e.dur=d/g.d; q.c+=d;
+        if(room>g.d) q.m=g.m;
+        else { if(o.brake==='none' && q.m>=BOARDS_FALL){ e.fall=true; q.down=true; } else e.dur=1; q.m=0; } }   // la bande : il freine avant ; None et trop vite : il tombe (v669)
+      e.m1=q.m; P[i].T.push(e); });
+    st.forEach(function(q, i){ P[i].c1=q.c; P[i].m1=q.m; P[i].reach1=glabReach(q.m); P[i].fall=q.down; });
+    out.push(P); }
+  return out; }
+function glabRuns(q, cont){   // ses trajets d'un seul tenant, pour la 3D : la distance suit le temps, en ralentissant sans a-coup
+  var R=[], cur=null, c=q.c0; q.T.forEach(function(e, t){
+    if(!e.n){ cur=null; return; }
+    if(!cur){ cur={t:t, c0:c, pts:[[c, q.r]], ms:0, sp:[], tg:[], s0:e.m0}; R.push(cur); }
+    var K=e.k==='skate' ? [1.1,1.07,0.96,0.87] : [1.15,1.05,0.95,0.85];
+    K.forEach(function(x){ cur.pts.push([cur.pts[cur.pts.length-1][0]+e.n*x/4, q.r]); cur.sp.push(e.n*x/e.dur); cur.tg.push(''); });
+    c+=e.n; cur.pts[cur.pts.length-1][0]=c; cur.c1=c; cur.end=e.m1; cur.ms+=GLAB_T*e.dur; if(e.fall) cur.fall=true;
+    if(!cont){ cur.ms=1000*Math.max(0.3, 0.28*e.n)/ANIM_RATE; cur.sp=null; } });   // Now : la duree d'un patinage d'aujourd'hui (addSlide)
+  return R; }
+function glabSnap(o){   // la photo 3D du banc : lettres, chemins prevus, arrivee prevue ; hors du banc : la photo telle quelle
+  if(!GLAB) return o; var G=GLAB, P=G.film && G.film[G.plan], pl={}; o.focus=GLAB_SCENES[G.o.scene].focus; o.puck={loose:[G.o.scene==='boards' ? 2 : COLS-3, 1]}; o.ghosts=[]; o.routes=[]; o.cells=[]; o.fan=null; o.tip=null;
+  o.players.forEach(function(p){ pl[p.id]=p; });
+  if(P) P.forEach(function(q, i){ var p=pl[G.ids[i]], c=q.c0; if(p){ p.role=GLAB_L[i]; if(G.fell[i]){ p.st='down'; p.dn='knee'; } }
+    q.T.forEach(function(e){ if(e.n) o.routes.push({pts:[[c, q.r],[c+e.n, q.r]], solid:e.k==='skate', w:7}); c+=e.n; }); o.cells.push({c:q.c1, r:q.r, k:'why'}); });
+  o.slides=G.sl; G.sl={}; return o; }
+function glabPiece(i){ return byId(GLAB.ids[i]); }
+function glabPlay(){   // depart ; puis chaque action a son temps ; aucune regle ici : le film est deja calcule
+  var G=GLAB; if(!G) return; G.run++; var run=G.run, cont=G.o.glide==='cont'; G.film=glabSim(G.o);
+  function later(ms, fn){ setTimeout(function(){ if(GLAB===G && G.run===run) fn(); }, realMs(ms)); }
+  function plan(n){ G.plan=n; G.act=-1; G.sl={}; G.fell=[false,false,false];
+    G.film[n].forEach(function(q, i){ var p=glabPiece(i); p.c=q.c0; p.r=q.r; p.mom=q.m0; p.vel={dc:1, dr:0}; p.facing={dc:1, dr:0}; if(!n) G.sl[p.id]={pts:[[q.c0, q.r],[q.c0, q.r]], ms:1}; }); glabShow();
+    for(var t=0;t<3;t++) (function(t){ later(900+t*GLAB_T, function(){ act(n, t); }); })(t);
+    later(900+3*GLAB_T, function(){ G.act=3; glabShow(); }); if(n+1<G.film.length) later(900+3*GLAB_T+1500, function(){ plan(n+1); }); }
+  function act(n, t){ G.act=t;
+    G.film[n].forEach(function(q, i){ var p=glabPiece(i); p.mom=q.T[t].m1;
+      glabRuns(q, cont).forEach(function(R){ if(R.t!==t) return; p.c=R.c1; p.mom=R.end; G.sl[p.id]={pts:R.pts, ms:R.ms}; if(R.sp) G.sl[p.id].prof={s0:R.s0, sp:R.sp, tg:R.tg, end:R.end};
+        S.slides=S.slides||{}; S.slides[p.id]={dx:R.c0-R.c1, dy:0, ms:R.ms};
+        if(R.fall) later(R.ms, function(){ G.fell[i]=true; hj3dSend('ev', {e:'fall', id:p.id, boards:true, c:p.c, r:p.r, dc:1, dr:0}); sfx('bang'); glabShow(); }); }); });
+    glabShow(); }
+  plan(0); }
+function glabShow(){ var G=GLAB; if(!G) return; render(); var P=G.film[G.plan], h='<p class="gl-h"><span>'+(G.film.length>1 ? 'Plan '+(G.plan+1)+' · ' : '')+(G.act<0 ? 'Ready' : (G.act<3 ? 'Action '+(G.act+1)+': '+GLAB_L[G.act]+' skates' : 'End of the plan'))+'</span></p>';
+  P.forEach(function(q, i){ var k=G.act, m=k<0 ? q.m0 : (k<3 ? (q.T[k].fall && !G.fell[i] ? q.T[k].m0 : q.T[k].m1) : q.m1); h+='<p><span><b>'+GLAB_L[i]+'</b> speed '+(+m.toFixed(1))+'</span><span>'+(k<3 ? (q.fall ? (G.fell[i] ? 'he fell at the boards' : 'will hit the boards') : 'will end '+(q.c1-q.c0)+' squares ahead') : (q.fall ? 'he fell at the boards' : 'next plan: '+q.reach1+' squares'))+'</span></p>'; });
+  document.getElementById('glOut').innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll('#glab [data-gl]'), function(b){ var a=b.getAttribute('data-gl').split(':'); b.classList.toggle('on', G.o[a[0]]===a[1]); }); glabFit(); }
+function glabFit(){ var el=document.getElementById('glab'), y=whyY(), H=window.innerHeight||0; el.style.top=(y>H*0.25 && y<H-200) ? y+'px' : ''; }   // sous la glace visible
+function glabStart(){ _hide('mainMenu'); _hide('settingsPanel');
+  var ta=TIPS_ARMED; TIPS_ARMED=false; newGame(HUMAN_TEAM); TIPS_ARMED=ta; _tipQ=[]; _hide('tipOverlay'); _hide('draftOverlay'); _hide('faceoffOverlay'); S.needDraft=false; lnClose();   // comme une lecon (tutStart)
+  S.tut={id:TUT_GLAB.id, step:0, phase:'guided', plans:0, freePlans:0, ambushes:0, ex:0, hold:null, nudges:0};
+  tutPlace({A:[['A_LA',3,2],['A_GA',3,5],['A_BO',3,8]], B:[], mirror:false}); S.puckOwner=null; S.puckLoose=null; S.paused=true;   // paused : aucun minuteur, aucun chien de garde
+  GLAB={ids:['A_LA','A_GA','A_BO'], o:{scene:'lanes', glide:'cont', fric:'n', brake:'auto'}, run:0, plan:0, act:-1, sl:{}, fell:[false,false,false]};
+  document.getElementById('glab').hidden=false; document.body.classList.add('glabon'); renderPlanBar(); renderDefBar(); glabPlay(); }
+function glabExit(){ if(!GLAB) return; GLAB=null; document.getElementById('glab').hidden=true; document.body.classList.remove('glabon'); S.paused=false; tutExit(); showMainMenu(); }
+document.getElementById('mmGlide').onclick=glabStart; document.getElementById('glExit').onclick=glabExit; document.getElementById('glGo').onclick=glabPlay;
+document.getElementById('glab').addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('[data-gl]'); if(!b || !GLAB) return; var a=b.getAttribute('data-gl').split(':'); GLAB.o[a[0]]=a[1]; glabPlay(); });
 document.getElementById('mmPractice').onclick=practiceStart;
 document.getElementById('mmShootout').onclick=soPracticeStart;   // v538 : la pratique fusillade
 document.getElementById('btnSoAgain').onclick=soPracticeStart;
