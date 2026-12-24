@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v880</title>
+<title>Deck 3D v881</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1490,7 +1490,7 @@ body:not(.vrink) .thumbx{display:none !important;}
 <div class="setrow"><label>🔈 Sound volume</label><input type="range" id="setVol" min="0" max="1" step="0.05"><span class="setv" id="setVolV"></span></div>
 <div class="setrow"><label>▶️ Live games (slow motion, 35 s)</label><button class="mbtn sm" id="setLive">—</button></div>
 <div class="setrow"><label>🧊 Glide</label><button class="mbtn sm" id="setGlide">—</button></div>
-<div class="setnote" id="setGlideNote" style="font-size:11px;color:#cfe0ef;opacity:.8;margin:-4px 0 6px">Trial, Quick Play only: players keep gliding while the others act. Live games On or Off: both work.</div>
+<div class="setnote" id="setGlideNote" style="font-size:11px;color:#cfe0ef;opacity:.8;margin:-4px 0 6px">Players keep gliding while the others act. Works in your career, Play and Quick Play. It starts with the next match.</div>
 <div class="setrow"><label>🎙️ Real sounds only</label><button class="mbtn sm" id="setReal">—</button></div>
 <div class="setrow"><label>🎵 Music</label><button class="mbtn sm" id="setMusic">—</button></div>
 <div class="setrow"><label>🏟️ Arena ambience (crowd)</label><button class="mbtn sm" id="setAmb">—</button></div>
@@ -1755,7 +1755,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v880';
+var GAME_VERSION='v881';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -1957,7 +1957,7 @@ function defStepMove(seq, dMove, df){
   aiDropStale(dMove, df);   // v654
   if(contOn()){   // v874 : il a glisse avant son tour : son trace est coupe a sa case ou oublie ; son frein d'abord (un seul geste), puis sa case
     if(dMove.path && dMove.path.length){ var _fq=cgFixPath(df, dMove.path); if(_fq!==dMove.path) dMove.path=(_fq && _fq.length) ? _fq : null; }
-    if(dMove.brake && !dMove._braked){ dMove._braked=true; cgBrake(df); df._cgDone={s:seq, k:seq.rank};
+    if(dMove.brake && !dMove._braked){ dMove._braked=true; cgBrake(df); df._cgDone={sid:seq.id, k:seq.rank};
       if(dMove.stay){ if(dMove.order){ S.defOrders.push({defId:df.id, order:dMove.order, used:false}); } return null; } } }   // le frein seul : il reste sur sa case (son poste, s'il en a un, tient)
   if(dMove.role){ var _rt=defRoleTarget(dMove.role); if(_rt){ dMove.toC=_rt.c; dMove.toR=_rt.r; } }   // v383 : cible recalculee au moment du coup
   if(dMove.aimRole && !dMove.path){ var _am=aiAim(df, dMove.toC, dMove.toR); if(_am){ dMove.toC=_am.c; dMove.toR=_am.r; if(_am.path) dMove.path=_am.path; } }   // v654 : poste a role, jet reussi a la pose (pas de nouveau jet) : il anticipe vers la cible du moment
@@ -2328,7 +2328,7 @@ function resolveSeq(seq){
   }
   if(a.kind==='brake'){   // v874 : BRAKE = 1 geste (en glisse continue) : il s'arrete sur sa case, ou plus loin s'il manque d'endurance
     var _dfB=resolveSeqDefStep(seq); if(_dfB==='takeover') return;
-    cgBrake(p); p._cgDone={s:seq, k:seq.rank};
+    cgBrake(p); p._cgDone={sid:seq.id, k:seq.rank};
     S.animating=true; render();
     setTimeout(function(){ S.animating=false; render();
       if(seq!==S.currentSeq) return;
@@ -2477,9 +2477,10 @@ var PLAN_N=3, PLAN_SECS=20;   // v490 : 20 s pour faire tes choix (avant 15 s ; 
 // frottement, sans contact ; l'horloge du match avance d'environ LIVE_CLOCK s. Fin des 35 s = ton GO. Stop = le jeu d'avant (S.live faux).
 var LIVE_SECS=35, LIVE_CLOCK=1;
 // ===== v874 : L'ESSAI DE LA GLISSE CONTINUE (Maxime et Alex, docs/avec-alex/ANALYSE-TECHNIQUE-INERTIE-2026-12-22.md « Plan de l'essai en vrai match ») =====
-// Reglage « Glide » : Today (le jeu d'avant, rien ne change) ou Continuous (essai : en partie rapide seulement, en mode Stop). Aucune carriere, lecon, fusillade, 2 joueurs, ni « Play ».
-var GLIDE_SET=(function(){ try{ return localStorage.getItem('hjGlide')==='cont' ? 'cont' : 'today'; }catch(e){ return 'today'; } })(), CONT_NEXT=false;
+// Reglage « Glide » : Today (le jeu d'avant, rien ne change) ou Continuous. v881 : carriere, Play et Quick Play (Live ou Stop) ; aucune lecon, fusillade, 2 joueurs, ni partie de fond.
+var GLIDE_SET=(function(){ try{ return localStorage.getItem('hjGlide')==='cont' ? 'cont' : 'today'; }catch(e){ return 'today'; } })(), CONT_NEXT=null;
 var LIVE_SET=(function(){ try{ return localStorage.getItem('hjLive')==='on'; }catch(e){ return false; } })(), LIVE_NEXT=false, CAREER_LIVE=false;   // LIVE_SET : le reglage de Settings (Play) ; LIVE_NEXT : le mode du prochain newGame (Quick Play / Play / revanche) ; CAREER_LIVE : le choix du nouvel ecran de carriere
+function contWant(){ var n=CONT_NEXT; CONT_NEXT=null; if(n!==null && n!==undefined) return !!n; return !!(typeof CAREER_MATCH!=='undefined' && CAREER_MATCH && GLIDE_SET==='cont'); }   // CONT_NEXT : null = pas de demande (un match de carriere lit le reglage) ; vrai / faux = Play, Quick Play, revanche, lecon, fusillade (le mode demande)   // v881 : un match de carriere (saison, coupe, Champions Cup, camp, Watch, GM only) prend le reglage Glide ; Play et Quick Play : playStart ; revanche : le mode d'avant ; lecon, fusillade, partie de fond : CONT_NEXT reste faux
 function contOn(){ return !!(typeof S!=='undefined' && S && S.cont && !S.tut && !S.so && !S.vsHuman); }   // v874 : la glisse continue est la regle de CE match ; v877 : Live aussi (avant : jamais)
 var LIVE_CG=2/3;   // v877 : les 35 s de reflexion = 2/3 d'un temps de glisse, pris sur la MEME glisse (p._cg) que celle d'apres le GO (le temps compte une seule fois)
 function cgVisOn(){ return !!(typeof S!=='undefined' && S && S.live && contOn()); }   // v877 : Live + glisse continue : il est a l'ecran la ou sa glisse exacte le met (pas au centre de sa case)
@@ -2551,6 +2552,7 @@ function liveCgAdvance(){   // chaque dixieme
   var D=S.liveDrift; if(!D) return; var T=liveCgTargets(); if(!T.ids.length) return;
   var b={}; T.ids.forEach(function(id){ var p=byId(id); b[id]=[p.c, p.r, p.mom||0]; });
   var got=cgGlide(T.ids, LIVE_CG*0.1/LIVE_SECS, {live:true, tgt:T.tg}), moved=[], stopped=false, changed=false;
+  if(CAREER_MATCH && CAREER_LOG) T.ids.forEach(function(id){ var p=byId(id), o=b[id], n=Math.max(Math.abs(p.c-o[0]), Math.abs(p.r-o[1])); if(n>0){ var cs=careerStatOf(id); if(cs){ cs.cells+=n; careerCost(id, n/CAREER_EN.cells); } } });   // v881 : en carriere, les cases glissees pendant la reflexion Live coutent l'energie de carriere (aucun evenement skate ne les compte : Stop les compte a la fin du plan) ; une seule fois
   T.ids.forEach(function(id){ var p=byId(id), o=b[id]; if(p.c!==o[0] || p.r!==o[1]) moved.push(p); if((p.mom||0)!==o[2]) changed=true; if(!p._cg){ stopped=true; liveCgIdle(id); } });
   if(moved.length || changed || stopped) S._liveMoved=true;
   if(got && S.puckOwner===got.p.id){ S.planning=false; S.atkPlan=[]; S.ghost={}; S.defCommit=null; S.planClock=null; S.aiPlan=null; S.bonus=null; S.liveDrift=null; S._liveSl3d=null; clearSel(); renderPlanBar(); renderDefBar(); glidePickupTakeover({p:got.p, ot:got.ot||null}); return; }   // il ramasse la rondelle libre : la suite d'avant
@@ -3293,7 +3295,7 @@ function newGame(firstTeam){
      moves:[], passT:[], duelT:[], bankT:[], log:[], match:matchNew(), shots:{A:0,B:0},
      speech:{A:{seg:null, carry:null}, B:{seg:null, carry:null}}, speechUse:{mot:0, dis:0, sys:0, con:0}, speechPreDone:false, speechPost:null, tunnelIn:0, tunnelOn:null};   // v510 : le couloir (tunnelIn = la periode deja entree)   // v504 : les discours du coach   // v434 : enregistrement du match
   if(PG_ARM_NEXT){ S.pgArm=true; PG_ARM_NEXT=false; }   // v799 : arme AVANT la 1re mise au jeu (elle part dans newGame) : l'ecran des equipes passe avant le panneau des lignes
-  S.cont=!CAREER_MATCH && !!CONT_NEXT; CONT_NEXT=false;   // v874 : la glisse continue (partie rapide + reglage Continuous seulement)
+  S.cont=contWant();   // v881 : la glisse continue : carriere (tous les matchs), Play, Quick Play, revanche ; v874 : l'essai ne touchait que Quick Play
   S.live=liveWant();   // v798 : le mode de cette partie (Live / Stop) : carriere = c.live ; Quick Play / Play / revanche = LIVE_NEXT
   document.getElementById('diceOverlay').classList.remove('show');
   document.getElementById('shotOverlay').classList.remove('show');
@@ -5800,7 +5802,7 @@ function brakeOn(id){ return !!(S.brakes && S.brakes[id]); }
 // v679 (sa regle : « Si tu tombe apres une mise en echec, tu perds ta vitesse et tu reste une action par terre ») : S.down[id]={rank, seq} ;
 // il est par terre pendant l'action SUIVANTE (rang+1 du plan en cours) ; tombe a la derniere etape ou hors plan : action 1 du plan suivant
 function downSet(p, kind){ if(!p || p.type!=='sk' || !S || S.tut || S.so) return; if(!S.down) S.down={}; var sq=S.currentSeq, live=!!(sq && !sq.dead && !sq.isBonus);
-  S.down[p.id]={rank:live ? sq.rank : -1, seq:live ? sq : null, k:(kind==='flat' ? 'flat' : 'knee')}; p.mom=0; p.speed=0; p.route=null; }
+  S.down[p.id]={rank:live ? sq.rank : -1, seq:live ? sq : null, k:(kind==='flat' ? 'flat' : 'knee')}; p.mom=0; p.speed=0; p.route=null; if(p._cg) p._cg=null; }   // v881 : par terre, plus de glisse
 function downId(id){ return !!(S && !S.tut && !S.so && S.down && S.down[id]); }
 function isDown(p){ return !!p && downId(p.id); }
 function downNow(p, seq){ var e=p && S.down && S.down[p.id]; if(!e || S.tut || S.so) return false; if(!seq || seq.isBonus) return true; return e.seq===seq && seq.rank===e.rank+1; }
@@ -5936,6 +5938,7 @@ function arrScreen(){
   for(var i=0;i<ids.length;i++){ var y=S.slides[ids[i]]; y.ms=Math.max(Math.round(ARR.minMs/ANIM_RATE), Math.round(Tt[ids[i]]*K)); y.tm=true; var e=xcLastSkate(ids[i]); if(e) e.ms=Math.round(y.ms); } }
 function cgDur(a){ if(!a) return 1; if(a.dur!=null) return a.dur; var k=a.kind; if(k==='move' || k==='bankgo' || k==='strat' || k==='zoneout') return 1; if(k==='pass' && a.stride) return 0; return 0.5; }
 function cgDir(p){ var f=(p.vel && (p.vel.dc||p.vel.dr)) ? p.vel : facingOf(p); return {dc:Math.sign(f.dc||0), dr:Math.sign(f.dr||0)}; }
+function benchClean(q, enter){ if(!q) return; if(q._cg) q._cg=null; if(q._cgDone) q._cgDone=null; if(contOn() && (enter || !q.onIce) && (q.mom || q.speed)){ q.mom=0; q.speed=0; } }   // v881 : qui sort au banc ne garde pas sa glisse, qui entre part propre (avant : sa glisse restait au banc, et revenait si la case et la direction etaient les memes)
 function cgOK(p){ return !!p && p.type==='sk' && !!p.onIce && !isDown(p); }
 function cgSt(p){   // l'etat de sa glisse ; valable seulement si sa case, son elan et sa direction sont encore ceux de la fin de la derniere tranche
   var g=p._cg, f=cgDir(p), m=p.mom||0;
@@ -6110,14 +6113,14 @@ function cgRankStart(seq){   // au debut du rang (apres seqStepMomentum) : rend 
   var n=Math.max(seq.atk.length, seq.def.length); if(seq.rank>=n) return null;
   seq._cgRank=seq.rank; var a=seq.atk[seq.rank], dur=cgDur(a); seq._cgDur=dur; seq._cgLast=seq.rank;
   var ids=cgRankSet(seq); if(!ids || !ids.length) return null;
-  ids.forEach(function(id){ var q=byId(id); q._cgDone={s:seq, k:seq.rank}; });
+  ids.forEach(function(id){ var q=byId(id); q._cgDone={sid:seq.id, k:seq.rank};   /* v881 : l'id de la sequence, jamais la sequence (elle se sauvegarde avec le joueur : lien, poids) */ });
   S._cgPassSl=null; CG_MS=cgMsOf(a); try { return cgGlide(ids, dur); } finally { CG_MS=0;
     if(a && a.kind==='pass' && S.slides){ var L=S._cgPassSl={}; for(var id in S.slides){ var q=byId(id); if(q && S.slides[id]) L[id]=Object.assign({c:q.c, r:q.r}, S.slides[id]); } } } }   // v876 : cgLonger (la photo efface S.slides)
 function cgCatchUp(seq){   // au passage de rang : qui n'a ni patine ni glisse pendant le rang fini glisse alors ce meme temps (chacun a exactement son temps par rang)
   if(!contOn() || seq.isBonus || seq._cgLast==null) return null;
   var k=seq._cgLast, dur=seq._cgDur||0; seq._cgLast=null; if(!(dur>0)) return null;
   var ids=[]; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.type!=='sk' || !q.onIce || isDown(q) || q._skatedThisAction) continue;
-    if(q._cgDone && q._cgDone.s===seq && q._cgDone.k===k) continue;
+    if(q._cgDone && q._cgDone.sid===seq.id && q._cgDone.k===k) continue;
     if((S.defOrders||[]).some(function(o){ var mk=o && o.order==='mark' && !o.used && o.defId===q.id ? markTargetOf(o) : null; return !!(mk && mk.onIce && cheb(mk, q)<=1); })){ q.mom=Math.max(0, (q.mom||0)-(dur>=1 ? 2 : 1)); q._cg=null; continue; }   // colle a son homme : il reste avec lui et ralentit (il ne le depasse pas en glissant)
     ids.push(q.id); }
   return ids.length ? cgGlide(ids, dur) : null; }
@@ -9823,7 +9826,7 @@ function penWaiting(id){ var w=S.pen && S.pen.wait; return !!w && ['A','B'].some
 function penSubOn(team, boxed){ var w=S.pen && S.pen.wait && S.pen.wait[team]; if(!w) return null; var k=-1;   // v600 : l'ailier qui attendait CE puni saute sur la glace
   for(var i=0;i<w.length;i++) if(w[i].by===boxed){ k=i; break; } if(k<0) return null; var q=byId(w.splice(k,1)[0].id);
   if(!q || q.onIce || penInBox(q.id) || q.vacant) return null;
-  var sp=clearDot(endsCol(CTR_C_CELL), benchRow(), q.id); q.c=sp.c; q.r=sp.r; q.onIce=true; q.mom=0; q.speed=0; q.vel=null; q.route=null; q.facing={dc:dir(q.team), dr:0};   // sur la ligne rouge, cote banc
+  var sp=clearDot(endsCol(CTR_C_CELL), benchRow(), q.id); q.c=sp.c; q.r=sp.r; q.onIce=true; benchClean(q); q.mom=0; q.speed=0; q.vel=null; q.route=null; q.facing={dc:dir(q.team), dr:0};   // sur la ligne rouge, cote banc
   return q; }
 // v606 (ses notes, item 18 ; son choix B : « la camera reste fixe ») : les equipes changent de cote a chaque periode (prolongation
 // comprise) -- S.ends. Le jeu garde ses colonnes (A attaque toujours les colonnes croissantes) ; la 3D tourne le BATIMENT d'un
@@ -9854,7 +9857,7 @@ function penWhistle(){   // les differees vont au banc ; renvoie l equipe penali
   var list=P.delayed.splice(0), team=list[0].team;
   for(var i=0;i<list.length;i++){ var d=list[i], p=byId(d.id);
     P.box.push({team:d.team, id:d.id, foul:d.foul, left:PEN_SECS}); if(typeof CAREER_LOG!=='undefined' && CAREER_LOG){ var _pn=CAREER_LOG.pn || (CAREER_LOG.pn={}); _pn[d.id]=(_pn[d.id]||0)+1; }   // v827 : les penalites de chacun (la confiance du capitaine)
-    if(p){ p.onIce=false; if(S.puckOwner===p.id) S.puckOwner=null; }
+    if(p){ p.onIce=false; benchClean(p); if(S.puckOwner===p.id) S.puckOwner=null; }
     pushLog('<b>Whistle!</b> '+(p?p.name:'?')+': '+PEN_NAME[d.foul]+' — '+PEN_SECS+' s in the box.');
     matchRec('pen', {ev:'whistle', team:d.team, id:d.id, foul:d.foul}); hj3dSend('ev', {e:'pen', ev:'whistle', team:d.team, id:d.id}); }   // v562 : il pointe le banc des penalites
   penRestoreGoalies(); renderPen(); return team; }
@@ -9878,7 +9881,7 @@ function penClockDown(dt){ var P=S.pen; if(!P || !(dt>0)) return; var rem={};   
 function penBack(b, why){ var P=penState(), i=P.box.indexOf(b); if(i>=0) P.box.splice(i,1); var p=byId(b.id);
   if(penInBox(b.id)){ pushLog((why||'')+'<b>'+(p?p.name:'?')+'</b> stays in the box: next penalty.'); matchRec('pen', {ev:'next', team:b.team, id:b.id}); renderPen(); return; }   // v589 : double penalite, l'une apres l'autre
   var sub=(p && !p.onIce) ? penSubOn(b.team, b.id) : null;   // v600 : celui qui l'attendait saute sur la glace, le puni va au banc
-  if(!sub && p && !p.onIce && penLineupBack(p)){ var sp=clearDot(penBoxCol(p.team), ROWS-1-benchRow(), p.id); p.c=sp.c; p.r=sp.r; p.onIce=true; p.mom=0; p.speed=0; p.vel=null; p.route=null; p.facing={dc:dir(p.team), dr:0}; }   // v605 : devant la porte de son banc des penalites, en face des bancs (avant : la ligne rouge, cote banc)
+  if(!sub && p && !p.onIce && penLineupBack(p)){ var sp=clearDot(penBoxCol(p.team), ROWS-1-benchRow(), p.id); p.c=sp.c; p.r=sp.r; p.onIce=true; benchClean(p, true); p.mom=0; p.speed=0; p.vel=null; p.route=null; p.facing={dc:dir(p.team), dr:0}; }   // v605 : devant la porte de son banc des penalites, en face des bancs (avant : la ligne rouge, cote banc)
   pushLog((why||'')+'<b>'+(p?p.name:'?')+'</b> is back from the box'+(sub?' and goes to the bench — <b>'+sub.name+'</b> jumps on the ice.':'.')); matchRec('pen', {ev:'back', team:b.team, id:b.id}); renderPen(); }
 function penBoxCol(team){ return endsCol(team==='A' ? Math.floor(CTR_C)-1 : Math.ceil(CTR_C)+1); }   // v605 : la colonne de la porte de son banc des penalites (en face des bancs ; Harfangs a gauche de la ligne rouge, comme leur banc ; 3D : PBOX_CX)
 function penRelease(){ var P=S.pen; if(!P) return; var done=P.box.filter(function(b){ return b.left<=0; }); for(var i=0;i<done.length;i++) penBack(done[i]); }
@@ -9908,7 +9911,7 @@ function pullGoalie(team){ if(!penCanPull(team)) return false; var g=goalieOf(te
   S.pen.pulled[team]={g:g.id, x:x.id, wait:true};
   pushLog('<b>'+TEAM_NAME[team]+'</b> pull the goalie — he skates to the bench, <b>'+x.name+'</b> jumps on next turn.'); matchRec('pen', {ev:'pull', team:team, id:x.id});
   if(S.planning) renderPlanBar(); render(); renderPen(); return true; }
-function penExtraGo(team, g, x){ var sp=clearDot(endsCol(CTR_C_CELL), benchRow(), x.id); x.c=sp.c; x.r=sp.r; x.onIce=true; x.mom=0; x.speed=0; x.vel=null; x.route=null; x.facing={dc:dir(team), dr:0};
+function penExtraGo(team, g, x){ var sp=clearDot(endsCol(CTR_C_CELL), benchRow(), x.id); x.c=sp.c; x.r=sp.r; x.onIce=true; benchClean(x); x.mom=0; x.speed=0; x.vel=null; x.route=null; x.facing={dc:dir(team), dr:0};
   if(S.tut){ pushLog('<b>'+TEAM_NAME[team]+'</b> pull the goalie — <b>'+x.name+'</b> jumps on as the extra attacker.'); matchRec('pen', {ev:'pull', team:team, id:x.id}); } }
 function penExtraEnter(){ var P=S.pen; if(!P) return; var did=false; for(var t in P.pulled){ var pl=P.pulled[t]; if(!pl || !pl.wait) continue;   // v689 : le 6e saute sur la glace au tour suivant
     var x=byId(pl.x); if(!x || x.onIce || penInBox(x.id) || penWaiting(x.id)) x=penExtraPick(t);
@@ -9916,7 +9919,7 @@ function penExtraEnter(){ var P=S.pen; if(!P) return; var did=false; for(var t i
     pushLog('<b>'+TEAM_NAME[t]+'</b>: <b>'+x.name+'</b> jumps on as the extra attacker.'); matchRec('pen', {ev:'extra', team:t, id:x.id}); }
   if(did){ render(); renderPen(); } }
 function penRestoreGoalies(){ var P=S.pen; if(!P) return; for(var t in P.pulled){ var pl=P.pulled[t]; if(!pl) continue; var g=byId(pl.g), x=pl.x?byId(pl.x):null;
-    if(x){ x.onIce=false; if(S.puckOwner===x.id) S.puckOwner=null; }
+    if(x){ x.onIce=false; benchClean(x); if(S.puckOwner===x.id) S.puckOwner=null; }
     if(g){ var from=g._gpark ? {c:g._gpark.c, r:g._gpark.r} : null; g.onIce=true; g.c=ownGoalCol(t); g.r=CTR_R; g._gpark=null; if(from) goalieSkate(g, from, {c:g.c, r:g.r}); }   // v689 : il revient EN PATINANT du banc a son filet
     pushLog(TEAM_NAME[t]+': the goalie is back in the net.'); } P.pulled={}; }
 // v691 (le concepteur : changer de gardien en match de carriere) : UNE fois par match et par equipe, apres un but (jusqu'a la mise au jeu) ou entre les periodes ;
@@ -10866,9 +10869,9 @@ function repositionForFaceoff(dc,dr){
     placeByPos('A', [[dc,dr],[dc,dr-2],[dc,dr+2]], [[dc-2,dr-1],[dc-2,dr+1]]);
     placeByPos('B', [[dc+1,dr],[dc+1,dr-2],[dc+1,dr+2]], [[dc+3,dr-1],[dc+3,dr+1]]);
   }
-  for(var i=0;i<sk.length;i++){ sk[i].speed=0; sk[i].mom=0; sk[i].route=null; sk[i].facing={dc:dir(sk[i].team), dr:0}; }
+  for(var i=0;i<sk.length;i++){ sk[i].speed=0; sk[i].mom=0; sk[i].route=null; sk[i].facing={dc:dir(sk[i].team), dr:0}; benchClean(sk[i]); }   // v881 : la mise au jeu remet toute glisse a zero
 }
-function deployLineForPeriod(){ var ln=S.period>3?3:S.period; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.type==='sk') q.onIce=(q.line===ln); } }
+function deployLineForPeriod(){ var ln=S.period>3?3:S.period; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.type==='sk'){ q.onIce=(q.line===ln); benchClean(q); } } }
 var HUMAN_TEAM='A';
 var OV_IDS=['diceOverlay','shotOverlay','gameoverOverlay','whistleOverlay','faceoffOverlay','draftOverlay','tipOverlay','injOverlay','speechOverlay','tunnelOverlay','simChoice','pgOverlay'];   // v705 : la carte Play / Sim la periode ; v510 : le couloir   // v504 : le discours met le jeu en pause   // v489 : le choix du remplacant met le jeu en pause   // v456 : la bulle de conseil met le jeu en pause
 function clockPaused(){
@@ -11269,7 +11272,7 @@ function deployLineup(){
   ['A','B'].forEach(function(tm){ var lu=S.lineup[tm]||[], wt=penWaitSlots(tm, lu), bx=penBoxedIds(tm).filter(function(id){ return lu.indexOf(id)<0; });   // v627 : un puni deja dans l'alignement laisse sa place vide -- personne n'attend pour lui (avant : 3 patineurs apres un but en inferiorite)
     for(var k=0;k<lu.length;k++){ if(!lu[k]) continue; var q=byId(lu[k]); if(q) q.role=LINEUP_ROLES[k]||null; if(wt.indexOf(LINEUP_ROLES[k])<0) on[lu[k]]=1; }
     wt.forEach(function(r, i){ var id=lu[LINEUP_ROLES.indexOf(r)]; if(id && S.pen) S.pen.wait[tm].push({id:id, by:bx[i]}); }); });   // v600 : l'ailier (AD, puis AG) attend au banc la fin de la penalite de son puni
-  for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.type==='sk'){ q.onIce=!!on[q.id] && !penInBox(q.id) && !q.vacant && !(CAREER_MATCH && CAREER_LOG && CAREER_LOG.inj && CAREER_LOG.inj[q.id]); } }   // v445 : un puni reste au banc ; v489 : un blesse aussi
+  for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.type==='sk'){ var _wasIce=q.onIce; q.onIce=!!on[q.id] && !penInBox(q.id) && !q.vacant && !(CAREER_MATCH && CAREER_LOG && CAREER_LOG.inj && CAREER_LOG.inj[q.id]); benchClean(q, q.onIce && !_wasIce); } }   // v445 : un puni reste au banc ; v489 : un blesse aussi
   if(CAREER_MATCH) careerOnIce();   // v489 : la fatigue au debut de la periode
   if(S.puckOwner){ var _po=byId(S.puckOwner); if(!_po || !_po.onIce) S.puckOwner=null; }   // v515 : pas de porteur hors de la glace (l'ancien, avant la mise au jeu)
 }
@@ -11750,8 +11753,8 @@ function chgApply(team, meta, sw){
   sw.ins.concat(sw.outs).forEach(function(q){ base.roles[q.id]=q.role; });
   sw.ids.forEach(function(id){ var q=id ? byId(id) : null; if(q && base.roles[q.id]===undefined) base.roles[q.id]=q.role; });
   var rec={team:team, fi:meta.fi, di:meta.di, sp:meta.sp, ids:sw.ids.slice(), ins:sw.ins.map(function(q){ return q.id; }), outs:sw.outs.map(function(q){ return q.id; }), base:base}, door=chgDoor();
-  sw.outs.forEach(function(q){ q.onIce=false; q._hold=true; });
-  sw.ins.forEach(function(q){ var sp=clearDot(door.c, door.r, q.id); q.c=sp.c; q.r=sp.r; q.onIce=true; q._in=true; q.mom=0; q.speed=0; q.vel=null; q.route=null; q.facing={dc:dir(team), dr:0}; });
+  sw.outs.forEach(function(q){ q.onIce=false; q._hold=true; benchClean(q); });
+  sw.ins.forEach(function(q){ var sp=clearDot(door.c, door.r, q.id); q.c=sp.c; q.r=sp.r; q.onIce=true; benchClean(q); q._in=true; q.mom=0; q.speed=0; q.vel=null; q.route=null; q.facing={dc:dir(team), dr:0}; });
   S.lineup[team]=sw.ids.slice(); (S.lnMode=S.lnMode||{})[team]=meta.sp || 'U';
   if(meta.fi!=null || meta.di!=null){ S.lnLast=S.lnLast||{}; var L=S.lnLast[team]=S.lnLast[team]||{f:0, d:0}; if(meta.fi!=null) L.f=meta.fi; if(meta.di!=null) L.d=meta.di; }
   sw.ids.forEach(function(id, k){ var q=id ? byId(id) : null; if(q) q.role=LINEUP_ROLES[k]||null; });
@@ -11759,8 +11762,8 @@ function chgApply(team, meta, sw){
   if(!S.chgRec) S.chgRec={human:null, ai:[]};
   return rec; }
 function chgRevert(rec){ if(!rec) return; var team=rec.team, b=rec.base;
-  rec.ins.forEach(function(id){ var q=byId(id); if(q){ q.onIce=false; q._in=false; } });
-  rec.outs.forEach(function(id){ var q=byId(id); if(q){ q.onIce=true; q._hold=false; } });
+  rec.ins.forEach(function(id){ var q=byId(id); if(q){ q.onIce=false; q._in=false; benchClean(q); } });
+  rec.outs.forEach(function(id){ var q=byId(id); if(q){ q.onIce=true; q._hold=false; benchClean(q, true); } });
   S.lineup[team]=b.lineup.slice();
   if(S.lnMode){ if(b.mode) S.lnMode[team]=b.mode; else delete S.lnMode[team]; }
   if(S.lnLast){ if(b.last) S.lnLast[team]={f:b.last.f, d:b.last.d}; else delete S.lnLast[team]; }
@@ -12123,7 +12126,7 @@ function soGoaliesHome(){ S.pieces.forEach(function(q){ if(q.type==='g'){ q.onIc
 function shootoutStart(){
   S.so={first:soHome(), marks:{A:[], B:[]}, order:{A:[], B:[]}, used:{A:{}, B:{}}, pick:[], pickN:0, padOpen:false, cur:null, run:null, seen:{}, last:null}; chWatch();
   S.planning=false; S.atkPlan=[]; S.ghost={}; S.animating=true; S.puckOwner=null; S.puckLoose=null; S.faceoff=null;
-  S.pieces.forEach(function(q){ if(q.type==='sk') q.onIce=false; }); soGoaliesHome();
+  S.pieces.forEach(function(q){ if(q.type==='sk'){ q.onIce=false; benchClean(q); } }); soGoaliesHome();   // v881 : la fusillade : plus de glisse
   var ai=soOther(HUMAN_TEAM); S.so.order[ai]=soAiPick(ai, SO_ROUNDS, {}).map(function(q){ return q.id; });
   pushLog(S.soPractice ? '<b>SHOOTOUT</b> practice: 3 shooters each.' : ('End of overtime — still '+S.score.A+'–'+S.score.B+' ! <b>SHOOTOUT</b>: 3 shooters each.'));
   render(); soBoard(''); soPickOpen(); }
@@ -12169,7 +12172,7 @@ function soDist(run){ return Math.abs(goalCol(run.team)-byId(run.id).c); }
 function soAttempt(team, id){ var so=S.so, sh=byId(id); so.cur={team:team, id:id};
   so.run={team:team, id:id, now:false, done:false, speed:'med', held:false, lane:0, ms:[], strokes:[], seqN:0};
   if(team!==HUMAN_TEAM){ so.run.plan=soAiPlan(sh); so.run.speed=so.run.plan.speed; so.run.lane=Math.floor(Math.random()*3)-1; }   // v538 : le plan de l'IA (feinte ou tir, quand, a quelle vitesse)
-  S.pieces.forEach(function(q){ if(q.type==='sk') q.onIce=(q.id===id); }); soGoaliesHome();
+  S.pieces.forEach(function(q){ if(q.type==='sk'){ q.onIce=(q.id===id); benchClean(q); } }); soGoaliesHome();
   sh.c=CTR_C_CELL; sh.r=CTR_R; S.puckOwner=id; S.puckLoose=null; render(); soBoard('');   // la case du centre (CTR_C = 12,5 : le milieu exact)
   pushLog('Shootout — <b>'+sh.name+'</b> ('+TEAM_NAME[team]+') skates in.');
   if(team===HUMAN_TEAM){ so.run.phase='draw'; so.run.path=[]; so.run.k=0; soPadShow('Draw your path', 'Slide from '+sh.name+' on the ice — or tap where he stops');   // v541 : tu traces son trajet
@@ -12314,7 +12317,7 @@ function soEnd(w){ var so=S.so, cur=so.cur, last=cur && cur.team===w && so.marks
 // v538 : LA PRATIQUE FUSILLADE (le concepteur : « un mode pratique, fusillade, pour que je puisse voir le tout ») -- une vraie
 // fusillade contre l'IA tout de suite, sans match ; a la fin : Again / Menu
 function soPracticeStart(){ _hide('mainMenu'); _hide('settingsPanel'); _hide('gameoverOverlay');
-  newGame('A'); autoStratDraft(); autoFillDraft(); _hide('draftOverlay'); S.needDraft=false; lnClose(); S.soPractice=true;
+  CONT_NEXT=false; newGame('A'); autoStratDraft(); autoFillDraft(); _hide('draftOverlay'); S.needDraft=false; lnClose(); S.soPractice=true;
   S.period=3; S.overtime=true; S.clock=0; shootoutStart(); }
 function soOverButtons(practice){ ['btnNewGame', 'btnExportMatchEnd', 'btnSendMatchEnd'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display=practice ? 'none' : ''; });
   ['btnSoAgain', 'btnSoMenu'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display=practice ? '' : 'none'; });
@@ -12324,7 +12327,7 @@ function soPracticeOver(w, ga, gb){ S.gameEnded=true; S.animating=false; S.overt
   document.getElementById('goTitle').textContent='Shootout: win for the '+TEAM_NAME[w]+' !';
   document.getElementById('goScore').textContent=TEAM_NAME.A+' '+ga+'  –  '+gb+' '+TEAM_NAME.B;
   soOverButtons(true); document.getElementById('gameoverOverlay').classList.add('show'); render(); }
-function soPracticeMenu(){ _hide('gameoverOverlay'); soOverButtons(false); newGame('A'); showMainMenu(); }
+function soPracticeMenu(){ _hide('gameoverOverlay'); soOverButtons(false); CONT_NEXT=false; newGame('A'); showMainMenu(); }
 
 function setHint(t){ document.getElementById('hintLine').innerHTML=t; var _th=document.querySelector('#tbTop .tbhint'); if(_th) _th.textContent=document.getElementById('hintLine').textContent; }
 function selectionHint(){
@@ -14132,7 +14135,7 @@ document.getElementById('setReal').onclick=function(){ REAL_ONLY=!REAL_ONLY; try
 document.getElementById('setLive').onclick=function(){ LIVE_SET=!LIVE_SET; try{ localStorage.setItem('hjLive', LIVE_SET?'on':'off'); }catch(e){} this.textContent=LIVE_SET?'On':'Off';   // v798 : Play lit LIVE_SET ; ta carriere (c.live) suit ; le match en cours aussi (au prochain plan)
   if(typeof CAREER!=='undefined' && CAREER){ CAREER.live=LIVE_SET; try{ careerSave(); }catch(e){} }
   if(typeof S!=='undefined' && S && !S.tut && !S.gameEnded && (S.live!==LIVE_SET) && !(S.planning || S.defCommit || S.animating)) S.live=LIVE_SET; };   /* v874 : un match Continuous reste en Stop ; v877 : plus vrai, Live et Stop marchent tous les deux */
-document.getElementById('setGlide').onclick=function(){ GLIDE_SET=(GLIDE_SET==='cont') ? 'today' : 'cont'; try{ localStorage.setItem('hjGlide', GLIDE_SET); }catch(e){} this.textContent=GLIDE_SET==='cont'?'Continuous':'Today'; };   // v874 : le match en cours ne change pas (S.cont est fixe) ; le prochain Quick Play lit ce reglage
+document.getElementById('setGlide').onclick=function(){ GLIDE_SET=(GLIDE_SET==='cont') ? 'today' : 'cont'; try{ localStorage.setItem('hjGlide', GLIDE_SET); }catch(e){} this.textContent=GLIDE_SET==='cont'?'Continuous':'Today'; };   // v874 : le match en cours ne change pas (S.cont est fixe) ; le prochain match (carriere, Play, Quick Play) lit ce reglage
 document.getElementById('setMusic').onclick=musicToggle;   // v732 : coupe / remet la musique tout de suite ; ne touche pas aux sons du jeu
 document.getElementById('setAmb').onclick=function(){ AMB_ON=!AMB_ON; try{ localStorage.setItem('hjAmb', AMB_ON?'on':'off'); }catch(e){} this.textContent=AMB_ON?'On':'Off'; if(AMB_ON) ambStart(); else ambStop(); };
 document.getElementById('setSndTest').onclick=function(){ var p=document.getElementById('sndTest'), open=p.style.display==='none'; p.style.display=open?'flex':'none'; this.textContent=open?'Hide':'Show'; };
@@ -14845,7 +14848,7 @@ function playPick(k){
   if(PLAY_UI.step==='A'){ PLAY_UI.a=k; PLAY_UI.step='B'; PLAY_UI.msg=''; careerRender(); return; }
   if(k===PLAY_UI.a){ PLAY_UI.msg='Pick a different team for your opponent.'; careerRender(); return; }
   playStart(PLAY_UI.a, k, PLAY_UI.mode); }
-function playStart(a, b, mode){ var pl=playMake(a, b); if(!pl) return; PLAY_NEXT=pl; LIVE_NEXT=(mode==='quick') ? true : LIVE_SET; if(mode==='quick' && GLIDE_SET==='cont'){ CONT_NEXT=true; LIVE_NEXT=!!LIVE_SET; }   /* v874 : l'essai est en Stop ; v877 : Live si « Live games » est On, sinon Stop */   /* v798 : Quick Play = Live ; Play = Settings */ TIPS_ARMED=true; _hide('careerOverlay'); _hide('mainMenu'); _hide('settingsPanel'); PG_ARM_NEXT=true; newGame('A'); MSAVE_ON=true; S.pgArm=true;
+function playStart(a, b, mode){ var pl=playMake(a, b); if(!pl) return; PLAY_NEXT=pl; LIVE_NEXT=(mode==='quick') ? true : LIVE_SET; if(GLIDE_SET==='cont'){ CONT_NEXT=true; if(mode==='quick') LIVE_NEXT=!!LIVE_SET; }   /* v881 : Play aussi (son Live reste LIVE_SET) */   /* v874 : l'essai est en Stop ; v877 : Live si « Live games » est On, sinon Stop */   /* v798 : Quick Play = Live ; Play = Settings */ TIPS_ARMED=true; _hide('careerOverlay'); _hide('mainMenu'); _hide('settingsPanel'); PG_ARM_NEXT=true; newGame('A'); MSAVE_ON=true; S.pgArm=true;
   if(mode==='quick'){ autoStratDraft(); return; }   // v750 : Quick Play passe aussi par le panneau des lignes (avant : les lignes se faisaient seules)
   }
 // ---- couleurs des equipes (2D) : feuille de style + images des joueurs recolorees ; la 3D les lit dans l'instantane ----
@@ -15399,7 +15402,7 @@ function careerInjuryWhistle(){   // le sifflet attend la fin de l'action en cou
   S._injBusy=true; var dot=careerNearDot(q.c, q.r);
   if(S.currentSeq) killSeq(S.currentSeq); S.currentSeq=null; S.planResume=null; S.planNext=null; S.planning=false; S.atkPlan=[]; S.ghost={}; S.defCommit=null; S.aiPlan=null; S.planClock=null; renderPlanBar(); renderDefBar();
   injWalkStart(q, inj);   // v674
-  q.onIce=false; S.animating=true; clearSel(); render();
+  q.onIce=false; benchClean(q); S.animating=true; clearSel(); render();
   var txt=q.name+' — '+(inj.why ? inj.why+': ' : '')+inj.t+' ('+CAREER_SEV[inj.sev]+'), out '+careerDaysTxt(inj.left);   // v516 : la cause ; v708 : en jours
   pushLog('<b>Injury</b>: '+txt+'.');
   showWhistle(function(){ injWalkThen(function(){ careerReplace(q, function(){ S._injBusy=false; S.animating=false; if(S.injQ && S.injQ.length){ careerInjuryWhistle(); return; } var fd=S._injDot||dot; S._injDot=null; startFaceoffRPS(fd.c, fd.r, false); }); }); }, '🚑', 'INJURY', txt);   // v674 : le remplacant apres la scene
@@ -15408,7 +15411,7 @@ function careerBench(team, pos, exceptId){ return teamSkaters(team).filter(funct
 function careerReplace(q, done){   // le coach choisit un joueur du banc (l'IA : le plus frais) ; il finit la periode a la place du blesse
   var team=q.team, c=careerBench(team, q.pos, q.id); if(!c.length) c=careerBench(team, null, q.id);
   function put(r){ var lu=(S.lineup[team]||[]).slice(), k=lu.indexOf(q.id);
-    if(r){ if(k>=0) lu[k]=r.id; else lu.push(r.id); r.onIce=true; r.role=q.role; var sp=clearDot(q.c, q.r, r.id); r.c=sp.c; r.r=sp.r; }
+    if(r){ if(k>=0) lu[k]=r.id; else lu.push(r.id); r.onIce=true; benchClean(r, true); r.role=q.role; var sp=clearDot(q.c, q.r, r.id); r.c=sp.c; r.r=sp.r; }
     else if(k>=0) lu[k]=null;   // personne : on joue a 4 (v589 : le poste reste vide -- un puni de retour le prend)
     S.lineup[team]=lu; careerOnIce(); render(); done(); }
   if(!c.length){ put(null); return; }
@@ -18506,6 +18509,7 @@ CAREER_INJ_EV.clash=0.005; CAREER_INJ_TYPES.clash=CAREER_INJ_TYPES.hit;   // v67
 CAREER_INJ_TYPES.stick=[['Wrist', ['tir']], ['Hand', ['tir', 'passe']]];
 CAREER_INJ_TYPES.defl=[['Face', ['maniement']], ['Jaw', ['passe']]];
 CAREER_INJ_TYPES.crease=CAREER_INJ_TYPES.goalie;
+CAREER_INJ_TYPES.blast=CAREER_INJ_TYPES.hit;   // v881 : la percutante (v670) n'avait pas de types de blessure : careerInjMake('blast') levait une exception en plein coup (le match pouvait se figer) ; meme liste qu'une mise en echec
 var CAREER_SEV={light:'light', med:'medium', severe:'severe'};
 function careerEn(p){ return (p && typeof p.en==='number') ? p.en : 100; }
 function careerClampEn(v){ return Math.max(0, Math.min(100, Math.round(v))); }
@@ -25941,7 +25945,7 @@ function tutGo(){ render(); renderPlanBar(); if(S.puckOwner && !S.planning && !S
 function tutStart(id, free){
   var L=tutFind(id); if(!L) return;   // v481
   _hide('tutMenu'); _hide('mainMenu'); _hide('settingsPanel');
-  var _ta=TIPS_ARMED; TIPS_ARMED=false; newGame(HUMAN_TEAM); TIPS_ARMED=_ta; _tipQ=[]; _hide('tipOverlay');   // une partie neuve, puis le mode tutoriel par-dessus (pas de draft) ; v456 : pas de conseil au demarrage d'une lecon
+  var _ta=TIPS_ARMED; TIPS_ARMED=false; CONT_NEXT=false; newGame(HUMAN_TEAM); TIPS_ARMED=_ta; _tipQ=[]; _hide('tipOverlay');   // une partie neuve, puis le mode tutoriel par-dessus (pas de draft) ; v456 : pas de conseil au demarrage d'une lecon
   _hide('draftOverlay'); _hide('faceoffOverlay'); S.needDraft=false; lnClose();   // v750 : le panneau des lignes s'etait ouvert avec la partie neuve : pas en lecon
   S.tut={id:id, step:0, phase:'guided', plans:0, freePlans:0, ambushes:0, ex:0, hold:null, nudges:0};
   L.setup(S);
@@ -26023,7 +26027,7 @@ function glabShow(){ var G=GLAB; if(!G) return; render(); var P=G.film[G.plan], 
   Array.prototype.forEach.call(document.querySelectorAll('#glab [data-gl]'), function(b){ var a=b.getAttribute('data-gl').split(':'); b.classList.toggle('on', G.o[a[0]]===a[1]); }); glabFit(); }
 function glabFit(){ var el=document.getElementById('glab'), y=whyY(), H=window.innerHeight||0; el.style.top=(y>H*0.25 && y<H-200) ? y+'px' : ''; }   // sous la glace visible
 function glabStart(){ _hide('mainMenu'); _hide('settingsPanel');
-  var ta=TIPS_ARMED; TIPS_ARMED=false; newGame(HUMAN_TEAM); TIPS_ARMED=ta; _tipQ=[]; _hide('tipOverlay'); _hide('draftOverlay'); _hide('faceoffOverlay'); S.needDraft=false; lnClose();   // comme une lecon (tutStart)
+  var ta=TIPS_ARMED; TIPS_ARMED=false; CONT_NEXT=false; newGame(HUMAN_TEAM); TIPS_ARMED=ta; _tipQ=[]; _hide('tipOverlay'); _hide('draftOverlay'); _hide('faceoffOverlay'); S.needDraft=false; lnClose();   // comme une lecon (tutStart)
   S.tut={id:TUT_GLAB.id, step:0, phase:'guided', plans:0, freePlans:0, ambushes:0, ex:0, hold:null, nudges:0};
   tutPlace({A:[['A_LA',3,2],['A_GA',3,5],['A_BO',3,8]], B:[], mirror:false}); S.puckOwner=null; S.puckLoose=null; S.paused=true;   // paused : aucun minuteur, aucun chien de garde
   GLAB={ids:['A_LA','A_GA','A_BO'], o:{scene:'lanes', glide:'cont', fric:'n', brake:'auto'}, run:0, plan:0, act:-1, sl:{}, fell:[false,false,false]};
