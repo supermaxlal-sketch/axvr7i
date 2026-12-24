@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v878</title>
+<title>Deck 3D v879</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1754,7 +1754,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v878';
+var GAME_VERSION='v879';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -1844,7 +1844,7 @@ function defStepOrLate(seq, car, mode){ var late=null, lm=mode ? lateMarkers(seq
 // apres le patinage du passeur : a la fin de son patinage ; dans la course du receveur : quand il arrive a la case. Un adversaire
 // agit sur le passeur avant seulement s'il est colle a ce moment : il l'etait deja, ou il arrive avant (les temps de la course v570,
 // egalite : la passe). Sinon la passe part : « X reaches in — too late, the pass is away. » Les couloirs et le receveur : inchanges.
-function passFirst(pre, d, car, tPass){ if(!pre || !d || !car || cheb(pre, car)<=1) return false; return tPass<=cheb(pre, d)/raceSpeed(pre.mom); }
+function passFirst(pre, d, car, tPass){ if(!pre || !d || !car || cheb(pre, car)<=1) return false; if(contOn()) return tPass<=arrEndOf(d, pre)+ARR.tie; return tPass<=cheb(pre, d)/raceSpeed(pre.mom); }   // v879 : le vrai temps d'arrivee ; l'egalite reste a la passe
 function reachTooLate(d){ if(d) pushLog('<b>'+d.name+'</b> reaches in — too late, the pass is away.'); }
 function passLate(seq, car){   // une passe seule : l'adversaire qui patine ce temps pour se coller au passeur arrive apres
   if(!car || !seq || !seq.def || seq.defDone===seq.rank) return false;
@@ -1981,7 +1981,10 @@ function defStepMove(seq, dMove, df){
   // (def>=4) met en echec automatiquement au contact (l'ordre explicite est optionnel), donc son trajet
   // compte aussi ; un petit (poke-checkeur) a besoin de l'adjacence, il n'arme pas le croisement.
   if(!S._tempoCheck && ((dMove.order==='check') || hasOrder(df.id,'check') || (df.def>=4))){ S._tempoCheck={id:df.id, from:{c:oc,r:orr}, to:{c:df.c,r:df.r}, rank:seq.rank}; }   // v622 : deux joueurs au meme temps -> le 1er garde le croisement
-  var _ot=pickupAlongPath(df, oc, orr, df.c, df.r, spot.path ? pathCellsTo(spot.path, df.c, df.r) : null);   // v857 : son vrai trajet s'il est courbe
+  var _skipPick=false;   // v879 : la rondelle libre visee par DEUX trajets de ce rang : le premier au temps la prend (looseSameRank)
+  if(contOn() && S.puckLoose && !S.puckOwner && looseSameRank(seq, df)){ _skipPick=true;
+    if(df.c===S.puckLoose.c && df.r===S.puckLoose.r){ raceBump(df, {c:oc, r:orr}); var _sl6=S.slides && S.slides[df.id]; if(_sl6 && !_sl6.pts){ _sl6.dx=oc-df.c; _sl6.dy=orr-df.r; } } }   // le second s'arrete a cote
+  var _ot=_skipPick ? null : pickupAlongPath(df, oc, orr, df.c, df.r, spot.path ? pathCellsTo(spot.path, df.c, df.r) : null);   // v857 : son vrai trajet s'il est courbe
   if(_ot || S.puckOwner===df.id){
     if(S.puckOwner===df.id){
       pushLog('<b>'+df.name+'</b> skates right onto the loose puck — he takes over!');
@@ -1993,6 +1996,17 @@ function defStepMove(seq, dMove, df){
   }
   return df;
 }
+// v879 : la rondelle libre est sur le trajet du defenseur (deja patine) ET sur celui du porteur d'attaque de CE rang : le premier AU TEMPS la prend. Le defenseur d'abord (de plus que ARR.tie) :
+// rien ne change (null). Le patineur de l'attaque d'abord : 'att' (le defenseur ne la prend pas ; il s'arrete a cote). Ensemble : 'tie' (S._looseTie : la bataille, quand l'attaque a fini de patiner).
+function looseSameRank(seq, df){
+  var a=seq.atk && seq.atk[seq.rank], pa=(a && a.kind==='move') ? byId(a.id) : null, L=S.puckLoose, Lq=S._rankMoves && S._rankMoves[df.id];
+  if(!pa || !pa.onIce || pa.type!=='sk' || pa.team===df.team || isDown(pa) || !L || !Lq || Lq.pts.length<2 || battleHolds(pa) || battleHolds(df)) return null;
+  var jd=-1; for(var j=1;j<Lq.pts.length;j++) if(Lq.pts[j].c===L.c && Lq.pts[j].r===L.r){ jd=j; break; } if(jd<0) return null;
+  var cells=(a.path && a.path.length) ? a.path : lineCells(pa.c, pa.r, a.toC, a.toR), ka=-1; for(var k=0;k<cells.length;k++) if(cells[k].c===L.c && cells[k].r===L.r){ ka=k; break; } if(ka<0) return null;
+  var Td=arrTimes(df, Lq.pts, Lq.st0), Ta=arrTimes(pa, [{c:pa.c, r:pa.r}].concat(cells), arrSt(pa)), td=Td[jd], ta=Ta[ka+1];
+  if(td<ta-ARR.tie) return null;   // le defenseur y est le premier : comme avant
+  if(ta<td-ARR.tie){ arrBeat(null, pa, df, 'puck'); return 'att'; }
+  S._looseTie={seq:seq, rank:seq.rank, a:pa.id, b:df.id}; pushLog('<b>'+pa.name+'</b> and <b>'+df.name+'</b> get there together.'); return 'tie'; }
 function resolveSeqContact(seq, df){
   var car=S.puckOwner?byId(S.puckOwner):null;
   if(df && df!=='takeover' && car && car.id!==df.id && df.team!==car.team &&
@@ -2007,7 +2021,7 @@ function resolveSeq(seq){
   if(!seq || seq!==S.currentSeq){ return; }
   if(S.puckLoose && !S.puckOwner && !seq.isBonus && seqLooseCheck(seq)) return;   // v676 : la rondelle libre pendant le plan : un joueur a 1 case la prend
   if(!seq.acted) seq.acted=false;
-  if(seq._momRank!==seq.rank){ var _cu=cgCatchUp(seq);   /* v874 : le rattrapage du rang fini */ seqStepMomentum(); seq._momRank=seq.rank; S._rankMoves={}; S._rankDuel={}; S._rankBrush={}; if(_cu){ killSeq(seq); S.currentSeq=null; glidePickupTakeover(_cu); return; } }   // v432 : nouvelle etape -> nouvelles courses   // v382 : l'elan se construit a chaque etape du plan
+  if(seq._momRank!==seq.rank){ var _cu=cgCatchUp(seq);   /* v874 : le rattrapage du rang fini */ seqStepMomentum(); seq._momRank=seq.rank; S._rankMoves={}; S._rankDuel={}; S._rankBrush={}; S._arrBeat={}; if(_cu){ killSeq(seq); S.currentSeq=null; glidePickupTakeover(_cu); return; } }   // v432 : nouvelle etape -> nouvelles courses   // v382 : l'elan se construit a chaque etape du plan
   var n=Math.max(seq.atk.length, seq.def.length);
   if(!seq.isBonus) downBegin(seq);   // v679
   if(contOn() && !seq.isBonus){ var _cg0=cgRankStart(seq); if(_cg0){ killSeq(seq); S.currentSeq=null; glidePickupTakeover(_cg0); return; } }   // v874 : ceux qui ne patinent pas ce rang glissent (le passeur et le tireur aussi, leur demi-temps)
@@ -2101,10 +2115,10 @@ function resolveSeq(seq){
     // v569 (le concepteur : « le joueur defensif se met direct en avant de mon joueur avant meme que j'aie le temps de faire mon
     // move » ; choix : EN MEME TEMPS) : on note la defense AVANT ce temps -- un adversaire qui entre dans le couloir du porteur
     // pendant ce temps ne le coupe plus : le porteur le contourne et ils se rencontrent (contact au passage, a ses %)
-    var _pMom0={mom:p.mom||0, c:p.c, r:p.r}; var _preDef={}; for(var _pi=0;_pi<S.pieces.length;_pi++){ var _pq=S.pieces[_pi]; if(_pq.team!==p.team) _preDef[_pq.id]={c:_pq.c, r:_pq.r, mom:_pq.mom||0}; }   // v570 : et son elan
+    var _pMom0={mom:p.mom||0, c:p.c, r:p.r, st:contOn() ? arrSt(p) : null}; var _preDef={}; for(var _pi=0;_pi<S.pieces.length;_pi++){ var _pq=S.pieces[_pi]; if(_pq.team!==p.team) _preDef[_pq.id]={c:_pq.c, r:_pq.r, mom:_pq.mom||0, st:contOn() ? arrSt(_pq) : null}; }   // v570 : et son elan
     S._race=null; var df=_ggGo ? null : resolveSeqDefStep(seq);          // le defenseur bouge dabord
     if(df==='takeover') return;
-    S._race=raceSetup(seq, p, _preDef, racePath(p, a, atc, atr, _bend, _crv));   // v570 : LA COURSE -- qui arrive le premier
+    S._race=raceSetup(seq, p, _preDef, racePath(p, a, atc, atr, _bend, _crv), _pMom0.st);   // v570 : LA COURSE -- qui arrive le premier
     if(df && df!=='takeover' && raceLate(df.id)) df=null;   // v570 : le defenseur de ce temps arrive trop tard : pas de contact
     // Le defenseur vient de bouger : il a pu se GLISSER dans le couloir du porteur. On revalide le
     // chemin pour ne JAMAIS traverser un adversaire (bug : passer par-dessus un joueur).
@@ -2152,7 +2166,8 @@ function resolveSeq(seq){
     // au porteur (son contact passe avant, chemin normal).
     var _nxF=seq.atk[seq.rank+1], _cF=S.puckOwner?byId(S.puckOwner):null;
     var _recN=(_crv && _rsp && _rsp.path) ? _rsp.path.length : ((_det && _dsp && _dsp.path) ? _dsp.path.length : (_bend ? cheb({c:oc,r:orr},{c:a.viaC,r:a.viaR})+cheb({c:a.viaC,r:a.viaR},p) : cheb({c:oc,r:orr},p)));   // v666 : ses cases ce temps
-    var _tMe=_recN/raceSpeed(_pMom0.mom), _reachL=null;   // v666 : le moment ou il arrive (la passe dans sa course part la ; ou sa propre passe, a la fin de son patinage)
+    var _tMe=_recN/raceSpeed(_pMom0.mom), _reachL=null;
+    if(contOn()){ var _tpc=(_crv && _rsp && _rsp.path) ? _rsp.path : ((_det && _dsp && _dsp.path) ? _dsp.path : (_bend ? lineCells(oc, orr, a.viaC, a.viaR).concat(lineCells(a.viaC, a.viaR, p.c, p.r)) : lineCells(oc, orr, p.c, p.r))), _tpm=[{c:oc, r:orr}].concat(pathCellsTo(_tpc, p.c, p.r) || []), _tpT=arrTimes(p, _tpm, _pMom0.st); _tMe=_tpT[_tpT.length-1]; }   // v879 : son vrai temps d'arrivee (le profil de son patin)   // v666 : le moment ou il arrive (la passe dans sa course part la ; ou sa propre passe, a la fin de son patinage)
     if(df && df!=='takeover' && _cF && df.team!==_cF.team && touch(df,_cF) && _nxF && _nxF.kind==='pass' && _nxF.id===_cF.id &&
        ((_nxF.stride && _nxF.target===p.id && _cF.id!==p.id && p.c===_nxF.toC && p.r===_nxF.toR) || (_cF.id===p.id && !_nxF.stride)) &&
        passFirst(_preDef[df.id], df, _cF.id===p.id ? _pMom0 : _cF, _tMe)) _reachL=df;
@@ -2182,6 +2197,9 @@ function resolveSeq(seq){
       S.animating=false;
       if(seq!==S.currentSeq) return;
       var wasLoose=!!S.puckLoose;
+      var _lt=S._looseTie; S._looseTie=null;
+      if(_lt && contOn() && _lt.seq===seq && _lt.rank===seq.rank && _lt.a===p.id && S.puckLoose && !S.puckOwner){ var _bq=byId(_lt.b);   // v879 : arrives ensemble sur la rondelle libre : la bataille (la meme que celle d'une rondelle a une case)
+        if(_bq && _bq.onIce && !isDown(_bq) && !isDown(p) && cheb(p, S.puckLoose)<=1 && cheb(_bq, S.puckLoose)<=1){ S.animating=true; render(); puckBattle({a:p, b:_bq, sa:0, sb:0}, {c:S.puckLoose.c, r:S.puckLoose.r}, function(ch){ seqLooseWon(seq, ch); }); return; } }
       var _real=_realCells(); var ot=_bend ? (pickupAlongPath(p, a.viaC, a.viaR, p.c, p.r) || pickupAlongPath(p, oc, orr, a.viaC, a.viaR)) : pickupAlongPath(p, oc, orr, p.c, p.r, (_crv||_det) ? _real : null);   // v857 : courbe / contournement : les vraies cases
       if(!ot && S.puckLoose && S.puckLoose.c===p.c && S.puckLoose.r===p.r){ if(p.type==='sk' && Math.sign(p.c-oc)===-facingOf(p).dc) p.facing={dc:Math.sign(p.c-oc), dr:0}; ot=pickupLoose(p,p.c,p.r); }   // v475 : il finit SUR la rondelle -> il se retourne et la prend (en chemin : toujours jamais a reculons)
       if(ot){ killSeq(seq); S.currentSeq=null; render(); triggerOffside(ot,p.r); return; }
@@ -5681,7 +5699,7 @@ function markSkated(p, fromC, fromR, toC, toR){
   if(!dc && !dr) return;
   if(S.currentSeq){   // v432 : COURSES DE L ETAPE (case par case) -> contact au croisement
     var _L=S._rankMoves||(S._rankMoves={}), _m=_L[p.id], _lt=_m?_m.pts[_m.pts.length-1]:null;
-    if(!_lt || _lt.c!==fromC || _lt.r!==fromR) _m=_L[p.id]={pts:[{c:fromC, r:fromR}]};
+    if(!_lt || _lt.c!==fromC || _lt.r!==fromR) _m=_L[p.id]={pts:[{c:fromC, r:fromR}], st0:contOn() ? arrSt(p) : null};   // v879 : son etat de depart (arrTimes)
     var _x=fromC, _y=fromR; while(_x!==toC || _y!==toR){ _x+=Math.sign(toC-_x); _y+=Math.sign(toR-_y); _m.pts.push({c:_x, r:_y}); } }
   p._skatedThisAction=true;
   brkPassBench(p, fromC, fromR, toC, toR);   // v736 : son trajet passe le long de SON banc : un baton neuf
@@ -5865,7 +5883,18 @@ function cgLonger(T){   // v876 : la passe ratee roule encore T ms : ceux qui gl
     S.slides[id]={dx:x.dx*f, dy:x.dy*f, ms:Math.round(T), cg:true, prof:x.prof, f:x.f, vc:x.vc, vr:x.vr}; } }
 function cgStretch(){   // les patinages de ce temps durent aussi ce temps (sinon : vite, puis arrete)
   if(!contOn() || !S.slides) return; var ms=Math.round((TEMPO.slide+TEMPO.settle)/ANIM_RATE)+60;
-  for(var id in S.slides){ var x=S.slides[id]; if(!x || x.cg || x.thru || x.cont) continue; x.ms=Math.max(slideMs(x), x.late ? ms+80 : ms); var ev=xcLastSkate(id); if(ev) ev.ms=Math.round(x.ms); } }
+  for(var id in S.slides){ var x=S.slides[id]; if(!x || x.cg || x.thru || x.cont) continue; x.ms=Math.max(slideMs(x), x.late ? ms+80 : ms); var ev=xcLastSkate(id); if(ev) ev.ms=Math.round(x.ms); }
+  arrScreen(); }
+// v879 : a l'ecran, la duree d'un glissement vient de SES temps (arrTimes) : ms = T x K, K commun a tous les patineurs de l'action, cale pour que le plus long garde la duree d'avant (190 ms par case,
+// 450 au moins, puis l'etirement du temps) ; le premier arrive finit le premier. Meme source pour la 2D, l'instantane 3D (hj3dSlides : ms) et l'evenement skate. ANIM_RATE est deja dans la base : jamais dans un resultat.
+function arrScreen(){
+  if(!contOn() || !S.slides || !S._rankMoves) return;
+  var ids=[], Tt={}, mx=0, bm=0;
+  for(var id in S.slides){ var x=S.slides[id], q=byId(id), Lq=S._rankMoves[id]; if(!x || !q || x.cg || x.thru || x.cont || x.late || !x.ms || !Lq || Lq.pts.length<2) continue;
+    var T=arrTimes(q, Lq.pts, Lq.st0), t=T[T.length-1]; if(!(t>0)) continue; ids.push(id); Tt[id]=t; if(t>mx) mx=t; if(x.ms>bm) bm=x.ms; }
+  if(ids.length<2) return;
+  var K=bm/mx;
+  for(var i=0;i<ids.length;i++){ var y=S.slides[ids[i]]; y.ms=Math.max(Math.round(ARR.minMs/ANIM_RATE), Math.round(Tt[ids[i]]*K)); y.tm=true; var e=xcLastSkate(ids[i]); if(e) e.ms=Math.round(y.ms); } }
 function cgDur(a){ if(!a) return 1; if(a.dur!=null) return a.dur; var k=a.kind; if(k==='move' || k==='bankgo' || k==='strat' || k==='zoneout') return 1; if(k==='pass' && a.stride) return 0; return 0.5; }
 function cgDir(p){ var f=(p.vel && (p.vel.dc||p.vel.dr)) ? p.vel : facingOf(p); return {dc:Math.sign(f.dc||0), dr:Math.sign(f.dr||0)}; }
 function cgOK(p){ return !!p && p.type==='sk' && !!p.onIce && !isDown(p); }
@@ -6281,6 +6310,9 @@ function looseEta(p, L){   // temps pour arriver sur la case : 1/v par case, v p
   var v=looseSpeed0(p), t=0;
   if(v>0){ var hv=p.vel||facingOf(p), vl=Math.hypot(hv.dc||0, hv.dr||0), dl=Math.hypot(dc, dr), dot=(vl && dl) ? ((hv.dc||0)*dc+(hv.dr||0)*dr)/(vl*dl) : 1;
     if(dot>LR_X.head){ } else if(dot>=0){ v=v*LR_X.side; } else { v=0; t=LR_X.turn; } }
+  if(contOn()){   // v879 : les memes unites que la course (arrTimes) : son profil de vitesse en ligne droite vers la rondelle, vitesse de depart = celle d'ci-dessus
+    var _ln=lineCells(p.c, p.r, L.c, L.r), _hd={dc:Math.sign(dc), dr:Math.sign(dr)}, _m0=Math.max(0, Math.min(6, Math.round(v)));
+    var _T=arrTimes(p, [{c:p.c, r:p.r}].concat(_ln), {mom:_m0, vel:_m0 ? _hd : null, run:3, back:false}); return t+_T[_T.length-1]; }
   var cap=Math.max(LR_X.vmin, ceilingMom(p)); v=Math.max(LR_X.vmin, v);
   for(var k=0;k<d;k++){ t+=1/v; v=Math.min(cap, Math.max(LR_X.vmin, v+LR_X.gain)); }
   return t; }
@@ -6309,7 +6341,7 @@ function looseRace(L, first, onDone){   // rend true si la course est partie (S.
   if(!cands.length) return false;
   cands.sort(function(a,b){ return a.eta-b.eta; });
   var w=cands[0], rv=null; for(i=1;i<cands.length;i++){ if(cands[i].p.team!==w.p.team){ rv=cands[i]; break; } }
-  var tie=!!(rv && rv.eta-w.eta <= LR_X.tie*w.eta), taken={}, ca=null, cb=null;
+  var tie=!!(rv && rv.eta-w.eta <= (contOn() ? ARR.tie : LR_X.tie*w.eta)), taken={}, ca=null, cb=null;   // v879 : glisse continue : une fenetre FIXE (la meme partout), pas un pourcentage
   if(tie){ ca=raceCell(w.p, L, taken); if(ca) taken[ca.c+','+ca.r]=1; cb=ca ? raceCell(rv.p, L, taken) : null; if(!ca || !cb) tie=false; }
   var tok=++LR_TOK; S.animating=true; S.planResume=null; S.planNext=null; clearSel();
   if(tie){ raceSkate(w.p, ca.c, ca.r); raceSkate(rv.p, cb.c, cb.r);
@@ -6656,6 +6688,50 @@ function planLabel(a){
 // porteur ou a cote : le porteur passe la case (ou s'eloigne de lui) avant qu'il arrive -> TROP TARD (S._race.late : il ne coupe
 // pas, ne touche pas, il est transparent) ; sinon il arrive le premier -> EN TRAVERS (S._race.cut : la rencontre de v569).
 function raceSpeed(mom){ return 1+0.25*Math.min(4, Math.max(0, mom||0)); }
+// v879 (Maxime + Alex : « deux patineurs qui suivent des traces de meme longueur arrivent toujours ensemble ») : LE PREMIER ARRIVE JOUE EN PREMIER -- glisse continue seulement (contOn).
+// Une seule horloge pour la course du porteur (raceSetup, passFirst), le croisement (crossMeet), le coup au passage / le frolement (ptsClosest), le duel sans rondelle, la rondelle
+// libre (looseEta) et la duree du glissement a l'ecran : arrTimes = le temps cumule (unites de jeu) d'arrivee a chaque case d'un trajet. Pur et deterministe (aucun hasard).
+// Vitesse sur un pas = raceSpeed(son elan au debut du pas, selon le PROFIL reel du pas : il prend de la vitesse, il en perd dans un virage) x arrFac (acceleration au demarrage,
+// vitesse ensuite ; souffle compris). Egalite : une fenetre FIXE ARR.tie (pas un pourcentage : ajouter le meme trajet avant un duel ne change pas le verdict).
+var ARR={tie:0.15, div:120, lo:0.75, hi:1.2, red:0.9, minMs:150, step:0.05};   // div : 95 contre 65 = 27 % plus vite (se voit a l'ecran)
+function arrFac(p, s){
+  if(!p || p.type!=='sk') return 1;
+  var x=(s<3) ? ((typeof p.acceleration100==='number') ? p.acceleration100 : 60) : ((typeof p.vitesse==='number') ? p.vitesse : 60);
+  var f=Math.max(ARR.lo, Math.min(ARR.hi, 1+(x-75)/ARR.div))*souMul(p); if(souRed(p)) f*=ARR.red;
+  return f; }
+function arrSt(p){ if(!p) return null; var A=p._inA; if(A) return {mom:A.s, vel:A.v||p.vel, run:A.sc, back:A.back}; return {mom:p.mom||0, vel:p.vel, run:p._run, back:p._back}; }   // l'etat de depart d'un trajet
+function arrTimes(p, pts, st){
+  var T=[0], n=pts ? pts.length : 0; if(n<2) return T;
+  if(!p || p.type!=='sk'){ for(var i=1;i<n;i++) T.push(i); return T; }
+  var a=inState(p, st||null, pts[0].c, pts[0].r), t=0; a.sp=null; a.tags=null; a.r=99;   // la portee a deja ete validee : seul le profil de vitesse compte
+  for(var k=1;k<n;k++){ var dc=Math.sign(pts[k].c-pts[k-1].c), dr=Math.sign(pts[k].r-pts[k-1].r), s=a.s;
+    t+=1/(raceSpeed(s)*arrFac(p, s)); T.push(t);
+    if(inPush(a, p, dc, dr)){ a.sc=(a.v && turnSteps(a.v, dc, dr)>0) ? 0 : Math.min(3, a.sc+1); a.s=Math.max(1, a.s); a.m=Math.max(0, a.m-1); a.v={dc:dc, dr:dr}; a.n++; a.x+=dc; a.y+=dr; } }   // hors regle : il passe quand meme (comme inMark)
+  return T; }
+function arrIdx(T, t){ var n=T.length-1; if(t<=0 || n<1) return 0; if(t>=T[n]) return n; for(var i=1;i<=n;i++){ if(t<=T[i]) return (i-1)+(t-T[i-1])/Math.max(1e-9, T[i]-T[i-1]); } return n; }   // le numero (fractionnaire) de case au temps t
+function arrPos(pts, T, t){ var u=arrIdx(T, t), i=Math.min(pts.length-1, Math.floor(u)), f=Math.min(pts.length-1, i+1), w=u-i; return {c:pts[i].c+(pts[f].c-pts[i].c)*w, r:pts[i].r+(pts[f].r-pts[i].r)*w}; }
+// le trajet de CE rang d'un patineur deja range (markSkated) : {pts, T} ; sinon la ligne de sa case d'avant (w) a sa case ; w.st = son etat d'avant
+function arrRun(d, w){
+  var Lq=S._rankMoves && S._rankMoves[d.id], pts, st;
+  if(Lq && Lq.pts.length>1 && w && Lq.pts[0].c===w.c && Lq.pts[0].r===w.r){ pts=Lq.pts; st=Lq.st0; }
+  else if(w && (w.c!==d.c || w.r!==d.r)){ pts=[{c:w.c, r:w.r}].concat(lineCells(w.c, w.r, d.c, d.r)); st=w.st; }
+  else { pts=[{c:d.c, r:d.r}]; st=null; }
+  return {pts:pts, T:arrTimes(d, pts, st)}; }
+function arrEndOf(d, w){ var R=arrRun(d, w); return R.T[R.T.length-1]; }
+// a un meme instant (+- ARR.tie), les deux sont a une case ou moins (sans filet entre eux) ? la PRESENCE, pas le numero de case
+function arrTogether(pa, Ta, pb, Tb){
+  var tm=Math.max(Ta[Ta.length-1], Tb[Tb.length-1]), de=[0, -ARR.tie, ARR.tie];
+  for(var t=0;t<=tm+1e-9;t+=ARR.step) for(var k=0;k<3;k++){ var u=t+de[k]; if(u<0) continue;
+    var A=arrPos(pa, Ta, t), B=arrPos(pb, Tb, u), ca={c:Math.round(A.c), r:Math.round(A.r)}, cb={c:Math.round(B.c), r:Math.round(B.r)};
+    if(cheb(ca, cb)<=1 && !netBetween(ca, cb)) return true; }
+  return false; }
+function ptsClosestT(mp, Tp, mq, Tq){   // le plus pres l'un de l'autre AU MEME TEMPS ; bs = son numero de case sur mp, bsq sur mq
+  var tm=Math.max(Tp[Tp.length-1], Tq[Tq.length-1]), best=1e9, bt=0;
+  for(var t=0;t<=tm+1e-9;t+=ARR.step/2){ var a=arrPos(mp, Tp, t), b=arrPos(mq, Tq, t), d=Math.hypot(a.c-b.c, a.r-b.r); if(d<best-1e-9){ best=d; bt=t; } }
+  return {best:best, bs:arrIdx(Tp, bt), bsq:arrIdx(Tq, bt), t:bt}; }
+function arrBeat(R, a, b, why){   // v879 : « X beats Y to the spot. » -- quand la vitesse decide (ce que le compte des cases n'aurait pas donne) ; une fois par paire et par rang
+  if(!a || !b) return; var k=a.id<b.id ? a.id+'|'+b.id : b.id+'|'+a.id, G=(R && R.beat) || (S._arrBeat=S._arrBeat||{}); if(G[k]) return; G[k]=1;
+  pushLog('<b>'+a.name+'</b> beats '+b.name+' to the spot.'); }
 function racePath(p, a, tc, tr, bend, crv){   // les cases du porteur pendant ce temps (sans la case de depart)
   var out=[], at={c:p.c, r:p.r};
   function line(c, r){ var dx=Math.sign(c-at.c), dy=Math.sign(r-at.r), n=Math.max(Math.abs(c-at.c), Math.abs(r-at.r));
@@ -6663,7 +6739,8 @@ function racePath(p, a, tc, tr, bend, crv){   // les cases du porteur pendant ce
   if(crv && a.path && a.path.length){ var rs=routeStep(p, p.c, p.r, a.path); return a.path.slice(0, rs.n).map(function(q){ return {c:q.c, r:q.r}; }); }
   if(bend && a.viaC!=null){ line(a.viaC, a.viaR); line(a.toC, a.toR); return out; }
   line(tc, tr); return out; }
-function raceSetup(seq, p, pre, cells){
+function raceSetup(seq, p, pre, cells, pst){
+  if(contOn()) return raceSetupT(seq, p, pre, cells, pst);   // v879 : le premier arrive (arrTimes)
   var R={seq:seq, rank:seq.rank, late:{}, cut:{}, passLate:{}}; if(!p || S.puckOwner!==p.id || !cells || !cells.length) return R;
   var vc=raceSpeed(p.mom), n=cells.length, nx=seq.atk ? seq.atk[seq.rank+1] : null, pAfter=!!(nx && nx.kind==='pass' && nx.id===p.id && !nx.stride);   // v666 : sa passe part a la fin de son patinage
   for(var i=0;i<S.pieces.length;i++){ var d=S.pieces[i], w=pre[d.id]; if(!w || !d.onIce || d.type!=='sk' || (w.c===d.c && w.r===d.r)) continue;
@@ -6675,6 +6752,28 @@ function raceSetup(seq, p, pre, cells){
       for(var kc=0;kc<n;kc++){ if(cells[kc].c===X.c && cells[kc].r===X.r){ if(j/vd<=(kc+1)/vc) first=true; break; } } }
     if(pAfter && on<0 && kb>=n && !first && cheb(w, p)>1 && n/vc<=td){ R.passLate[d.id]=1; continue; }   // v666 : colle a lui seulement apres la fin de son patinage -- sa passe est partie
     if(tcar<td && !first) R.late[d.id]=1; else if(on>=0) R.cut[d.id]=1; }
+  var fin=cells[n-1];   // un retardataire sur la case d'arrivee du porteur : il s'arrete a cote (le porteur y est deja)
+  for(var id in R.late){ var d2=byId(id); if(d2 && d2.c===fin.c && d2.r===fin.r) raceBump(d2, pre[id]); }
+  return R; }
+// v879 : la meme course, avec les VRAIS temps d'arrivee (arrTimes) : vitesse, acceleration, elan, souffle. Memes structures (late, cut, passLate). Le porteur passe avant (de plus que ARR.tie) = late ;
+// l'adversaire arrive avant OU ensemble = il peut intervenir ; la passe : l'egalite reste a la passe.
+function raceSetupT(seq, p, pre, cells, pst){
+  var R={seq:seq, rank:seq.rank, late:{}, cut:{}, passLate:{}, beat:{}}; if(!p || S.puckOwner!==p.id || !cells || !cells.length) return R;
+  var n=cells.length, nx=seq.atk ? seq.atk[seq.rank+1] : null, pAfter=!!(nx && nx.kind==='pass' && nx.id===p.id && !nx.stride), tie=ARR.tie;
+  var mp=[{c:p.c, r:p.r}].concat(cells), Tp=arrTimes(p, mp, pst||arrSt(p));
+  for(var i=0;i<S.pieces.length;i++){ var d=S.pieces[i], w=pre[d.id]; if(!w || !d.onIce || d.type!=='sk' || (w.c===d.c && w.r===d.r)) continue;
+    var on=-1, kb=-1; for(var k=0;k<n;k++){ var q=cells[k]; if(on<0 && q.c===d.c && q.r===d.r) on=k+1; if(cheb(q, d)<=1) kb=k+1; }
+    if(on<0 && kb<0) continue;
+    var rd=arrRun(d, w), Td=rd.T, td=Td[Td.length-1], tcar=on>=0 ? Tp[on] : (kb>=n ? Infinity : Tp[kb+1]);   // il passe la case ; ou il s'eloigne de lui
+    var first=false;   // face a face : une case commune ou il passe le premier (ou ensemble)
+    for(var j=1;j<rd.pts.length && !first;j++){ var X=rd.pts[j];
+      for(var kc=0;kc<n;kc++){ if(cells[kc].c===X.c && cells[kc].r===X.r){ if(Td[j]<=Tp[kc+1]+tie) first=true; break; } } }
+    if(pAfter && on<0 && kb>=n && !first && cheb(w, p)>1 && Tp[n]<=td+tie){ R.passLate[d.id]=1; continue; }   // v666 : colle a lui seulement apres la fin de son patinage -- sa passe est partie
+    var isLate=(tcar<td-tie && !first);
+    if(on>=0 && isFinite(tcar)){   // la vitesse decide : ce que le compte des cases n'aurait pas donne
+      var steps=rd.pts.length-1, cw=on<steps ? 'car' : (on>steps ? 'def' : 'tie'), tw=tcar<td-tie ? 'car' : (td<tcar-tie ? 'def' : 'tie');
+      if(tw!=='tie' && tw!==cw) arrBeat(R, tw==='car' ? p : d, tw==='car' ? d : p, 'race'); }
+    if(isLate) R.late[d.id]=1; else if(on>=0) R.cut[d.id]=1; }
   var fin=cells[n-1];   // un retardataire sur la case d'arrivee du porteur : il s'arrete a cote (le porteur y est deja)
   for(var id in R.late){ var d2=byId(id); if(d2 && d2.c===fin.c && d2.r===fin.r) raceBump(d2, pre[id]); }
   return R; }
@@ -9235,6 +9334,7 @@ function resolveCrossDuels(ids){
     var xs=crossingOpponents(p);
     for(var n=0;n<xs.length;n++){ var q=xs[n].q; if(q.id===car || D[q.id]) continue;
       var L=S._rankMoves, lp=L[p.id].pts.length-1, lq=L[q.id].pts.length-1;
+      if(contOn() && !arrTogether(L[p.id].pts, arrTimes(p, L[p.id].pts, L[p.id].st0), L[q.id].pts, arrTimes(q, L[q.id].pts, L[q.id].st0))) continue;   // v879 : sans rondelle, ils se heurtent seulement s'ils sont la ENSEMBLE (a une case ou moins, au meme instant +- ARR.tie)
       var pw=Math.random()<crossDuelProb(p, q, lp, lq), W=pw?p:q, Lo=pw?q:p;
       stopAtCrossing(Lo, L[Lo.id].pts, pw?xs[n].j:xs[n].i);
       D[p.id]=true; D[q.id]=true;
@@ -9327,15 +9427,15 @@ function passByHasOrder(d){ if(isDown(d)) return false; var o=S.defOrders||[]; f
 // cells = le trajet sans la case de depart ; om = l'ordre v614 sur ce trajet (seulement ce qui vient avant lui) ; renvoie {k, n, cell, d, o, passBy} ou null.
 function passByMeet(p, cells, om){
   if(!p || p.type!=='sk' || S.puckOwner!==p.id || S.tut || S.so || !cells || !cells.length) return null;
-  var mp=[{c:p.c, r:p.r}].concat(cells), L=S._rankMoves||{}, list=[], i;
+  var mp=[{c:p.c, r:p.r}].concat(cells), L=S._rankMoves||{}, list=[], i, useT=contOn(), Tp=useT ? arrTimes(p, mp, arrSt(p)) : null;
   for(i=0;i<S.pieces.length;i++){ var q=S.pieces[i];
     if(!q.onIce || q.type!=='sk' || q.team===p.team || brkNo(q) || passByHasOrder(q) || raceLate(q.id) || racePassLate(q.id) || chargedPending(q) || (S.feintBeaten && S.feintBeaten[q.id])) continue;
     var mq=(L[q.id] && L[q.id].pts.length) ? L[q.id].pts : [{c:q.c, r:q.r}];
     if(mq.length>1 && ptsCut(mp, mq)) continue;   // v432 : ils se coupent net -- la collision de toujours
     if(cheb(mp[0], mq[0])<2 || cheb(mp[mp.length-1], mq[mq.length-1])<2) continue;   // colle au depart, ou a l'arrivee : le contact de toujours
-    var near=ptsClosest(mp, mq); if(near.best>1.45) continue;
+    var near=useT ? ptsClosestT(mp, Tp, mq, arrTimes(q, mq, (L[q.id] && L[q.id].pts.length) ? L[q.id].st0 : null)) : ptsClosest(mp, mq); if(near.best>1.45) continue;   // v879 : au meme TEMPS
     var k=Math.max(0, Math.min(cells.length-1, Math.round(near.bs)-1));
-    var _oq=(mq.length>1) ? ptsAt(mq, near.bs) : mq[0]; if(netBetween(cells[k], {c:Math.round(_oq.c), r:Math.round(_oq.r)})) continue;   // v817 : le filet bloque le coup au passage
+    var _oq=(mq.length>1) ? ptsAt(mq, useT ? near.bsq : near.bs) : mq[0]; if(netBetween(cells[k], {c:Math.round(_oq.c), r:Math.round(_oq.r)})) continue;   // v817 : le filet bloque le coup au passage
     if(om && k>=om.k) continue;
     list.push({q:q, k:k, bs:near.bs}); }
   list.sort(function(x, y){ return x.bs-y.bs; });
@@ -9387,12 +9487,14 @@ function xcCut(m){
 }
 function crossMeet(p, cells){
   if(!p || p.type!=='sk' || S.puckOwner!==p.id || S.tut || S.so || !cells || cells.length<2) return null;
-  var L=S._rankMoves||{}, mp=[{c:p.c, r:p.r}].concat(cells), best=null;
+  var L=S._rankMoves||{}, mp=[{c:p.c, r:p.r}].concat(cells), best=null, useT=contOn(), Tp=useT ? arrTimes(p, mp, arrSt(p)) : null;
   for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i];
     if(!q.onIce || q.type!=='sk' || q.team===p.team || raceLate(q.id) || chargedPending(q) || isDown(q)) continue;
     var mq=L[q.id]; if(!mq || mq.pts.length<2 || !ptsCut(mp, mq.pts)) continue;
+    var Tq=useT ? arrTimes(q, mq.pts, mq.st0) : null;
     for(var k=0;k<cells.length-1;k++){
-      for(var s=k;s<=k+1;s++){ var o=ptsAt(mq.pts, s), oc={c:Math.round(o.c), r:Math.round(o.r)};
+      var cand=[k, k+1]; if(useT){ var tk=Tp[k+1]; cand=[]; [tk, tk-ARR.tie, tk+ARR.tie].forEach(function(tt){ var ix=Math.round(arrIdx(Tq, Math.max(0, tt))); if(cand.indexOf(ix)<0) cand.push(ix); }); }   // v879 : l'adversaire AU TEMPS ou le porteur est a sa case k (+- l'egalite)
+      for(var ci=0;ci<cand.length;ci++){ var s=cand[ci], o=ptsAt(mq.pts, s), oc={c:Math.round(o.c), r:Math.round(o.r)};
         if(!touch(cells[k], oc)) continue;
         var occ=pieceAt(oc.c, oc.r); if(occ && occ.id!==q.id) continue;
         var sn=xcValid(q); if(!sn && !(oc.c===q.c && oc.r===q.r)) continue;   // v831 : le couper est impossible et il faudrait le ramener en arriere : pas de coup
@@ -9467,7 +9569,7 @@ function passByTrip(seq, p, m){
   return {success:true};
 }
 function brushPass(skip){
-  var L=S._rankMoves||{}, B=S._rankBrush||(S._rankBrush={}), car=S.puckOwner, at=ptsAt, cut=ptsCut;
+  var L=S._rankMoves||{}, B=S._rankBrush||(S._rankBrush={}), car=S.puckOwner, at=ptsAt, cut=ptsCut, useT=contOn();
   for(var id in L){ var p=byId(id), mp=L[id].pts; if(!p || !p.onIce || p.type!=='sk' || mp.length<2) continue;
     for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(!q.onIce || q.type!=='sk' || q.team===p.team) continue;
       var key=(p.id<q.id) ? p.id+'|'+q.id : q.id+'|'+p.id; if(B[key]) continue;
@@ -9475,13 +9577,14 @@ function brushPass(skip){
       var mq=(L[q.id] && L[q.id].pts.length) ? L[q.id].pts : [{c:q.c, r:q.r}];
       if(mq.length>1 && cut(mp, mq)) continue;   // v432 : ils se coupent net -- la collision de toujours
       if(cheb(mp[0], mq[0])<2 || cheb(mp[mp.length-1], mq[mq.length-1])<2) continue;   // colles au depart ou a l'arrivee : pas un croisement
-      var _cl=ptsClosest(mp, mq), best=_cl.best, bs=_cl.bs;
+      var _cl=useT ? ptsClosestT(mp, arrTimes(p, mp, L[p.id].st0), mq, arrTimes(q, mq, (L[q.id] && L[q.id].pts.length) ? L[q.id].st0 : null)) : ptsClosest(mp, mq), best=_cl.best, bs=_cl.bs, bsq=useT ? _cl.bsq : bs;
       if(best>1.45) continue;   // a plus d'une case : rien
       B[key]=true;
       var who=p, other=q, wp=mp, wq=mq; if(q.id===car || (p.id!==car && mq.length>mp.length)){ who=q; other=p; wp=mq; wq=mp; }   // le porteur (sinon le plus lance) s'appuie
       if(wp.length<2){ who=p; other=q; wp=mp; wq=mq; }   // celui qui s'appuie patine (la 3D cale le frolement sur son glissement)
-      var A=at(wp, bs), O=at(wq, bs), u=Math.min(1, bs/(wp.length-1));
-      matchEv('brush', {id:who.id, on:other.id, held:false, at:Math.max(1, Math.round(bs+0.6)), u:+u.toFixed(2), side:[+(O.c-A.c).toFixed(2), +(O.r-A.r).toFixed(2)], vis:1}); } }
+      var bW=(wp===mp) ? bs : bsq, bO=(wp===mp) ? bsq : bs;   // v879 : chacun a son numero de case au meme temps
+      var A=at(wp, bW), O=at(wq, bO), u=Math.min(1, bW/(wp.length-1));
+      matchEv('brush', {id:who.id, on:other.id, held:false, at:Math.max(1, Math.round(bW+0.6)), u:+u.toFixed(2), side:[+(O.c-A.c).toFixed(2), +(O.r-A.r).toFixed(2)], vis:1}); } }
 }
 function lineCells(fc, fr, tc, tr){ var dx=Math.sign(tc-fc), dy=Math.sign(tr-fr), n=Math.max(Math.abs(tc-fc), Math.abs(tr-fr)), out=[];
   for(var k=1;k<=n;k++) out.push({c:fc+dx*Math.min(k,Math.abs(tc-fc)), r:fr+dy*Math.min(k,Math.abs(tr-fr))});
