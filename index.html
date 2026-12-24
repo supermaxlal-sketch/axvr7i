@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v876</title>
+<title>Deck 3D v877</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1489,7 +1489,7 @@ body:not(.vrink) .thumbx{display:none !important;}
 <div class="setrow"><label>🔈 Sound volume</label><input type="range" id="setVol" min="0" max="1" step="0.05"><span class="setv" id="setVolV"></span></div>
 <div class="setrow"><label>▶️ Live games (slow motion, 35 s)</label><button class="mbtn sm" id="setLive">—</button></div>
 <div class="setrow"><label>🧊 Glide</label><button class="mbtn sm" id="setGlide">—</button></div>
-<div class="setnote" id="setGlideNote" style="font-size:11px;color:#cfe0ef;opacity:.8;margin:-4px 0 6px">Trial, Quick Play only: players keep gliding while the others act.</div>
+<div class="setnote" id="setGlideNote" style="font-size:11px;color:#cfe0ef;opacity:.8;margin:-4px 0 6px">Trial, Quick Play only: players keep gliding while the others act. Live games On or Off: both work.</div>
 <div class="setrow"><label>🎙️ Real sounds only</label><button class="mbtn sm" id="setReal">—</button></div>
 <div class="setrow"><label>🎵 Music</label><button class="mbtn sm" id="setMusic">—</button></div>
 <div class="setrow"><label>🏟️ Arena ambience (crowd)</label><button class="mbtn sm" id="setAmb">—</button></div>
@@ -1754,7 +1754,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v876';
+var GAME_VERSION='v877';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -2461,7 +2461,9 @@ var LIVE_SECS=35, LIVE_CLOCK=1;
 // Reglage « Glide » : Today (le jeu d'avant, rien ne change) ou Continuous (essai : en partie rapide seulement, en mode Stop). Aucune carriere, lecon, fusillade, 2 joueurs, ni « Play ».
 var GLIDE_SET=(function(){ try{ return localStorage.getItem('hjGlide')==='cont' ? 'cont' : 'today'; }catch(e){ return 'today'; } })(), CONT_NEXT=false;
 var LIVE_SET=(function(){ try{ return localStorage.getItem('hjLive')==='on'; }catch(e){ return false; } })(), LIVE_NEXT=false, CAREER_LIVE=false;   // LIVE_SET : le reglage de Settings (Play) ; LIVE_NEXT : le mode du prochain newGame (Quick Play / Play / revanche) ; CAREER_LIVE : le choix du nouvel ecran de carriere
-function contOn(){ return !!(typeof S!=='undefined' && S && S.cont && !S.live && !S.tut && !S.so && !S.vsHuman); }   // v874 : la glisse continue est la regle de CE match
+function contOn(){ return !!(typeof S!=='undefined' && S && S.cont && !S.tut && !S.so && !S.vsHuman); }   // v874 : la glisse continue est la regle de CE match ; v877 : Live aussi (avant : jamais)
+var LIVE_CG=2/3;   // v877 : les 35 s de reflexion = 2/3 d'un temps de glisse, pris sur la MEME glisse (p._cg) que celle d'apres le GO (le temps compte une seule fois)
+function cgVisOn(){ return !!(typeof S!=='undefined' && S && S.live && contOn()); }   // v877 : Live + glisse continue : il est a l'ecran la ou sa glisse exacte le met (pas au centre de sa case)
 function liveOn(){ return !!(typeof S!=='undefined' && S && S.live && !S.vsHuman && !S.tut && !S.so && !S.autoSim); }   // 2 joueurs, lecon, fusillade, partie jouee par l'ordi : Stop
 function livePlanOn(){ return liveOn() && !goalieHolding(); }   // un gardien a la rondelle : son minuteur de 3 s, comme avant
 function liveGlideOK(){ return livePlanOn() && !S.bonus; }   // l'echappee : le minuteur seulement, personne ne glisse
@@ -2479,6 +2481,7 @@ function liveStart(){   // un plan / une embuscade s'ouvre : qui glissera (jusqu
   boardsStopAll();   // v831 : un plan / une embuscade s'ouvre (Stop comme Live) : qui est a la bande, face a elle, a freine
   S.liveDrift=null; S._liveSl3d=null; S._liveMoved=false;
   if(!liveGlideOK()) return;
+  if(contOn()){ liveCgStart(); return; }   // v877 : la glisse continue : la meme glisse que celle d'apres le GO
   var D={}, SL={};
   for(var i=0;i<S.pieces.length;i++){ var p=S.pieces[i];
     if(p.type!=='sk' || !p.onIce || isDown(p)) continue;
@@ -2492,9 +2495,53 @@ function liveStart(){   // un plan / une embuscade s'ouvre : qui glissera (jusqu
   S.liveDrift=D; S._liveSl3d=SL;
 }
 function liveVisAt(d, e){ var x=Math.min(d.L, e/d.T); return {c:d.f0c+d.dc*x, r:d.f0r+d.dr*x}; }   // v800 : ou il est a l'ecran a l'instant e (continu)
-function liveVisEnd(d){ return {c:d.f0c+d.dc*d.L, r:d.f0r+d.dr*d.L}; }
+function liveVisEnd(d){ if(d.cg) return d.end; return {c:d.f0c+d.dc*d.L, r:d.f0r+d.dr*d.L}; }   // v877 : la glisse continue : d.end = ou il sera vu a la fin de la reflexion
 function liveClockDown(){ var c0=S.clock; if(!(c0>0)) return; S.clock=Math.max(0, Math.round((c0-LIVE_CLOCK/(LIVE_SECS*10))*10000)/10000); penClockDown(c0-S.clock); }
-function liveTick(){ if(!liveGlideOK()) return; liveClockDown(); liveAdvance(); }
+function liveTick(){ if(!liveGlideOK()) return; liveClockDown(); if(contOn()) liveCgAdvance(); else liveAdvance(); }
+// ===== v877 : LA GLISSE CONTINUE EN MODE LIVE =====
+// La reflexion (LIVE_SECS) = LIVE_CG d'un temps de la glisse du joueur (p._cg, glabGlideAt), la MEME qui continue apres le GO : le temps compte une seule fois.
+// Chaque dixieme : t = t0 + LIVE_CG * ecoule / LIVE_SECS (jamais par additions) ; cgGlide({live, tgt}) applique les memes regles (bande, joueur, bleue, rondelle libre).
+// A l'ecran il est la ou sa glisse exacte le met (cgOff : la fraction de case devant sa case) ; au GO rien ne recule : le premier geste part de cet endroit.
+function liveCgStart(){   // qui glisse (les deux equipes) ; qui est arrete (petits pas) ; ou chacun sera a la fin de la reflexion
+  var D={}, SL={}, any=false;
+  for(var i=0;i<S.pieces.length;i++){ var p=S.pieces[i];
+    if(p.type!=='sk' || !p.onIce || isDown(p)) continue;
+    if(!cgOK(p) || !((p.mom||0)>0) || !(cgLeft(p)>CG_EPS)){ if(p._cg && !(cgLeft(p)>CG_EPS)) p._cg=null; D[p.id]={idle:true, steps:[], cur:{c:p.c, r:p.r}}; continue; }   // arrete : petits pas sur place (3D) ; une glisse finie : il se replace
+    var g=cgSt(p); D[p.id]={cg:true, id:p.id, m0:g.m0, c0:g.c0, r0:g.r0, t0:g.t, end:{c:p.c, r:p.r}}; SL[p.id]={cg:1}; any=true; }
+  S.liveDrift=D; S._liveSl3d=SL;
+  if(any) liveCgProject(); }
+function liveCgTargets(){   // t de chaque glisseur a l'instant e de la reflexion (calcule depuis le debut : t0 + la part ecoulee)
+  var D=S.liveDrift, tg={}, ids=[], sh=LIVE_CG*liveElapsed()/LIVE_SECS;
+  if(D) for(var id in D){ var d=D[id]; if(!d.cg) continue; var p=byId(id), g=p && p._cg;
+    if(!cgOK(p) || !g || g.m0!==d.m0 || g.c0!==d.c0 || g.r0!==d.r0){ liveCgIdle(id); continue; }   // sa glisse n'est plus la sienne (arret, chute, contact) : il ne glisse plus
+    tg[id]=d.t0+sh; ids.push(id); }
+  return {tg:tg, ids:ids}; }
+function liveCgIdle(id){ var p=byId(id); S.liveDrift[id]={idle:true, steps:[], cur:{c:p?p.c:0, r:p?p.r:0}}; }
+function liveCgProject(){   // ou chacun sera (et ou il sera vu) a la fin des 35 s ; les vrais joueurs ne bougent pas (sauvegarde puis retour)
+  var D=S.liveDrift; if(!D) return false; var T=liveCgTargetsAt(LIVE_SECS), changed=false; if(!T.ids.length) return false;
+  var sv=cgSaveAll(), res={};
+  try { cgGlide(T.ids, LIVE_CG, {quiet:true, tgt:T.tg}); T.ids.forEach(function(id){ var p=byId(id), vo=cgOff(p); res[id]={c:p.c+(vo?vo.dc:0), r:p.r+(vo?vo.dr:0), g:!!p._cg}; }); }
+  finally { cgRestoreAll(sv); }
+  T.ids.forEach(function(id){ var d=D[id], q=res[id]; if(!d || !d.cg) return; if(Math.abs(d.end.c-q.c)>0.02 || Math.abs(d.end.r-q.r)>0.02){ changed=true; d.end={c:q.c, r:q.r}; if(S._liveSl3d) S._liveSl3d[id]={cg:1}; } });
+  return changed; }
+function liveCgTargetsAt(e){   // comme liveCgTargets, pour l'instant e (la fin de la reflexion)
+  var D=S.liveDrift, tg={}, ids=[], sh=LIVE_CG*e/LIVE_SECS;
+  if(D) for(var id in D){ var d=D[id]; if(!d.cg) continue; var p=byId(id), g=p && p._cg; if(!cgOK(p) || !g || g.m0!==d.m0 || g.c0!==d.c0 || g.r0!==d.r0) continue; tg[id]=d.t0+sh; ids.push(id); }
+  return {tg:tg, ids:ids}; }
+function liveCgAdvance(){   // chaque dixieme
+  var D=S.liveDrift; if(!D) return; var T=liveCgTargets(); if(!T.ids.length) return;
+  var b={}; T.ids.forEach(function(id){ var p=byId(id); b[id]=[p.c, p.r, p.mom||0]; });
+  var got=cgGlide(T.ids, LIVE_CG*0.1/LIVE_SECS, {live:true, tgt:T.tg}), moved=[], stopped=false, changed=false;
+  T.ids.forEach(function(id){ var p=byId(id), o=b[id]; if(p.c!==o[0] || p.r!==o[1]) moved.push(p); if((p.mom||0)!==o[2]) changed=true; if(!p._cg){ stopped=true; liveCgIdle(id); } });
+  if(moved.length || changed || stopped) S._liveMoved=true;
+  if(got && S.puckOwner===got.p.id){ S.planning=false; S.atkPlan=[]; S.ghost={}; S.defCommit=null; S.planClock=null; S.aiPlan=null; S.bonus=null; S.liveDrift=null; S._liveSl3d=null; clearSel(); renderPlanBar(); renderDefBar(); glidePickupTakeover({p:got.p, ot:got.ot||null}); return; }   // il ramasse la rondelle libre : la suite d'avant
+  for(var i=0;i<moved.length;i++) if(S.liveDrift && S.liveDrift[moved[i].id]) liveFollow(moved[i]);
+  if(moved.length || stopped) liveCgProject();
+  if(changed || stopped) liveCgBrakeHint();
+  if(moved.length || stopped){ render(); renderPlanBar(); if(S.defCommit) renderDefBar(); } }
+function liveCgBrakeHint(){   // BRAKE pose dans le plan : son cout (l'elan a ce moment) se met a jour
+  if(!S.planning || !S.sel || !cgBrakeHas(S.sel)) return; var p=byId(S.sel); if(!p) return; S._cgKey=null; cgRefreshGhosts();
+  var v=cgBrakeStartMom(p), inf=cgBrakeInfo(p, v); setHint(inf.short ? ('Not enough endurance: he stops '+Math.round(inf.far)+' squares farther.') : ('Brakes: −'+Math.round(inf.pay)+' endurance, stops here.')); }
 function liveAdvance(){   // chaque dixieme : qui est arrive a son instant entre dans sa case (la case doit etre libre, sinon il reste)
   var D=S.liveDrift; if(!D) return; var e=liveElapsed(), moved=false;
   for(var pass=0;pass<2;pass++){
@@ -2517,9 +2564,9 @@ function liveFollow(p){   // ton plan suit le joueur : sa cible reste, ses chemi
       if(a.toC===p.c && a.toR===p.r) drop='he is already there'; else if(o && o.id!==p.id) drop='his square is taken';
       if(!drop){
         var path=null; if(a.path && a.path.length){ var k=-1; for(var j=0;j<a.path.length;j++){ if(a.path[j].c===p.c && a.path[j].r===p.r) k=j; } path=(k>=0) ? a.path.slice(k+1) : inLineCells(p.c, p.r, a.toC, a.toR, false); }
-        S.atkPlan.splice(i,1); var st=planState(p), okp=true, rs=null;
+        S.atkPlan.splice(i,1); if(contOn()){ S._cgKey=null; cgRefreshGhosts(); }   /* v877 : sa vitesse de depart = celle de la projection SANS cette action */ var st=planState(p), okp=true, rs=null;
         if(path){ rs=routeStep(p, p.c, p.r, path, st); okp=!!(path.length && rs.n); } else okp=reachOK(p, p.c, p.r, a.toC, a.toR, st);
-        S.atkPlan.splice(i,0,a);
+        S.atkPlan.splice(i,0,a); if(contOn()) S._cgKey=null;
         if(!okp) drop='he cannot get there from here'; else if(path){ a.path=path.slice(0, rs.n); a.n=rs.n; a.toC=a.path[rs.n-1].c; a.toR=a.path[rs.n-1].r; }
       }
       var mp=mirrorPartnerOf(p); if(mp && S.ghost[mp.id] && S.ghost[mp.id].mirror) delete S.ghost[mp.id];
@@ -2532,11 +2579,12 @@ function liveFollow(p){   // ton plan suit le joueur : sa cible reste, ses chemi
       if(pk.toC===p.c && pk.toR===p.r){ if(pk.kind==='order' || pk.order){ pk.toC=null; pk.toR=null; pk.path=null; } else { dc.picks.splice(q,1); liveDropMsg(p, 'he is already there'); } }
       else if(o2 && o2.id!==p.id){ dc.picks.splice(q,1); liveDropMsg(p, 'his square is taken'); }
       else if(pk.path && pk.path.length){ var k2=-1; for(var j2=0;j2<pk.path.length;j2++){ if(pk.path[j2].c===p.c && pk.path[j2].r===p.r) k2=j2; } pk.path=(k2>=0 && k2<pk.path.length-1) ? pk.path.slice(k2+1) : null; } }
-    if(dc.selDef===p.id){ dc.pendingMove=null; S.moves=defMovesFor(p, p.c, p.r); }   // v838 (match ANA, ses touchers « ne marchaient pas » en Live) : il RESTE selectionne en glissant ; ses cases partent de sa nouvelle case (avant : deselectionne, le toucher suivant ne faisait rien)
+    if(dc.selDef===p.id){ dc.pendingMove=null; if(contOn()){ var _ds=cgDefStart(p); S.moves=cgAsProj(p, _ds, function(){ return defMovesFor(p, p.c, p.r); }); } else S.moves=defMovesFor(p, p.c, p.r); }   // v877 : en glisse continue, ses cases partent de sa case projetee   // v838 (match ANA, ses touchers « ne marchaient pas » en Live) : il RESTE selectionne en glissant ; ses cases partent de sa nouvelle case (avant : deselectionne, le toucher suivant ne faisait rien)
   }
   if(S.sel && S.planning && !S.animating){ try{ computeOptions(); }catch(e){} }
 }
 function liveRedoAi(kind){   // GO / fin du temps : l'ordi choisit avec les positions de CE moment (seulement si quelqu'un a glisse ; ni strategie ni mise au jeu a repli)
+  if(cgVisOn()){ for(var _i=0;_i<S.pieces.length;_i++){ var _q=S.pieces[_i]; if(_q.type!=='sk') continue; var _o=cgOff(_q); _q._vo=_o ? {dc:_o.dc, dr:_o.dr, c:_q.c, r:_q.r} : null; } }   /* v877 : au GO, le premier patinage part d'ou il est VU (rien ne recule) ; tant que sa glisse n'a pas bouge, cgOff le dit aussi */
   var moved=S._liveMoved; S._liveMoved=false; S.liveDrift=null; S._liveSl3d=null;
   if(!moved || !liveOn()) return;
   if(kind==='def'){ var h=S.hiddenDef||[]; if(S._stratAiDef || S._exReset || S._stratDef) return; for(var i=0;i<h.length;i++){ if(h[i].forecheck || h[i].backup || h[i].strat) return; }
@@ -4658,7 +4706,8 @@ function addCurveTrail(A, who){   // v411 : trace de patins le long de la spline
     p.setAttribute('opacity',(0.12+Math.random()*0.06).toFixed(2)); if(who) p.setAttribute('data-who', who); g.appendChild(p); }
   while(g.childNodes.length>140){ g.removeChild(g.firstChild); }
 }
-function addSlide(id,dx,dy){ if(!S.slides) S.slides={}; S.slides[id]={dx:dx,dy:dy}; var pp=byId(id); if(pp && (dx||dy)) matchEv('skate', {id:id, pts:[[pp.c+dx, pp.r+dy],[pp.c, pp.r]]}); if(pp){ if(dx) pp._stepDC=(dx<0?1:-1); addTrail(pp.c+dx, pp.r+dy, pp.c, pp.r, id); sfx('skate'); } }   // _stepDC = sens reel du pas (dx = ancienne-nouvelle colonne, donc pas = -sign(dx)) : sert au poke directionnel
+function addSlide(id,dx,dy){ var pp=byId(id), vo=pp && pp._vo; if(vo){ pp._vo=null; if((dx||dy) && vo.c===pp.c+dx && vo.r===pp.r+dy){ dx+=vo.dc; dy+=vo.dr; } }   /* v877 : Live + glisse continue : il part d'ou il est VU (la fraction de case de sa glisse) */
+  if(!S.slides) S.slides={}; S.slides[id]={dx:dx,dy:dy}; if(pp && (dx||dy)) matchEv('skate', {id:id, pts:[[pp.c+dx, pp.r+dy],[pp.c, pp.r]]}); if(pp){ if(dx) pp._stepDC=(dx<0?1:-1); addTrail(pp.c+dx, pp.r+dy, pp.c, pp.r, id); sfx('skate'); } }   // _stepDC = sens reel du pas (dx = ancienne-nouvelle colonne, donc pas = -sign(dx)) : sert au poke directionnel
 function spend(){
   if(S.planResume && S.planResume.v2seq){ var pr0=S.planResume; S.planResume=null; S.gestes=1;
     if(pr0.v2seq===S.currentSeq){ if(pr0.v2seq._rp){ routePassRest(pr0.v2seq); return; } seqAdvance(pr0.v2seq); } return; }
@@ -5540,16 +5589,16 @@ function curvePaths(p, fc, fr, st, busy){
 function curveTo(p, tc, tr, st, fc, fr, busy){ var o=curvePaths(p, fc, fr, st, busy); for(var i=0;i<o.length;i++){ if(o[i].c===tc && o[i].r===tr) return o[i]; } return null; }
 // execute une courbe : la piece suit l'arc (trace + glissement par etapes) ; v653 : regard et vitesse suivent la regle de pas (inMark)
 function skateCurve(p, cv){
-  var oc=p.c, orr=p.r, prev={c:oc, r:orr}, pts=[];
+  var oc=p.c, orr=p.r, prev={c:oc, r:orr}, pts=[], vo=p._vo; p._vo=null; if(!(vo && vo.c===oc && vo.r===orr)) vo=null;   // v877 : il part d'ou il est VU (Live + glisse continue)
   for(var i=0;i<cv.path.length;i++){ var q=cv.path[i]; markSkated(p, prev.c, prev.r, q.c, q.r); prev=q; }
   addCurveTrail([{c:oc, r:orr}].concat(cv.path), p.id);   // v411 : une trace de patins courbe (plus des segments)
   var end=cv.path[cv.path.length-1];
   p.c=end.c; p.r=end.r;
   p._lastKind=classifyMove(p, oc, orr, end.c, end.r).kind;   // v552 : le porteur qui recule
   var _smp=routeSample([{c:oc, r:orr}].concat(cv.path), 4);   // v411 : le pion glisse le long de la courbe (spline), plus de case en case
-  for(var j=0;j<_smp.length-1;j++) pts.push({dx:_smp[j].c-end.c, dy:_smp[j].r-end.r});
-  if(!S.slides) S.slides={}; S.slides[p.id]={dx:oc-end.c, dy:orr-end.r, pts:pts, cells:cv.path.length}; sfx('skate');
-  matchEv('skate', Object.assign({id:p.id, pts:[[oc, orr]].concat(cv.path.map(function(q){ return [q.c, q.r]; }))}, inProfFor(p, cv.path.length)||{}));   // v447 : courbe (cases) ; v655 : le profil du pas
+  for(var j=0;j<_smp.length-1;j++) pts.push({dx:_smp[j].c-end.c+(j===0&&vo?vo.dc:0), dy:_smp[j].r-end.r+(j===0&&vo?vo.dr:0)});
+  if(!S.slides) S.slides={}; S.slides[p.id]={dx:oc-end.c+(vo?vo.dc:0), dy:orr-end.r+(vo?vo.dr:0), pts:pts, cells:cv.path.length}; sfx('skate');
+  matchEv('skate', Object.assign({id:p.id, pts:[[oc+(vo?vo.dc:0), orr+(vo?vo.dr:0)]].concat(cv.path.map(function(q){ return [q.c, q.r]; }))}, inProfFor(p, cv.path.length)||{}));   // v447 : courbe (cases) ; v655 : le profil du pas
   return {oc:oc, orr:orr};
 }
 // deplacement generique vers une case calculee : courbe si la case vient d'un arc (spot.path), sinon ligne droite
@@ -5812,7 +5861,7 @@ function cgBeat(x){ return contOn() ? Math.max(0, Math.round(1000*ANIM_RATE)-TEM
 function cgLonger(T){   // v876 : la passe ratee roule encore T ms : ceux qui glissent finissent leur glisse en meme temps qu'elle (sinon ils s'arretent et l'attendent)
   var L=S._cgPassSl; S._cgPassSl=null; if(!contOn() || !L) return; if(!S.slides) S.slides={}; var pre=TEMPO.settle/ANIM_RATE, tot=cgMsOf({kind:'pass'}), left=tot-pre; if(!(T>left+60)) return;
   var f=1-pre/tot*1.08; for(var id in L){ var x=L[id], q=byId(id); if(!x.cg || x.pts || Math.abs(x.ms-tot)>2 || !q || q.c!==x.c || q.r!==x.r) continue;
-    S.slides[id]={dx:x.dx*f, dy:x.dy*f, ms:Math.round(T), cg:true, prof:x.prof, f:x.f}; } }
+    S.slides[id]={dx:x.dx*f, dy:x.dy*f, ms:Math.round(T), cg:true, prof:x.prof, f:x.f, vc:x.vc, vr:x.vr}; } }
 function cgStretch(){   // les patinages de ce temps durent aussi ce temps (sinon : vite, puis arrete)
   if(!contOn() || !S.slides) return; var ms=Math.round((TEMPO.slide+TEMPO.settle)/ANIM_RATE)+60;
   for(var id in S.slides){ var x=S.slides[id]; if(!x || x.cg || x.thru || x.cont) continue; x.ms=Math.max(slideMs(x), x.late ? ms+80 : ms); var ev=xcLastSkate(id); if(ev) ev.ms=Math.round(x.ms); } }
@@ -5824,24 +5873,37 @@ function cgSt(p){   // l'etat de sa glisse ; valable seulement si sa case, son e
   if(g && g.c===p.c && g.r===p.r && g.m===m && g.dc===f.dc && g.dr===f.dr) return g;
   return p._cg={m0:m, t:0, c0:p.c, r0:p.r, dc:f.dc, dr:f.dr, c:p.c, r:p.r, m:m}; }
 function cgLeft(p){ if(!cgOK(p)) return 0; var f=cgDir(p); if(!f.dc && !f.dr) return 0; var g=cgSt(p); return glabGlideAt(g.m0, 2, 99).d-glabGlideAt(g.m0, 2, g.t).d; }
-function cgSlideShow(p, from, dt, n, m0, m1){   // UN glissement pour toute la distance (la 3D le montre doux, pas en teleportation) ; ms = la duree visible de l'action
-  if(!S.slides) S.slides={}; var dx=from.c-p.c, dy=from.r-p.r, sq=S.currentSeq, ms=(CG_MS || Math.round(1000*dt)), o=S.slides[p.id];
+// v877 (Live seulement) : ou il est VU = sa case + la fraction de case que sa glisse exacte a deja faite (c0 + d). Jamais au-dela du bord de sa case (+0,5) si la case devant n'est pas libre ;
+// une glisse finie ou coupee : null (il se replace doucement au centre). Calcule depuis son etat : rien n'est garde.
+function cgOff(p){
+  if(!cgVisOn() || !cgOK(p)) return null; var g=p._cg; if(!g) return null; var f=cgDir(p); if(!f.dc && !f.dr) return null;
+  if(g.c!==p.c || g.r!==p.r || g.dc!==f.dc || g.dr!==f.dr || g.m!==(p.mom||0)) return null;
+  if(!(glabGlideAt(g.m0, 2, 99).d-glabGlideAt(g.m0, 2, g.t).d>CG_EPS)) return null;
+  var d=glabGlideAt(g.m0, 2, g.t).d, fr=d-Math.floor(d+CG_EPS); if(!(fr>0.001)) return null;
+  var nx={c:p.c+f.dc, r:p.r+f.dr}, o=onIce(nx.c, nx.r) ? pieceAt(nx.c, nx.r) : null, free=onIce(nx.c, nx.r);
+  if(free && o){ var oq=o.type==='sk' && cgOK(o) && o._cg && (o.mom||0)>0 && glabGlideAt(o._cg.m0, 2, 99).d-glabGlideAt(o._cg.m0, 2, o._cg.t).d>CG_EPS; if(!oq) free=false; }   // celui qui glisse devant lui s'en va : la place sera libre
+  if(free){ var cl=clampGlideOffside(p, nx); if(cl.c!==nx.c || cl.r!==nx.r) free=false; }
+  if(!free) fr=onIce(nx.c, nx.r) ? Math.min(fr, 0.5) : 0;   /* a la bande : il reste sur sa case (sinon il entrait dans la bande) */
+  return {dc:f.dc*fr, dr:f.dr*fr}; }
+function cgVisPos(p){ var o=p ? cgOff(p) : null; return p ? {c:p.c+(o?o.dc:0), r:p.r+(o?o.dr:0)} : {c:0, r:0}; }
+function cgSlideShow(p, from, dt, n, m0, m1, vo){   // UN glissement pour toute la distance (la 3D le montre doux, pas en teleportation) ; ms = la duree visible de l'action ; v877 : from peut etre fractionnaire (Live), vo = ou il finit en plus de sa case
+  if(!S.slides) S.slides={}; var dx=from.c-p.c, dy=from.r-p.r, sq=S.currentSeq, ms=(CG_MS || Math.round(1000*dt)), o=S.slides[p.id], vc=vo?vo.dc:0, vr=vo?vo.dr:0;
   if(sq && sq.atk){ var ac=sq.atk[sq.rank]; if(ac && ac.id===p.id && ac.kind!=='shoot') ms=Math.min(ms, Math.round(TEMPO.settle/ANIM_RATE)); }   // le passeur : il est rendu a sa case quand la rondelle part
  
   var fd=cgDir(p).dc+','+cgDir(p).dr, pf={s0:m0, sp:[], tg:[], end:m1}; for(var i=0;i<n;i++){ pf.sp.push(Math.max(1, m0+(m1-m0)*(i+1)/n)); pf.tg.push(''); }   // la 3D : il ralentit en glissant
-  var ev=Object.assign({id:p.id, pts:[[from.c, from.r],[p.c, p.r]], ms:ms}, pf);
-  if(o && o.cg && !o.pts && o.f===fd){ dx+=o.dx; dy+=o.dy; ms+=o.ms; if(o.prof) pf={s0:o.prof.s0, sp:o.prof.sp.concat(pf.sp), tg:o.prof.tg.concat(pf.tg), end:m1}; }   // deux glisses sans dessin entre elles : une seule ligne droite
-  S.slides[p.id]={dx:dx, dy:dy, ms:ms, cg:true, prof:pf, f:fd};
+  var ev=Object.assign({id:p.id, pts:[[from.c, from.r],[p.c+vc, p.r+vr]], ms:ms}, pf);
+  if(o && o.cg && !o.pts && o.f===fd){ dx+=o.dx-(o.vc||0); dy+=o.dy-(o.vr||0); ms+=o.ms; if(o.prof) pf={s0:o.prof.s0, sp:o.prof.sp.concat(pf.sp), tg:o.prof.tg.concat(pf.tg), end:m1}; }   // deux glisses sans dessin entre elles : une seule ligne droite ; v877 : la 1re finissait deja un peu devant sa case (o.vc) : la 2e en part
+  S.slides[p.id]={dx:dx, dy:dy, ms:ms, cg:true, prof:pf, f:fd, vc:vc, vr:vr};
   matchEv('skate', ev);
-  if(dx) p._stepDC=(dx<0?1:-1); addTrail(from.c, from.r, p.c, p.r, p.id); }
+  if(dx) p._stepDC=(dx<0?1:-1); addTrail(Math.round(from.c), Math.round(from.r), p.c, p.r, p.id); }
 // ids = les patineurs qui glissent dt temps ; rend {p, ot} si une glisse a ramasse la rondelle libre (comme glide()). o.quiet = projection : rien ne se voit, rien ne s'enregistre.
 function cgGlide(ids, dt, o){
   o=o||{}; if(!(dt>1e-9)) return null;
   var L=[]; for(var k=0;k<ids.length;k++){ var q=byId(ids[k]); if(cgOK(q) && cgLeft(q)>CG_EPS) L.push(q); }
   if(!L.length) return null;
   L.sort(function(a, b){ return (b.id===S.puckOwner ? 1 : 0)-(a.id===S.puckOwner ? 1 : 0); });   // le porteur d'abord
-  var T=L.map(function(p){ var g=cgSt(p), a=glabGlideAt(g.m0, 2, g.t), b=glabGlideAt(g.m0, 2, g.t+dt);
-    return {p:p, f:cgDir(p), n:Math.floor(b.d+CG_EPS)-Math.floor(a.d+CG_EPS), m:b.m, t:g.t+dt, did:0, stop:false, from:{c:p.c, r:p.r}, g:g}; });
+  var T=L.map(function(p){ var g=cgSt(p), tg=(o.tgt && o.tgt[p.id]!=null) ? Math.max(g.t, o.tgt[p.id]) : g.t+dt, a=glabGlideAt(g.m0, 2, g.t), b=glabGlideAt(g.m0, 2, tg), vo=o.quiet ? null : cgOff(p);   // v877 : tgt = le t voulu de chacun (la reflexion Live : calcule depuis son debut) ; from = ou il est VU (Live)
+    return {p:p, f:cgDir(p), n:Math.floor(b.d+CG_EPS)-Math.floor(a.d+CG_EPS), m:b.m, t:tg, did:0, stop:false, from:{c:p.c+(vo?vo.dc:0), r:p.r+(vo?vo.dr:0)}, g:g, m0:g.m}; });
   var got=null, moved=true;
   while(moved){ moved=false;   // case par case, tous ensemble : celui qui suit un coequipier qui glisse n'est pas bloque par sa vieille case
     for(var i=0;i<T.length;i++){ var e=T[i]; if(e.stop || e.did>=e.n) continue; var p=e.p, nx={c:p.c+e.f.dc, r:p.r+e.f.dr};
@@ -5856,10 +5918,11 @@ function cgGlide(ids, dt, o){
         if(o.quiet){ S.puckOwner=p.id; S.puckLoose=null; } else { var ot=pickupLoose(p, p.c, p.r); if(S.puckOwner===p.id && !got) got={p:p, ot:ot||null}; }
         continue; }
       p.c=nx.c; p.r=nx.r; e.did++; moved=true; } }
-  T.forEach(function(e){ var p=e.p;
-    if(e.did>0){ p._run=3; p._back=false; if(!o.quiet) cgSlideShow(p, e.from, dt, e.did, e.g.m, (e.stop || e.did<e.n) ? 0 : e.m); }
-    if(e.stop || e.did<e.n){ p.mom=0; p.speed=0; p._cg=null; }   // arrete : l'elan est perdu
-    else { p.mom=e.m; e.g.t=e.t; e.g.m=e.m; e.g.c=p.c; e.g.r=p.r; } });
+  T.forEach(function(e){ var p=e.p, st=(e.stop || e.did<e.n);
+    if(e.did>0){ p._run=3; p._back=false; p._vo=null; }
+    if(st){ p.mom=0; p.speed=0; p._cg=null; }   // arrete : l'elan est perdu
+    else { var mr=Math.round(e.m); p.mom=mr; e.g.t=e.t; e.g.m=mr; e.g.c=p.c; e.g.r=p.r; }   // v877 : l'elan reste un ENTIER (arrondi de la vitesse exacte ; Stop : deja entier, rien ne change) ; la vitesse exacte = glabGlideAt(m0, 2, t)
+    if(e.did>0 && !o.quiet && !o.live) cgSlideShow(p, e.from, dt, e.did, e.m0, st ? 0 : e.m, st ? null : cgOff(p)); });
   return got; }
 // ---- le frein : 1 geste ; arret sur sa case ; cout en endurance (Conditioning 70 : 1:2, 2:6, 3:14, 4:26, 5:40), proportionnel au carre de la vitesse ----
 function cgBrakeCost(q, v){ var u=souUnit(q)/souUnit({forme:70}); return Math.round(1.6*v*v)*u; }
@@ -5921,9 +5984,12 @@ function cgProject(plan, extra, team){   // {id:{c,r,mom,vel,run,back}} de mes p
     onIceSkaters(team).forEach(function(p){ out[p.id]={c:p.c, r:p.r, mom:p.mom||0, vel:p.vel, run:p._run, back:!!p._back, left:cgLeft(p)}; });
   } finally { cgRestoreAll(sv); }
   return out; }
+function cgTKey(q){   // v877 (Live) : le plan se recalcule quand sa glisse change de case a l'un des horizons du plan (pas a chaque dixieme)
+  var g=q._cg; if(!g || g.c!==q.c || g.r!==q.r || g.m!==(q.mom||0)) return ''; var s='|';
+  for(var i=0;i<5;i++){ s+=Math.floor(glabGlideAt(g.m0, 2, g.t+[0.5, 1, 1.5, 2, 3][i]).d+CG_EPS)+','; } return s; }
 function cgPlanKey(){
   var a=(S.atkPlan||[]).map(function(x){ return [x.kind, x.id, x.toC, x.toR, x.target, x.path ? x.path.length : 0, x.att?1:0, x.stride?1:0].join(':'); }).join('|'), pc=[];
-  S.pieces.forEach(function(q){ if(q.team===HUMAN_TEAM && q.type==='sk' && q.onIce) pc.push(q.id+':'+q.c+','+q.r+','+(q.mom||0)); });
+  S.pieces.forEach(function(q){ if(q.team===HUMAN_TEAM && q.type==='sk' && q.onIce) pc.push(q.id+':'+q.c+','+q.r+','+(q.mom||0)+(S.live ? cgTKey(q) : '')); });
   var mf=S.mirrorFree ? Object.keys(S.mirrorFree).join(',') : '';
   return [a, S.sel||'', S.mirror?1:0, mf, pc.join(';'), S.puckOwner||'', S.sou ? JSON.stringify(S.sou) : ''].join('#'); }
 function cgPlanLive(){ return !!(contOn() && S.planning && !S.defCommit && !S.bonus && S.atkPlan); }
@@ -7056,7 +7122,7 @@ function zoneOutRun(seq, p, a){
     var zt=(_ss.gen==='zoneout') ? zoneOutTargets(p.team, p) : stratAtkLanding(p.team, _ss, p), sk=onIceSkaters(p.team);
     for(var i=0;i<sk.length;i++){ var q=sk[i], t=zt[q.id]; if(q.id===p.id || !t || (t.c===q.c && t.r===q.r)) continue;
       var qc=q.c, qr=q.r; q.c=t.c; q.r=t.r; addSlide(q.id, qc-t.c, qr-t.r); applyMoveKinematics(q, qc, qr, t.c, t.r); }
-    zo=seq._zo={to:zt[p.id], tried:{}, dfId:(df && df.id) || null};
+    zo=seq._zo={to:zt[p.id]||{c:p.c, r:p.r} /* v877 : le porteur hors des 5 de la strategie (changement de ligne) n'a pas de case : il reste */, tried:{}, dfId:(df && df.id) || null};
     pushLog(p.team===AI_TEAM ? aiStratLog(_ss.id, p.team) : '<b>'+TEAM_NAME[p.team]+'</b> call a strategy: '+_ss.name+'.');   // v758 ; v763 : la phrase de l'ordi
   }
   if(S.puckOwner!==p.id){ seq._zo=null; seqAdvance(seq); return; }
@@ -12718,7 +12784,8 @@ function render(){
       if(S.rcvPop===p.id){ pawn.classList.add('rcvpop'); }
       if(_sl) pawn.classList.add('landed');
       var _ld=liveDriftOf(p.id);   // v798 : Live : il glisse DOUCEMENT vers sa case, sur tout le temps qui reste avant son instant (delai negatif = on reprend ou il en est)
-      if(!in3 && _ld && !_ld.idle && pawn.animate && !S.paused){ try{ var _le=liveElapsed(), _a0=liveVisAt(_ld,_le), _a1=liveVisEnd(_ld), _left=Math.max(1, (_ld.L*_ld.T-_le)*1000); pawn.animate([{transform:'translate('+((_a0.c-p.c)*122)+'%,'+((_a0.r-p.r)*122)+'%)'}, {transform:'translate('+((_a1.c-p.c)*122)+'%,'+((_a1.r-p.r)*122)+'%)'}], {duration:_left, easing:'linear', fill:'forwards'}); }catch(e){} }   /* v800 : continu, a sa vraie vitesse (1 case par T) */
+      if(!in3 && _ld && !_ld.idle && pawn.animate && !S.paused){ try{ var _le=liveElapsed(), _a0=_ld.cg ? cgVisPos(p) : liveVisAt(_ld,_le), _a1=liveVisEnd(_ld), _left=_ld.cg ? Math.max(1, (LIVE_SECS-_le)*1000) : Math.max(1, (_ld.L*_ld.T-_le)*1000); pawn.animate([{transform:'translate('+((_a0.c-p.c)*122)+'%,'+((_a0.r-p.r)*122)+'%)'}, {transform:'translate('+((_a1.c-p.c)*122)+'%,'+((_a1.r-p.r)*122)+'%)'}], {duration:_left, easing:'linear', fill:'forwards'}); }catch(e){} }   /* v800 : continu, a sa vraie vitesse (1 case par T) */
+      if(!in3 && !_ld && !_sl && p.type==='sk' && cgVisOn()){ var _vo2=cgOff(p); if(_vo2) pawn.style.translate=(_vo2.dc*122)+'% '+(_vo2.dr*122)+'%'; }   /* v877 : Live + glisse continue : il est vu un peu devant sa case (apres le GO aussi : rien ne recule) */
       if(!in3) pawn.innerHTML='<img class="simg" src="'+(p.type==='g'?SPRITES_G:SPRITES)[p.team+spriteKeyHand(p)]+'" alt="">';
       if(!in3 && p.type==='sk' && p.team===HUMAN_TEAM && p.onIce && souOn(p)){ var _sv=Math.round(souOf(p)), _sm=souMaxOf(p), _sr=document.createElement('div');   // v716 : l'anneau de souffle sous mes patineurs (se vide comme une horloge ; vert / orange / rouge)
         _sr.className='souring'; _sr.setAttribute('data-lv', souLevel(_sv)); _sr.setAttribute('data-sou', String(_sv)); _sr.setAttribute('data-max', String(_sm)); _sr.style.setProperty('--sou', String(_sv)); _sr.setAttribute('style', 'background:conic-gradient(var(--souc) '+(_sv*3.6)+'deg, rgba(10,30,50,.28) 0)'); pawn.appendChild(_sr); }
@@ -13347,14 +13414,16 @@ function hj3dSlides(sl){   // glissements de ce render (S.slides : decalage depa
   for(var id in sl){ var s=sl[id], p=byId(id); if(!s || !p) continue; var gp=p._gpark;   /* v689 : le gardien au banc : ses glissements se lisent depuis la case du banc (ses regles gardent le filet) */
     if(s.pts){ var pts=[]; for(var i=0;i<s.pts.length;i++) pts.push([(gp?gp.c:p.c)+s.pts[i].dx, (gp?gp.r:p.r)+s.pts[i].dy]); pts.push([gp?gp.c:p.c, gp?gp.r:p.r]);
       out[id]={pts:pts, ms:s.ms || Math.max(450, 190*(s.cells||s.pts.length))/ANIM_RATE}; if(s.cells){ var _pc=inProfFor(p, s.cells); if(_pc) out[id].prof=_pc; } }   // v537 : une duree imposee (l'approche de la fusillade)   // courbe : duree du pion 2D (v411, v463)
-    else if(s.dx || s.dy){ out[id]={pts:[[(gp?gp.c:p.c)+s.dx, (gp?gp.r:p.r)+s.dy],[gp?gp.c:p.c, gp?gp.r:p.r]], ms:s.ms || 1000*Math.max(0.3, 0.28*Math.max(Math.abs(s.dx),Math.abs(s.dy)))/ANIM_RATE}; var _ps=s.prof || inProfFor(p, Math.max(Math.abs(s.dx),Math.abs(s.dy))); if(_ps) out[id].prof=_ps; }   // --slidedur de la 2D ; v633 : le retardataire (s.ms)
+    else if(s.dx || s.dy){ out[id]={pts:[[(gp?gp.c:p.c)+s.dx, (gp?gp.r:p.r)+s.dy],[(gp?gp.c:p.c)+(s.vc||0), (gp?gp.r:p.r)+(s.vr||0)]], ms:s.ms || 1000*Math.max(0.3, 0.28*Math.max(Math.abs(s.dx),Math.abs(s.dy)))/ANIM_RATE}; var _ps=s.prof || inProfFor(p, Math.max(Math.abs(s.dx),Math.abs(s.dy))); if(_ps) out[id].prof=_ps; }   // --slidedur de la 2D ; v633 : le retardataire (s.ms)
     if(out[id]){ if(s.thru) out[id].thru=1; if(s.cont) out[id].cont=1; }   // v857 : le coup au croisement : arrive lance / repart sans arret (3D en direct)
   }
   return out;
 }
 function hj3dLiveSlides(out){   // v798 : Live : la glisse lente des patineurs a pleine vitesse (de leur case a la suivante, sur le temps qui reste) -- envoyee une seule fois
   var L=S._liveSl3d; if(!L || !(S.planning || S.defCommit)) return out; S._liveSl3d=null; var e=liveElapsed()*1000;
-  for(var id in L){ if(out[id] || !liveDriftOf(id)) continue; var d=S.liveDrift[id]; if(d.idle) continue; var v1=liveVisEnd(d); var v0=L[id].re||{c:d.f0c, r:d.f0r}; out[id]={pts:[[v0.c, v0.r],[v1.c, v1.r]], ms:Math.max(200, L[id].ms-e)}; }
+  for(var id in L){ if(out[id] || !liveDriftOf(id)) continue; var d=S.liveDrift[id]; if(d.idle) continue;
+    if(d.cg){ var _gp=byId(id), _vp=cgVisPos(_gp), _e1=d.end; if(_gp && (Math.abs(_vp.c-_e1.c)>0.02 || Math.abs(_vp.r-_e1.r)>0.02)) out[id]={pts:[[_vp.c, _vp.r],[_e1.c, _e1.r]], ms:Math.max(200, (LIVE_SECS*1000)-e)}; continue; }   // v877 : de ou il est vu maintenant jusqu'ou il sera vu a la fin, sur le temps qui reste
+    var v1=liveVisEnd(d); var v0=L[id].re||{c:d.f0c, r:d.f0r}; out[id]={pts:[[v0.c, v0.r],[v1.c, v1.r]], ms:Math.max(200, L[id].ms-e)}; }
   return out; }
 var HJ3D_ROLES=['C','LW','RW','LD','RD'];   // v577 : l'ordre de S.lineup (C, AG, AD, DG, DD)
 function hj3dRole(q){ var L=S.lineup && S.lineup[HUMAN_TEAM]; if(q.team!==HUMAN_TEAM || q.type!=='sk' || !L) return ''; var i=L.indexOf(q.id); return i>=0 ? HJ3D_ROLES[i] : ''; }
@@ -13389,7 +13458,8 @@ function hj3dSnapshot(slides){
     if(q._gpark){ pl.c=q._gpark.c; pl.r=q._gpark.r; }   /* v689 : au banc */
     if(goalieTrav(q)) pl.trav=1;   /* v689 : le gardien patine vers son banc / son filet : la 3D le laisse glisser */
     if(q.type==='g') pl.gs=(gkStyle(q)==='butterfly'?'b':'s');   /* v585 : son style, pour ses gestes 3D */   /* v660 : cm et lb -> la 3D dessine sa hauteur et sa largeur (patineurs) */
-    var _ld3=liveDriftOf(q.id); if(_ld3){ if(_ld3.idle) pl.lst=1; else { var _ve=liveVisEnd(_ld3); pl.c=_ve.c; pl.r=_ve.r; pl.lst=2; } }   /* v800 : Live : la 3D le voit deja ou sa derive finit (il y glisse en continu, voir slides) ; un arrete : lst = 1, petits pas sur place ; v826 : lst = 2, il glisse au ralenti -> ses chevrons restent (sa vraie vitesse) */
+    var _ld3=liveDriftOf(q.id); if(_ld3){ if(_ld3.idle) pl.lst=1; else { var _ve=liveVisEnd(_ld3); pl.c=_ve.c; pl.r=_ve.r; pl.lst=2; } }
+    else if(cgVisOn() && !q._gpark){ var _vo3=cgOff(q); if(_vo3){ pl.c+=_vo3.dc; pl.r+=_vo3.dr; } }   /* v877 : Live + glisse continue : sa vraie place a l'ecran (la fraction de case que sa glisse a deja faite) ; au GO il part d'ici */   /* v800 : Live : la 3D le voit deja ou sa derive finit (il y glisse en continu, voir slides) ; un arrete : lst = 1, petits pas sur place ; v826 : lst = 2, il glisse au ralenti -> ses chevrons restent (sa vraie vitesse) */
     players.push(pl); }   /* v577 : sa position (mes joueurs) */   /* v565 : son elan (la 3D ne freine qu'a 0) */   /* v529 : la recette */
   var tip=routeTip(), focus=vFocusCol();
   if(focus==null && S.faceoff && S.faceoff.dotC!=null) focus=S.faceoff.dotC;   // v477 : pendant une mise au jeu, la camera 3D va au point de mise au jeu
@@ -13546,7 +13616,7 @@ function whyPlay(){ if(WHY_ON || !whyShow()) return; var w=WHY, f=null, L=docume
   document.getElementById('whySkip').onclick=function(e){ if(e) e.stopPropagation(); fin(); };
   setTimeout(fin, realMs((f ? f.realMs : 4000)+300)); }
 function liveReslide(){ if(!S.liveDrift || !(S.planning || S.defCommit)) return; var e=liveElapsed(), SL={};   // Live : apres la reprise, chacun repart d'ou il en etait
-  for(var id in S.liveDrift){ var d=S.liveDrift[id]; if(!d.idle && d.L>0.01) SL[id]={ms:Math.round(d.L*d.T*1000), re:liveVisAt(d, e)}; } S._liveSl3d=SL; }
+  for(var id in S.liveDrift){ var d=S.liveDrift[id]; if(d.cg){ SL[id]={cg:1}; continue; } if(!d.idle && d.L>0.01) SL[id]={ms:Math.round(d.L*d.T*1000), re:liveVisAt(d, e)}; } S._liveSl3d=SL; }   // v877 : la glisse continue : il repart de ou il est (cgOff)
 (function(){ var b=document.getElementById('whyBtn'); if(b) b.onclick=function(e){ if(e) e.stopPropagation(); whyPlay(); }; })();
 // v479 : le TIR VISE en 3D. La carte de tir (#shotOverlay) reste le chef d'orchestre (chrono, des, decision, resultat) ;
 // en vue 3D elle devient transparente en haut de l'ecran et Godot montre le tir vu du tireur. Un observateur suit
@@ -13883,7 +13953,7 @@ document.getElementById('setReal').onclick=function(){ REAL_ONLY=!REAL_ONLY; try
   ambStop(); if(SOUND_ON && AMB_ON) ambStart(); };   // le murmure suit le reglage (enregistre ou synthetise)
 document.getElementById('setLive').onclick=function(){ LIVE_SET=!LIVE_SET; try{ localStorage.setItem('hjLive', LIVE_SET?'on':'off'); }catch(e){} this.textContent=LIVE_SET?'On':'Off';   // v798 : Play lit LIVE_SET ; ta carriere (c.live) suit ; le match en cours aussi (au prochain plan)
   if(typeof CAREER!=='undefined' && CAREER){ CAREER.live=LIVE_SET; try{ careerSave(); }catch(e){} }
-  if(typeof S!=='undefined' && S && !S.tut && !S.gameEnded && (S.live!==LIVE_SET) && !S.cont && !(S.planning || S.defCommit || S.animating)) S.live=LIVE_SET; };   /* v874 : un match Continuous reste en Stop */
+  if(typeof S!=='undefined' && S && !S.tut && !S.gameEnded && (S.live!==LIVE_SET) && !(S.planning || S.defCommit || S.animating)) S.live=LIVE_SET; };   /* v874 : un match Continuous reste en Stop ; v877 : plus vrai, Live et Stop marchent tous les deux */
 document.getElementById('setGlide').onclick=function(){ GLIDE_SET=(GLIDE_SET==='cont') ? 'today' : 'cont'; try{ localStorage.setItem('hjGlide', GLIDE_SET); }catch(e){} this.textContent=GLIDE_SET==='cont'?'Continuous':'Today'; };   // v874 : le match en cours ne change pas (S.cont est fixe) ; le prochain Quick Play lit ce reglage
 document.getElementById('setMusic').onclick=musicToggle;   // v732 : coupe / remet la musique tout de suite ; ne touche pas aux sons du jeu
 document.getElementById('setAmb').onclick=function(){ AMB_ON=!AMB_ON; try{ localStorage.setItem('hjAmb', AMB_ON?'on':'off'); }catch(e){} this.textContent=AMB_ON?'On':'Off'; if(AMB_ON) ambStart(); else ambStop(); };
@@ -14597,7 +14667,7 @@ function playPick(k){
   if(PLAY_UI.step==='A'){ PLAY_UI.a=k; PLAY_UI.step='B'; PLAY_UI.msg=''; careerRender(); return; }
   if(k===PLAY_UI.a){ PLAY_UI.msg='Pick a different team for your opponent.'; careerRender(); return; }
   playStart(PLAY_UI.a, k, PLAY_UI.mode); }
-function playStart(a, b, mode){ var pl=playMake(a, b); if(!pl) return; PLAY_NEXT=pl; LIVE_NEXT=(mode==='quick') ? true : LIVE_SET; if(mode==='quick' && GLIDE_SET==='cont'){ CONT_NEXT=true; LIVE_NEXT=false; }   /* v874 : l'essai est en Stop */   /* v798 : Quick Play = Live ; Play = Settings */ TIPS_ARMED=true; _hide('careerOverlay'); _hide('mainMenu'); _hide('settingsPanel'); PG_ARM_NEXT=true; newGame('A'); MSAVE_ON=true; S.pgArm=true;
+function playStart(a, b, mode){ var pl=playMake(a, b); if(!pl) return; PLAY_NEXT=pl; LIVE_NEXT=(mode==='quick') ? true : LIVE_SET; if(mode==='quick' && GLIDE_SET==='cont'){ CONT_NEXT=true; LIVE_NEXT=!!LIVE_SET; }   /* v874 : l'essai est en Stop ; v877 : Live si « Live games » est On, sinon Stop */   /* v798 : Quick Play = Live ; Play = Settings */ TIPS_ARMED=true; _hide('careerOverlay'); _hide('mainMenu'); _hide('settingsPanel'); PG_ARM_NEXT=true; newGame('A'); MSAVE_ON=true; S.pgArm=true;
   if(mode==='quick'){ autoStratDraft(); return; }   // v750 : Quick Play passe aussi par le panneau des lignes (avant : les lignes se faisaient seules)
   }
 // ---- couleurs des equipes (2D) : feuille de style + images des joueurs recolorees ; la 3D les lit dans l'instantane ----
