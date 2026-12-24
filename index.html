@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v877</title>
+<title>Deck 3D v878</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1754,7 +1754,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v877';
+var GAME_VERSION='v878';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -2089,7 +2089,7 @@ function resolveSeq(seq){
     if(_dt0){}   // v492 : pas d'arret : il contourne
     else if(_pb.blocker) pushLog('<b>'+_pb.blocker.name+'</b> stands in the way — '+p.name+' has to stop.');
     else if(_pb.mate) pushLog(p.name+' pulls up behind '+_pb.mate.name+'.');
-    if(!_bend && !_crv && Math.max(Math.abs(atc-p.c), Math.abs(atr-p.r))>stepMax(p)){
+    if(!_bend && !_crv && Math.max(Math.abs(atc-p.c), Math.abs(atr-p.r))>Math.max(stepMax(p), moveBudget(p))){   /* v878 : 7 cases offertes (vitesse 90+) ne sont plus refusees */
       pushLog(p.name+' cannot cover that much ice in one move.');
       var dfX=resolveSeqDefStep(seq);
       if(dfX==='takeover') return;
@@ -5376,7 +5376,7 @@ function stepMax(p){ return (p && p.type==='g') ? 1 : MAX_STEP; }   // patineurs
 // ELAN / INERTIE (v378) : la portee de PATINAGE depend de l'elan mom (separe du speed tir/contact).
 function accelStep(p){ return (((p && p.acceleration100) || 55) >= 70 ? 4 : 3) - (souRed(p) ? 1 : 0); }   /* v716 : sans souffle (rouge) : 1 de moins de gain de vitesse */   // pas d'accel : 3 ou 4 (v416 : +1 pour tous, etait 1 ou 2 ; v624 : encore +1, « 1 case de plus de mouvement minimum a tout le monde »)
 function ceilingMom(p){ return (((p && p.spd) || 4) >= 5 ? 6 : 5) - (souRed(p) ? 1 : 0); }   /* v716 : sans souffle (rouge) : sa vitesse max baisse de 1 */                 // plafond de portee = vitesse de pointe (v624 : 5 ou 6, son choix « Max +1 aussi »)
-function moveBudget(p){ if(p && p.type==='g') return 1; var _b=Math.min(ceilingMom(p), ((p&&p.mom)||0) + accelStep(p)); if(souAiHold(p)) _b=Math.min(_b, Math.max(1, p.mom||0));   /* v716 : l'IA ne fait pas accelerer un patineur a bout de souffle */ var _r=_b-stStep(p, _b), _h=gabH(p); return _h?Math.max(1,_r+_h):_r; }   /* v559 : sonne, 1 case de moins */   // cases atteignables ce tour (TOUT DROIT : le max)
+function moveBudget(p){ if(p && p.type==='g') return 1; var _b=Math.min(ceilingMom(p), ((p&&p.mom)||0) + accelStep(p)); if(souAiHold(p)) _b=Math.min(_b, Math.max(1, p.mom||0));   /* v716 : l'IA ne fait pas accelerer un patineur a bout de souffle */ var _r=_b-stStep(p, _b), _h=spB(p); return _h?Math.max(1,_r+_h):_r; }   /* v878 : la VITESSE decide de la portee (plus la grosseur) */   /* v559 : sonne, 1 case de moins */   // cases atteignables ce tour (TOUT DROIT : le max)
 // v384 LIGNE DE COURSE : l'elan garde depend de l'angle avec la direction du dernier deplacement (p.vel).
 // 0 ou 1 cran de 45 (tout droit / virage doux) = tout ; 2 crans (angle droit) = moitie ; 3-4 (serre / demi-tour) = rien.
 var DIR8R=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];   // les 8 directions dans l'ordre du cercle
@@ -5395,13 +5395,14 @@ function lbCalc(p){ return Math.round(2.2046*(p.cm-100+0.3*(((typeof p.physique=
 function playerLb(p){ if(!p || !p.cm) return 0; if(p.lb==null) p.lb=lbCalc(p); return p.lb; }
 function gabW(p){ if(!p || p.type==='g' || !p.cm) return 0; var w=playerLb(p); return w<=175?-1:w>=200?1:0; }
 function gabH(p){ if(!p || p.type==='g') return 0; return p.size==='S'?-1:p.size==='L'?1:0; }
+function spB(p){ if(!p || p.type==='g') return 0; var v=(typeof p.vitesse==='number')?p.vitesse:60; return v>=90?1:v<60?-1:0; }   /* v878 : bonus de portee de la vitesse (un seul point de verite) */
 function inBrake(s, w){ return s>0 ? Math.max(0, Math.min(3, Math.ceil(s/3)+(w||0))) : 0; }
 function inState(p, st, fc, fr){
   var s=Math.max(0, Math.min(6, st?(st.mom||0):((p&&p.mom)||0))), v=st?st.vel:(p&&p.vel);
   if(!s || (v && !v.dc && !v.dr)) v=null;
   var run=(st&&st.run!=null)?st.run:((p&&p._run!=null)?p._run:3), cap=ceilingMom(p), b=Math.min(cap, s+accelStep(p));
   b-=stStep(p, b); if(p && S && S._huntSlow===p.id && b>1) b--;   /* v559 : sonne ; v560 : le chasseur seme par un plus rapide */
-  var gw=gabW(p), gh=gabH(p); if(gh) b=Math.max(1, b+gh);   /* v656 : grand, une case de plus ; petit, une de moins */
+  var gw=gabW(p), gh=gabH(p), sb=spB(p); if(sb) b=Math.max(1, b+sb);   /* v878 : vitesse 90+ une case de plus, sous 60 une de moins (v656 : c'etait la taille ; gh reste pour les virages) */
   var back=!!v && !!((st&&st.back!=null)?st.back:(p&&p._back)), m=v?inBrake(s,gw):0;
   return {s:s, sc:Math.min(3,run), m:m, m0:m, r:back?Math.min(BACK_MAX,b):b, cap:cap, gw:gw, gh:gh, back:back, v:v, n:0, man:0, sp:[], tags:[], kind:'', x:fc, y:fr};
 }
@@ -25385,11 +25386,11 @@ var TUT_LESSONS=[
       skip:function(){ return !tutMapCan(); }, until:function(){ return !VZOOM; }},   // v460 : le zoom de la glace
     {say:"Whole ice! Tap the map again to zoom back in on the play. You can switch at any time.", hl:['b:vmap'], allow:['b:vmap'],
       skip:function(){ return !tutMapCan(); }, until:function(){ return VZOOM; }},
-    {say:"Tap Roy. Standing still, a player reaches 3 or 4 squares (Roy: 3). The lit squares show where he can go.", hl:['p:A_RO'], allow:['p:A_RO'], until:function(){ return S.sel==='A_RO'; }},   // v624 : +1 case (etait 2 ou 3)
-    {say:"Move Roy to the square 3 ahead (tap it, or drag Roy there), then tap GO.", hl:['c:7,5','b:go'], allow:['c:7,5','r:A_RO','b:go'],   // v656 (son choix) : Roy est petit, 1 case de moins
-      reject:function(){ return tutMovedWrong('A_RO',7,5); }, until:function(){ return tutBackToPlan(1); }},
-    {say:"He kept his speed: now he reaches 5 squares. Move Roy to the square 5 ahead (tap or drag), then GO.", hl:['p:A_RO','c:12,5','b:go'], allow:['p:A_RO','c:12,5','r:A_RO','b:go'],
-      reject:function(){ return tutMovedWrong('A_RO',12,5); }, until:function(){ return tutBackToPlan(2); }},
+    {say:"Tap Roy. Standing still, a player reaches 2 to 5 squares (Roy: 4). The lit squares show where he can go.", hl:['p:A_RO'], allow:['p:A_RO'], until:function(){ return S.sel==='A_RO'; }},   // v624 : +1 case (etait 2 ou 3)
+    {say:"Move Roy to the square 4 ahead (tap it, or drag Roy there), then tap GO.", hl:['c:8,5','b:go'], allow:['c:8,5','r:A_RO','b:go'],   // v878 : la vitesse (78) decide : 4 cases a l'arret (v656 : c'etait la taille, 3)
+      reject:function(){ return tutMovedWrong('A_RO',8,5); }, until:function(){ return tutBackToPlan(1); }},
+    {say:"He kept his speed: now he reaches 6 squares. Move Roy to the square 6 ahead (tap or drag), then GO.", hl:['p:A_RO','c:14,5','b:go'], allow:['p:A_RO','c:14,5','r:A_RO','b:go'],
+      reject:function(){ return tutMovedWrong('A_RO',14,5); }, until:function(){ return tutBackToPlan(2); }},
     {say:"You can also draw a path: press on Roy and drag your finger, then tap GO. A sharp turn costs speed.", hl:['p:A_RO','b:go'], allow:['r:A_RO','b:go'], until:function(){ return tutBackToPlan(3) && S.tut.lastPath; }},
     {say:"A player who does not skate keeps gliding on his speed. Move only Belanger to the lit square, tap GO, and watch Roy glide.", hl:['p:A_BE','c:6,8','b:go'], allow:['p:A_BE','c:6,8','b:go'], until:function(){ return tutBackToPlan(4); }},
     {say:"See? Roy glided on his speed, then slowed down. A player who stops skating loses 2 of speed each plan. Now your turn.", next:true}
@@ -25399,7 +25400,7 @@ var TUT_LESSONS=[
     reset:function(){ tutPlace({A:[['A_RO',4,5,'AG'],['A_BE',4,8,'AD']], B:[], puck:'A_RO', mirror:false}); },
     check:function(){ var p=byId('A_RO'); return !!p && cheb(p,{c:21,r:2})<=1 && !S.currentSeq && !S.animating; },
     fail:function(){ return (S.tut.freePlans||0)>=4 && S.planning && !S.currentSeq; },
-    why:"Not there yet. Skate in straight lines to build speed: 3 squares, then 5. A turn of 90 degrees costs half your speed.",
+    why:"Not there yet. Skate in straight lines to build speed: 4 squares, then 6. A turn of 90 degrees costs half your speed.",
     won:"Speed builds up when you skate straight." } },
 { id:'plan', n:3, title:'The plan', blurb:'The mirror, ghosts, Undo, and a free play after a short skate.',
   setup:function(){ tutPlace({A:[['A_BO',11,5,'C'],['A_RO',11,2,'AG'],['A_BE',11,8,'AD']], B:[], puck:'A_BO', mirror:true}); },
@@ -25416,7 +25417,7 @@ var TUT_LESSONS=[
     reset:function(){ tutPlace({A:[['A_BO',11,5,'C'],['A_RO',11,2,'AG'],['A_BE',11,8,'AD']], B:[], puck:'A_BO', mirror:true}); },
     check:function(){ return (S.tut.freePlans||0)>=1 && !S.currentSeq && !S.animating && S.tut.lastCount<=2 && ['A_BO','A_RO','A_BE'].every(function(id){ return byId(id).c>=13; }); },
     fail:function(){ return (S.tut.freePlans||0)>=1 && S.planning && !S.currentSeq; },
-    why:function(){ return S.tut.lastCount>2 ? "You used 3 actions. Move one winger: the mirror moves the other one for free." : "Not all three crossed the red line. From a stop, a player skates 3 or 4 squares."; },
+    why:function(){ return S.tut.lastCount>2 ? "You used 3 actions. Move one winger: the mirror moves the other one for free." : "Not all three crossed the red line. From a stop, a player skates 2 to 5 squares."; },
     won:"The mirror moves two players with one action." } },
 { id:'pass', n:4, title:'Pass', blurb:'Read the % before you pass. Call for the puck in stride.',
   setup:function(){ tutPlace({A:[['A_BE',9,5,'C'],['A_RO',12,2,'AG',-1],['A_BO',12,8,'AD',-1]], B:[['B_PA',11,7]], puck:'A_BE', mirror:false}); },   // v628 : Roy et Boucher regardent Belanger (de dos = -20 a la reception)
