@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v884</title>
+<title>Deck 3D v885</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1753,7 +1753,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v884';
+var GAME_VERSION='v885';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -2029,6 +2029,7 @@ function resolveSeq(seq){
   if(seq._momRank!==seq.rank){ var _cu=cgCatchUp(seq);   /* v874 : le rattrapage du rang fini */ seqStepMomentum(); seq._momRank=seq.rank; S._rankMoves={}; S._rankDuel={}; S._rankBrush={}; S._arrBeat={}; if(_cu){ killSeq(seq); S.currentSeq=null; glidePickupTakeover(_cu); return; } }   // v432 : nouvelle etape -> nouvelles courses   // v382 : l'elan se construit a chaque etape du plan
   var n=Math.max(seq.atk.length, seq.def.length);
   if(!seq.isBonus) downBegin(seq);   // v679
+  if(contOn() && !seq.isBonus) spHoldStart(seq);   // v885 : un set play qui commence : la retenue, AVANT la glisse de son premier rang
   if(contOn() && !seq.isBonus){ var _cg0=cgRankStart(seq); if(_cg0){ killSeq(seq); S.currentSeq=null; glidePickupTakeover(_cg0); return; } }   // v874 : ceux qui ne patinent pas ce rang glissent (le passeur et le tireur aussi, leur demi-temps)
   if(seq.rank>=n && seq.isBonus){   // v438 : fin de l echappee -> le plan reprend ou il etait (pas de glisse ici)
     downSeqEnd(seq, n); var _o=seq.outer; killSeq(seq); var _own=S.puckOwner?byId(S.puckOwner):null;
@@ -6058,11 +6059,11 @@ function cgSaveAll(){
   var o={own:S.puckOwner, loose:S.puckLoose, sou:S.sou, P:[]};
   S.sou=S.sou ? JSON.parse(JSON.stringify(S.sou)) : S.sou;
   for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.type!=='sk') continue;
-    o.P.push({q:q, c:q.c, r:q.r, mom:q.mom, speed:q.speed, vel:q.vel, facing:q.facing, run:q._run, back:q._back, cg:q._cg ? Object.assign({}, q._cg) : q._cg, sf:q._souForced, sd:q._stepDC}); }
+    o.P.push({q:q, c:q.c, r:q.r, mom:q.mom, speed:q.speed, vel:q.vel, facing:q.facing, run:q._run, back:q._back, cg:q._cg ? Object.assign({}, q._cg) : q._cg, sf:q._souForced, sd:q._stepDC, vo:q._vo}); }
   return o; }
 function cgRestoreAll(o){
   S.puckOwner=o.own; S.puckLoose=o.loose; S.sou=o.sou;
-  for(var i=0;i<o.P.length;i++){ var x=o.P[i], q=x.q; q.c=x.c; q.r=x.r; q.mom=x.mom; q.speed=x.speed; q.vel=x.vel; q.facing=x.facing; q._run=x.run; q._back=x.back; q._cg=x.cg ? Object.assign({}, x.cg) : x.cg; q._souForced=x.sf; q._stepDC=x.sd; } }   // v876 (Alex) : une COPIE a chaque restauration (cgGlide modifie _cg en place : la sauvegarde avancait, le joueur perdait une case au 2e calcul du plan de l'ordi) ; S.sou : cgSaveAll met deja une copie en jeu, l'original n'est jamais modifie ; vel / facing ne sont jamais modifies en place
+  for(var i=0;i<o.P.length;i++){ var x=o.P[i], q=x.q; q.c=x.c; q.r=x.r; q.mom=x.mom; q.speed=x.speed; q.vel=x.vel; q.facing=x.facing; q._run=x.run; q._back=x.back; q._cg=x.cg ? Object.assign({}, x.cg) : x.cg; q._souForced=x.sf; q._stepDC=x.sd; q._vo=x.vo; } }   // v876 (Alex) : une COPIE a chaque restauration (cgGlide modifie _cg en place : la sauvegarde avancait, le joueur perdait une case au 2e calcul du plan de l'ordi) ; S.sou : cgSaveAll met deja une copie en jeu, l'original n'est jamais modifie ; vel / facing ne sont jamais modifies en place
 function cgMirror(p, nc, nr, cmd, noMir){   // le partenaire miroir qui suivra ce patinage (les memes conditions que mirrorMoveNow), avec sa case
   if(!S.mirror || !p || p.type!=='sk') return null; var mp=mirrorPartnerOf(p); if(!mp || isDown(mp)) return null;
   if(noMir && noMir[mp.id]) return null; if(cmd && cmd(mp.id)) return null; if(coversSomeone(mp.id)) return null;
@@ -7019,7 +7020,7 @@ function planTakeover(){
 }
 function startPlan(){
   cineExit(); chWatch();   // CINE : phase de CHOIX -> la camera remonte au plateau du dessus ; v826 : un gros moment qui commence (banniere)
-  S._stxMark=null; S.planning=true; S.atkPlan=[]; S.ghost={}; S.planBeep=0; S.mirrorFree={};   /* v876 : la marque « pas de demi-tour » ne vaut pas au plan suivant */ S.brakes={}; clearSel();   // v493 : personne n'est libere du miroir au depart
+  S._stxMark=null; S.planning=true; S.atkPlan=[]; S.ghost={}; S.planBeep=0; S.mirrorFree={}; SP_C={};   /* v876 : la marque « pas de demi-tour » ne vaut pas au plan suivant */ S.brakes={}; clearSel();   // v493 : personne n'est libere du miroir au depart
   S.planClock = goalieHolding() ? gkPlanSecs(goalieHolding()) : planSecs(); liveStart();   // v798 : Live : 35 s et les glisseurs
   document.getElementById('outcome').innerHTML='<b>Plan up to 3 actions.</b> They stay hidden, then everything resolves at once.';
   setHint('PLAN: pick a player, then a square — or Shoot / Pass. Up to 3 actions.');
@@ -7143,7 +7144,7 @@ function planUndo(){
   if(!S.planning) return;
   if(freshSel()){ S.dangle=false; S.armedFeint=null; clearSel(); setSel(null); return; }
   if(!S.atkPlan.length) return;
-  if(spInPlan()){ S.atkPlan=S.atkPlan.filter(function(x){ return !x.sp; }); S.stratBon=null; S._spPlay=null; delete S.ghost['PUCK']; clearSel(); render(); renderPlanBar(); return; }   // v823 : Undo enleve tout le set play d'un coup (et ses etoiles)
+  if(spInPlan()){ S.atkPlan=S.atkPlan.filter(function(x){ return !x.sp; }); S.stratBon=null; S._spPlay=null; S.ghost=S._spGhost||{}; S._spGhost=null; delete S.ghost['PUCK']; clearSel(); render(); renderPlanBar(); return; }   // v823 : Undo enleve tout le set play d'un coup (et ses etoiles)
   var a=S.atkPlan.pop(); if(a.kind==='chg'){ chgRevertHuman(); S.atkPlan=S.atkPlan.filter(function(x){ return x.kind!=='chg'; }); clearSel();   /* v760 : toutes les actions du changement d'un coup */ render(); renderPlanBar(); return; }   // v751 : Undo enleve le changement (les nouveaux repartent au banc, les sortants reviennent)
   if(a.kind==='strat' || a.kind==='zoneout'){ S.stratBon=null; S.ghost={}; clearSel(); render(); renderPlanBar(); return; }   // v758 : Undo annule la strategie : plus de fantome, tour normal
   if(a.cont){ var _cp=byId(a.id); if(_cp) _cp.route=null; }   // v410 : Undo sur une suite annule le trace
@@ -7758,10 +7759,6 @@ function spOk(q){ return !!q && q.type==='sk' && !!q.onIce && !isDown(q) && stSt
 function spTargetKey(sh, tgt){ if(tgt==='hole') return '5H'; var k=(tgt==='top') ? ['TL', 'TR'] : ['BL', 'BR'], v=function(x){ return shotChance(sh, x)+careerBadgeBz(sh, x)/100; }; return v(k[1])>v(k[0]) ? k[1] : k[0]; }   // haut / bas : le meilleur des deux coins
 function spBonObj(id){ var st=stratStarsOf(id); return st>=2 ? {team:HUMAN_TEAM, pts:CAREER_PD.bon[st-1]/100, id:id, sp:true} : null; }
 function spWithBon(id, fn){ var sv=S.stratBon; S.stratBon=spBonObj(id); try{ return fn(); } finally{ S.stratBon=sv; } }
-// les % affiches = les memes fonctions que les cases Pass / le bouton de cible, etoiles comprises
-function spPcts(s, ids){ return spWithBon(s.id, function(){ var out=[], i; for(i=0;i<ids.length-1;i++) out.push(passOdds(byId(ids[i]), byId(ids[i+1])));
-  var sh=byId(ids[ids.length-1]), k=spTargetKey(sh, s.tgt), pa=byId(ids[ids.length-2]);
-  out.push(Math.round((s.shot==='o' ? spOtProb(sh, {c:pa.c, r:pa.r}, k) : shotOddsDetail(sh, s.shot==='s', k).prob)*100)); return out; }); }
 // v823 : la chance REELLE de marquer d'un one-timer de set play, a la cible k, depuis la case de la passe : (1 - rate la rondelle) x (1 - bloque par le colle) x [precision x la cible + (1 - precision) x la moyenne des cases voisines],
 // chaque cible = la meme suite que onShotTarget pour un one-timer (attendue sur la lecture du gardien). Aucun tirage, aucun effet (S.otSide / S.otInfo / S.oneTimerActive remis). Le trafic devant le filet n'y est pas.
 function spOtProb(sh, from, k){
@@ -7782,26 +7779,125 @@ function spOtProb(sh, from, k){
     var A=Math.max(0, Math.min(1, ot.acc-(pr ? 0.15 : 0))), nb=ADJ[k], m=0; nb.forEach(function(x){ m+=P(x)/nb.length; });
     return (1-ot.whiffP)*(1-(pr ? ot.pressure.blockP : 0))*(A*P(k)+(1-A)*m);
   } finally{ S.otSide=sv[0]; S.otInfo=sv[1]; S.oneTimerActive=sv[2]; } }
+// ===== v885 : LE SET PLAY SUIT LES JOUEURS QUI GLISSENT (le concepteur : « Il faudrait pas que le set play soit gache parce que le gars continue sa route ») =====
+// Le jeu se deplace avec eux : chacun continue sur son elan, la passe va ou il SERA ; meme ordre de passes, meme tir. Un joueur se retient seulement si sa glisse gache le jeu (le 1er porteur : seulement pour ne pas sortir de la zone) : il freine
+// juste assez et paie comme BRAKE, sans couter d'action. On le voit avant : ses % sont ceux des cases projetees, et ses fantomes montrent ou chacun fera son geste.
+var SP_KEEP=0.6, SP_WAIT=1200, SP_C={};   // SP_C : le dernier resultat par jeu (hors de S : rien de plus dans la sauvegarde)
+// le jeu est « bon » si sa reussite vaut au moins 60 % de celle des joueurs restes sur leur case ; le delai avant qu'il parte (on a le temps de voir)
+// qui glisse pendant une passe / un tir : la meme liste que cgRankSet (les deux equipes ; un marqueur actif patine au lieu de glisser ; le coup de defense cache de l'ordi est inconnu)
+function spGlideIds(){ var ex={}; (S.defOrders||[]).forEach(function(o){ if(o && o.order==='mark' && !o.used) ex[o.defId]=true; });
+  return S.pieces.filter(function(q){ return q.type==='sk' && q.onIce && !ex[q.id] && !isDown(q); }).map(function(q){ return q.id; }); }
+// la retenue : il ne garde que la vitesse w (le meme prix que BRAKE : cout(v) - cout(w)) ; il glisse ensuite avec les autres. quiet = projection.
+function spSlow(p, w, quiet){
+  var v=Math.round(p.mom||0); if(!(w<v)) return 0;
+  var pay=cgBrakeCost(p, v)-cgBrakeCost(p, w);
+  if(souOn(p) && pay>0){ p._souForced=true; souSet(p, souOf(p)-pay); }
+  p.mom=w; p._cg=null; if(w<=0) p.speed=0;
+  if(!quiet){ pushLog('<b>'+p.name+'</b> slows down for the set play.'); if(w<=0){ matchEv('brake', {id:p.id}); sfx('brake'); } }
+  return pay; }
+// joue la suite du set play a partir des cases d'AUJOURD'HUI (le meme code que la resolution : cgGlide), puis remet tout. hold = {id: vitesse gardee}.
+// rend {at:[cases de chacun a chaque passe, puis au tir], pcts, succ, valid (receveurs bien places), shoot (tir permis)}
+// cut (la recherche seulement) : null des que cette combinaison ne peut plus battre la meilleure trouvee (receveur mal place, ou reussite deja sous cut) : les % suivants ne sont pas calcules
+function spProject(s, ids, hold, cut, inv){
+  var sv=cgSaveAll(), gh=S.ghost, out={at:[], pcts:[], succ:1, valid:true, shoot:false}, pct=function(x){ out.pcts.push(x); out.succ*=(x||0)/100; return !(cut>0 && out.succ<cut-1e-9) && !(inv>0 && !out.valid && out.succ<inv-1e-9); };
+  try{ return spWithBon(s.id, function(){
+    S.ghost={}; S.puckOwner=ids[0];
+    var k, id, n=ids.length-1, P=ids.map(function(x){ return byId(x); }), snap=function(){ var o={}; P.forEach(function(q){ o[q.id]={c:q.c, r:q.r, mom:q.mom||0}; }); out.at.push(o); };
+    for(id in (hold||{})) spSlow(byId(id), hold[id], true);
+    var gl=spGlideIds();
+    for(k=0;k<n;k++){ cgGlide(gl, 0.5, {quiet:true}); snap();
+      var q=P[k+1];
+      if(!spOk(q) || !inOffZone(q.team, q.c) || (q.team==='A' ? q.c>NET_A : q.c<NET_B) || !inOffZone(P[k].team, P[k].c)) out.valid=false;   // mal place ; ou le passeur a glisse hors de la zone (sa passe vers un coequipier deja entre = hors-jeu)
+      if((cut>0 && !out.valid) || !pct(passOdds(P[k], q))) return null;
+      S.puckOwner=ids[k+1]; }
+    var sh=P[n], from={c:P[n-1].c, r:P[n-1].r};
+    if(s.shot!=='o'){ cgGlide(gl, 0.5, {quiet:true}); snap(); }
+    out.shoot=!!canShootFrom(sh);
+    if(cut>0 && !out.shoot) return null;
+    var key=spTargetKey(sh, s.tgt);
+    if(!pct(Math.round((s.shot==='o' ? spOtProb(sh, from, key) : shotOddsDetail(sh, s.shot==='s', key).prob)*100))) return null;
+    return out; });
+  } finally { S.ghost=gh; cgRestoreAll(sv); } }
+// la retenue la moins chere qui rend le jeu bon ; sinon la meilleure reussite (receveurs bien places d'abord). null = le tireur ne pourrait pas tirer.
+// le 1er porteur : la plus grande vitesse qui le garde dans la zone jusqu'a sa passe (sinon : hors-jeu, ses coequipiers y sont deja) ; null = rien a faire (il y reste, ou il n'y est deja plus, ou freiner n'y change rien)
+function spCarrierHold(id){
+  var q=byId(id), v=Math.round(q.mom||0); if(!(v>0) || !(cgLeft(q)>CG_EPS) || !inOffZone(q.team, q.c)) return null;
+  for(var w=v, lo=cgBrakeW(q, v);w>=lo;w--){ var sv=cgSaveAll(), ok; try{ spSlow(q, w, true); cgGlide(spGlideIds(), 0.5, {quiet:true}); ok=inOffZone(q.team, q.c); } finally { cgRestoreAll(sv); }
+    if(ok) return w<v ? {w:w, cost:cgBrakeCost(q, v)-cgBrakeCost(q, w)} : null; }
+  return null; }
+function spPlanHold(s, ids){
+  var movers=ids.slice(1).map(function(id){ return byId(id); }).filter(function(q){ return Math.round(q.mom||0)>0 && cgLeft(q)>CG_EPS; });
+  var ch=spCarrierHold(ids[0]), hc={}; if(ch) hc[ids[0]]=ch.w;
+  var combos=[{hold:hc, cost:ch ? ch.cost : 0, held:!!ch}];
+  movers.forEach(function(q){ var v=Math.round(q.mom), lo=cgBrakeW(q, v), next=[];
+    combos.forEach(function(x){ for(var w=v;w>=lo;w--){ var h=Object.assign({}, x.hold); if(w<v) h[q.id]=w; next.push({hold:h, cost:x.cost+cgBrakeCost(q, v)-cgBrakeCost(q, w), held:x.held || w<v}); } });
+    combos=next; });
+  combos.sort(function(a, b){ return a.cost-b.cost || (a.held?1:0)-(b.held?1:0); });
+  var stay=null, best=null, i;
+  for(i=0;i<combos.length;i++){
+    var x=combos[i]; if(best && best.tier===2 && x.cost>best.cost) break;
+    var cut=(best && best.tier>=1) ? Math.min(SP_KEEP*stay.succ, best.succ) : 0;
+    var P=spProject(s, ids, x.hold, cut, (best && best.tier===0) ? best.succ : 0); if(!P || !P.shoot) continue;
+    if(stay===null){ if(!movers.length) stay=P; else { var h0=Object.assign({}, hc); movers.forEach(function(q){ h0[q.id]=0; }); stay=spProject(s, ids, h0); } }
+    var tier=P.valid ? (P.succ>=SP_KEEP*stay.succ-1e-9 ? 2 : 1) : 0;
+    if(!best || tier>best.tier || (tier===best.tier && P.succ>best.succ+1e-12)) best={tier:tier, succ:P.succ, pcts:P.pcts, at:P.at, hold:x.hold, cost:x.cost};
+  }
+  return best; }
+// la case ou chacun fera son geste : le 1er a sa passe, un receveur-passeur la ou il recoit, le tireur la ou il tire
+function spGestureCells(ids, at){ var o={}, n=ids.length-1, i; o[ids[0]]=at[0][ids[0]];
+  for(i=1;i<n;i++) o[ids[i]]=at[i-1][ids[i]];
+  o[ids[n]]=at[at.length-1][ids[n]]; return o; }
+// fn avec les joueurs la ou ils seront quand le set play commencera : les cases d'aujourd'hui, ou (5 etoiles, une action deja posee) apres cette action (cgSim : case, elan, direction) ; aucun fantome
+function spAtStart(fn){
+  var plan=(S.atkPlan||[]).filter(function(a){ return !a.sp; });
+  if(plan.length && (!contOn() || cgSkipPlan(plan))) return spAtGhosts(function(){ var g=S.ghost; S.ghost={}; try{ return fn(); } finally{ S.ghost=g; } });
+  var sv=cgSaveAll(), gh=S.ghost;
+  try{ if(plan.length){ cgSim(plan, 0, HUMAN_TEAM);
+      var dt=0; plan.forEach(function(a){ dt+=cgDur(a); }); cgGlide(spGlideIds().filter(function(id){ return byId(id).team!==HUMAN_TEAM; }), dt, {quiet:true}); }
+    S.ghost={}; return fn();
+  } finally { S.ghost=gh; cgRestoreAll(sv); } }
+// la barre se redessine souvent : le resultat est garde tant que rien de ce qui le change n'a bouge
+function spKey(s){
+  var pl=(S.atkPlan||[]).map(function(x){ return [x.kind, x.id, x.toC, x.toR, x.viaC, x.viaR, x.target, x.path ? x.path.length : 0, x.sp?1:0].join(':'); }).join('|');
+  var pc=S.pieces.map(function(q){ if(!q.onIce) return ''; var f=q.facing, v=q.vel, g=q._cg;
+    return [q.id, q.c, q.r, q.mom||0, f?f.dc:'', v?v.dc+','+v.dr:'', q.nostk?1:0, isDown(q)?1:0, stState(q)||'', S.live ? cgTKey(q) : (g ? g.t+'/'+g.m0 : '')].join(','); }).join(';');
+  return [JSON.stringify(s), stratStarsOf(s.id), stratFiveOf(s.id)?1:0, HUMAN_TEAM, pl, pc, S.puckOwner||'', S.sou ? JSON.stringify(S.sou) : '', (S.defOrders||[]).map(function(o){ return o.defId+(o.used?'-':''); }).join()].join('#'); }
 // qui joue ou : normal puis miroir ; toutes les affectations ; la plus courte distance totale, puis le meilleur succes. null = pas en place.
-function spMatchFor(s){ return spAtGhosts(function(){ return spMatchAt(s); }); }
-// 5 etoiles, une action deja posee : chacun est lu a sa case PREVUE (le fantome), pour la place, le tir permis ET les %
+function spMatchFor(s){
+  var key=spKey(s), x=SP_C[s.id];
+  if(x && x.key===key) return x.m;
+  var m=spAtStart(function(){ return spMatchAt(s); });
+  SP_C[s.id]={key:key, m:m}; return m; }
+// 5 etoiles, une action que la glisse ne sait pas projeter (changement) : chacun est lu a sa case PREVUE (le fantome)
 function spAtGhosts(fn){ var sv=[]; S.pieces.forEach(function(p){ var g=S.ghost && S.ghost[p.id]; if(g && typeof g.c==='number' && (g.c!==p.c || g.r!==p.r)){ sv.push([p, p.c, p.r]); p.c=g.c; p.r=g.r; } });
   try{ return fn(); } finally{ sv.forEach(function(x){ x[0].c=x[1]; x[0].r=x[2]; }); } }
 function spMatchAt(s){
   var team=HUMAN_TEAM, cid=ghostOwner(), cp=cid ? byId(cid) : null;
   if(!spOk(cp) || cp.team!==team || !spSitOk(s, team)) return null;
-  var cand=onIceSkaters(team).filter(function(q){ return spOk(q) && q.id!==cp.id; }), best=null;
+  var cand=onIceSkaters(team).filter(function(q){ return spOk(q) && q.id!==cp.id; }), all=[];
   [false, true].forEach(function(mir){
-    var cells=spCells(s, team, mir); if(cheb(ghostOf(cp), cells[0])>1) return;
+    var cells=spCells(s, team, mir); if(cheb(cp, cells[0])>1) return;
     (function rec(i, used, ids, dist){
-      if(i===cells.length){ var sh=byId(ids[ids.length-1]); if(!sh || !canShootFrom(sh)) return;
-        var pc=spPcts(s, ids), succ=1; pc.forEach(function(x){ succ*=(x||0)/100; });
-        if(!best || dist<best.dist || (dist===best.dist && succ>best.succ)) best={s:s, ids:ids.slice(), pcts:pc, dist:dist, succ:succ, mir:mir};
-        return; }
-      for(var k=0;k<cand.length;k++){ var q=cand[k]; if(used[q.id]) continue; var d=cheb(ghostOf(q), cells[i]); if(d>1) continue;
-        used[q.id]=1; ids.push(q.id); rec(i+1, used, ids, dist+d); ids.pop(); delete used[q.id]; } })(1, {}, [cp.id], cheb(ghostOf(cp), cells[0]));
+      if(i===cells.length){ all.push({ids:ids.slice(), dist:dist, mir:mir}); return; }
+      for(var k=0;k<cand.length;k++){ var q=cand[k]; if(used[q.id]) continue; var d=cheb(q, cells[i]); if(d>1) continue;
+        used[q.id]=1; ids.push(q.id); rec(i+1, used, ids, dist+d); ids.pop(); delete used[q.id]; } })(1, {}, [cp.id], cheb(cp, cells[0]));
   });
+  all.sort(function(a, b){ return a.dist-b.dist; });
+  var best=null;
+  for(var i=0;i<all.length;i++){ var c=all[i]; if(best && c.dist>best.dist) break;
+    var h=spPlanHold(s, c.ids); if(!h) continue;
+    if(!best || h.tier>best.tier || (h.tier===best.tier && h.succ>best.succ)) best={s:s, ids:c.ids, dist:c.dist, mir:c.mir, tier:h.tier, succ:h.succ, pcts:h.pcts, at:h.at, hold:h.hold, cost:h.cost, cells:spGestureCells(c.ids, h.at)};
+  }
   return best; }
+// au debut du set play, a la resolution, AVANT la glisse de son premier rang : la retenue est choisie avec les cases de CE moment (une action avant, Live) et payee une seule fois
+function spHoldStart(seq){
+  var a=seq.atk[seq.rank]; if(!a || !a.sp || !a.spFirst || seq._spHeld || seq._spDead || S.puckOwner!==a.id) return;
+  seq._spHeld=true;
+  var s=spById(a.sp); if(!s) return;
+  var ids=[a.id]; seq.atk.forEach(function(e){ if(e && e.sp===a.sp && e.kind==='pass') ids.push(e.target); });
+  if(ids.some(function(id){ return !byId(id) || !byId(id).onIce; })) return;
+  var h=spPlanHold(s, ids); if(!h) return;
+  for(var id in h.hold) spSlow(byId(id), h.hold[id], false); }
 // le plan est-il ouvert pour un set play ? vide ; ou (5 etoiles, qui ne coute que 2) UNE action comptee deja posee
 function spPlanOK(id){ if(!spCareerOn() || !S || !S.planning || S.defCommit || S.autoSim || S.bonus || !stratGate() || (S.puckLoose && S.puckLoose.offside) || spInPlan()) return false;
   var n=planCount(); return n===0 || (n===1 && stratFiveOf(id)); }
@@ -7812,7 +7908,8 @@ function spRowHtml(mode){ var L=spShowList(); if(!L.length) return ''; tipTrigge
   var h='<div class="spbar">';
   L.forEach(function(m){ var s=m.s, st=stratStarsOf(s.id), parts=[], i;
     for(i=0;i<m.pcts.length-1;i++) parts.push('Pass '+m.pcts[i]+'%'); parts.push(SP_SHOT[s.shot]+' '+m.pcts[m.pcts.length-1]+'%');
-    h+='<button class="spgo" data-sp="'+tbEsc(s.id)+'" onclick="spGo(this.getAttribute(\'data-sp\'))"><b>⚡ '+tbEsc(s.name.toUpperCase())+(st ? ' <span class="stars">'+'★'.repeat(st)+'</span>' : '')+'</b><small>'+tbEsc(parts.join(' → '))+'</small></button>'; });
+    var cost=Math.round(m.cost), tail=cost>0 ? ' · −'+cost+' end.' : '';   // v885 : la retenue d'un joueur
+    h+='<button class="spgo" data-sp="'+tbEsc(s.id)+'" onclick="spGo(this.getAttribute(\'data-sp\'))"><b>⚡ '+tbEsc(s.name.toUpperCase())+(st ? ' <span class="stars">'+'★'.repeat(st)+'</span>' : '')+'</b><small>'+tbEsc(parts.join(' → ')+tail)+'</small></button>'; });
   return h+'</div>'; }
 function spGo(id){
   var s=spById(id); if(!s || spLocked(CAREER, id) || !spPlanOK(id)) return;
@@ -7823,9 +7920,13 @@ function spGo(id){
   else { var sh={kind:'shoot', id:ids[ids.length-1], sp:id, spTgt:s.tgt}; if(s.shot==='s') sh.slap=true; es.push(sh); }
   es.forEach(function(e, k){ e.spCost=cost; e.spB=bon; if(k===0) e.spFirst=true; });
   S.stratBon=bon; S.atkPlan=S.atkPlan.concat(es);
+  // v885 : les fantomes = la case ou chacun fera son geste (Undo remet les fantomes d'avant)
+  S._spGhost=JSON.parse(JSON.stringify(S.ghost||{})); if(!S.ghost) S.ghost={};
+  for(var gid in m.cells){ var cl=m.cells[gid], q=byId(gid); if(cl.c!==q.c || cl.r!==q.r) S.ghost[gid]={c:cl.c, r:cl.r, sp:true}; else delete S.ghost[gid]; }
   clearSel(); render(); renderPlanBar();
   setHint('Set play: '+s.name+'. Plan complete — resolving...');
-  setTimeout(function(){ if(S.planning && spInPlan()) resolvePlan(); }, 350);   // comme un plan plein : se joue tout seul, annulable (Undo) pendant ce court instant
+  var tk=(S._spTk=(S._spTk||0)+1);   // un Undo puis un nouveau toucher : le vieux delai ne compte plus
+  setTimeout(function(){ if(S.planning && spInPlan() && S._spTk===tk) resolvePlan(); }, realMs(SP_WAIT));   // comme un plan plein : se joue tout seul, annulable (Undo) pendant ce court instant
 }
 // au debut de CHAQUE etape du set play : le 1er a la rondelle ; chacun apres lui a reussi sa passe (S._spOK) ; le tireur peut tirer. Sinon le jeu est fini : le reste est jete (l'etape devient vide).
 function spHook(seq, a){
