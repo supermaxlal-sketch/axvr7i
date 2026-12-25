@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v881</title>
+<title>Deck 3D v882</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1755,7 +1755,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v881';
+var GAME_VERSION='v882';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -1917,13 +1917,19 @@ function huntShown(){
   return null; }
 // v383 : le CHASSEUR IA colle au porteur tente une reprise (une fois par echange). On le rend comme
 // "defenseur de ce temps" : les appelants passent deja par resolveSeqContact -> resolveCheck.
+function hunterTime(){ var s=S.currentSeq; return s ? s.id+':'+s.rank : null; }
 function hunterReady(){
   if(!S.defOrders || !S.puckOwner) return null;
   var car=byId(S.puckOwner); if(!car) return null;
   for(var i=0;i<S.defOrders.length;i++){ var o=S.defOrders[i];
     if(!o.hunt || o.tried) continue;
     var h=byId(o.defId);
-    if(h && h.onIce && !isDown(h) && h.team!==car.team && touch(h, car)){ o.tried=true; return h; }
+    if(h && h.onIce && !isDown(h) && h.team!==car.team && touch(h, car)){ o.tried=true; if(contOn()) S._hrAt=hunterTime(); return h; }
+  }
+  for(var j=0;j<S.defOrders.length;j++){ var g=S.defOrders[j];   // v882 : le gardien d'ecart affronte (une fois par echange) quand il ne recule plus ; jamais au meme temps que le chasseur
+    if(!g.gapk || g.used || g.tried || g.gapOn || S._hrAt===hunterTime()) continue;
+    var k=byId(g.defId);
+    if(k && k.onIce && !isDown(k) && k.team!==car.team && touch(k, car)){ g.tried=true; S._hrAt=hunterTime(); return k; }
   }
   return null;
 }
@@ -3603,6 +3609,7 @@ function applyMoveKinematics(p, fromC, fromR, toC, toR){
 var AI_PIVOT_BACK=3;   // v624 : son choix v552 (« 3 cases et plus ») garde -- n'est plus lie a BACK_MAX (passe a 4)
 function aiTurnAround(p, fromC, fromR, toC, toR){
   if(!p || p.type!=='sk' || p.team!==AI_TEAM || S.tut) return;
+  if(S._gapHold===p.id) return;   // v882 : le chasseur qui garde son ecart ne tourne pas le dos au porteur (le pivot v880 decide du bon moment)
   var dc=Math.sign(toC-fromC), f=facingOf(p);
   if(!dc || dc!==-f.dc) return;
   if(S.puckOwner!==p.id && Math.max(Math.abs(toC-fromC), Math.abs(toR-fromR))<AI_PIVOT_BACK) return;
@@ -8054,9 +8061,9 @@ function huntLag(o, marked){ if(!marked) return null; var was=o.seen ? o.seen[ma
   for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.team===marked.team && q.onIce) now[q.id]={c:q.c, r:q.r}; }
   o.seen=now; return was || null; }
 function huntOutrun(car, h){ return ((car && car.vitesse)||60) > ((h && h.vitesse)||60); }
-function huntBite(h, rk){ var o=S.defOrders||[]; for(var i=0;i<o.length;i++){ if(o[i].hunt && !o[i].used && o[i].defId===h.id){ o[i].biteTo=rk+1; pushLog('<b>'+h.name+'</b> bites on the fake!'); } } }
+function huntBite(h, rk){ var o=S.defOrders||[]; for(var i=0;i<o.length;i++){ if((o[i].hunt || o[i].gapk) && !o[i].used && o[i].defId===h.id){ o[i].biteTo=rk+1; pushLog('<b>'+h.name+'</b> bites on the fake!'); } } }
 function huntBiteOnDeke(carId){ var c=byId(carId), sq=S.currentSeq, rk=sq ? sq.rank : 0, o=S.defOrders||[]; if(!c || S.puckOwner!==carId) return;
-  for(var i=0;i<o.length;i++){ var h=o[i].hunt && !o[i].used ? byId(o[i].defId) : null; if(h && h.team!==c.team) huntBite(h, rk); } }
+  for(var i=0;i<o.length;i++){ var h=(o[i].hunt || o[i].gapk) && !o[i].used ? byId(o[i].defId) : null; if(h && h.team!==c.team) huntBite(h, rk); } }
 // v880 (son constat : « un joueur qui recule reste a reculons pendant que l'adversaire qu'il suit le depasse ») : le PIVOT AUTOMATIQUE. Glisse continue seulement. Un patineur a reculons qui suit un adversaire
 // (ordre mark, 'PUCK' ou chasseur de l'IA) et que cet adversaire a DEPASSE -- sur l'axe des colonnes vers SON filet, l'adversaire est au moins HARD.over case plus pres de ce filet que lui, au debut de la poursuite
 // de ce temps -- se tourne de face, une seule fois : sa vitesse est coupee de moitie (minimum 1), plus de BACK_SPEED / BACK_MAX ; aucun geste ni endurance de plus (la vitesse perdue est le prix).
@@ -8083,17 +8090,58 @@ function markPivotFront(marker, marked, from, cell){
   marker.mom=Math.max(1, Math.floor(marker.mom/2)); marker._back=false; marker._run=0; marker._cg=null; marker.facing={dc:gd, dr:0};
   if(S.currentSeq){ if(!S.currentSeq._pvn) S.currentSeq._pvn=S._pvn=(S._pvn||0)+1; marker._pivSeq=S.currentSeq._pvn; }   /* un numero de plan, pas le plan : la sauvegarde du match */ var H=S._hs||(S._hs={piv:0, pivAnt:0}); H.piv++; if(ant) H.pivAnt++; (S._pivChk||(S._pivChk=[])).push({m:marker.id, o:marked.id, gc:gc, ant:ant});
   pushLog('<b>'+marker.name+'</b> turns to chase '+marked.name+'.'); return true; }
-function markPursue(marker, marked, from, hunt){   // le marqueur se deplace vers la case cote-but du marque (portee = elan, evite l'occupation)
+// v882 : GARDER SES DISTANCES (gap control, etape 1). Le GARDIEN D'ECART de l'ordi seulement (gapKeeper, order gapk), glisse continue seulement ; le chasseur ne change pas. Face a un porteur lance vers son filet, il reste DEVANT lui, cote but.
+// Fonction pure, sans de, ecrite pour les deux camps. Elle ne lit que le visible au debut du temps : la case vue (from, un pas en retard, v560), la direction (vel), l'elan (mom) et les cases des autres ; jamais le trace, le plan ni les ordres.
+// Il estime ou est le porteur : la case vue + la vitesse jugee (mom x hardSee : le faible sous-estime), puis ou il sera a la fin de ce temps s'il continue tout droit (comme le pivot v880) : l'ecart se compte de la.
+// Rend {c, r, gap, two} ou null = la cible d'aujourd'hui. o.gapOn : il gardait un ecart le temps d'avant ; si le porteur ralentit, coupe ou revient, l'ecart se resserre a 1 (il met la pression sans abandonner son cote du but).
+var GAP={min:3, fast:5, near:2, far:3, stop:4, shot:6, inner:1, mate:2};   // min / fast : vitesse jugee ; near / far : l'ecart en cases ; stop : colonnes de sa ligne de but ou il monte sur lui ; shot : distance de tir dangereuse ; inner : rangees vers le centre ; mate : un coequipier au plus autant de colonnes derriere = 2 contre 1
+function gapKeeper(team, car, hunter){   // v882 : LE GARDIEN D'ECART : un patineur du cote de son but par rapport au porteur, un DG / DD de preference, sinon le plus proche du couloir du porteur ; jamais le chasseur. null = la defense d'avant
+  if(!contOn() || !car || car.type!=='sk') return null;
+  var gc=ownGoalCol(team), dop=Math.abs(car.c-gc), side=[], best=null, bk=1e9;
+  for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.onIce && q.type==='sk' && q.team===team && !isDown(q) && Math.abs(q.c-gc)<dop) side.push(q); }
+  if(inOffZone(car.team, car.c) && !((car.mom||0)>=1) && side.length>=2) return null;   // porteur arrete en zone offensive, la defense installee : comme avant
+  for(var j=0;j<side.length;j++){ var d=side[j]; if(d===hunter) continue;
+    var k=((d.pos==='D' || d.role==='DG' || d.role==='DD') ? 0 : 10000) + Math.abs(d.r-car.r)*100 + Math.abs(d.c-car.c);
+    if(k<bk){ bk=k; best=d; } }
+  return best; }
+function gapCell(marker, marked, from, o){
+  if(!contOn() || !o || !o.gapk || !marker || !marked || marker.type!=='sk' || marked.type!=='sk') return null;
+  var gc=ownGoalCol(marker.team), gd=Math.sign(ownGoalCol(marker.team)-ownGoalCol(marked.team)), v=marked.vel;
+  var toward=!!v && v.dc===gd, mom=toward ? (marked.mom||0) : 0, j=mom*hardSee(marker);   // declenche a la vitesse reelle, taille selon la vitesse jugee
+  var ref=from||marked, ec=Math.max(0, Math.min(COLS-1, ref.c+(from ? gd*Math.round(j) : 0))), er=ref.r;
+  var dop=Math.abs(ec-gc), real=Math.abs(marked.c-gc), dm=Math.abs(marker.c-gc);
+  if((gc-ec)*gd<=0 || (gc-marker.c)*gd<0 || dm>=real || real<=GAP.stop) return null;   // depasse, ou le porteur est deja pres du filet : il va sur lui (poursuite / Cover)
+  var gap, dist;
+  if(ownZone(marked.team, marked.c)){   // encore dans sa zone : devant la sortie prevue, sans traverser la ligne rouge
+    var exit=marked.team==='A' ? BLUE_B+1 : BLUE_A-1; gap=GAP.far; dist=Math.min(Math.abs(exit-gc)-gap, Math.floor((COLS-1)/2)); }
+  else { gap=mom>=GAP.min ? (j>=GAP.fast-1e-9 ? GAP.far : GAP.near) : 1;
+    if(dop+Math.floor(Math.abs(er-CTR_R)/2)<=GAP.shot) gap=1;   // tir dangereux : il colle
+    dist=Math.max(1, dop-Math.round(j))-gap; }
+  var tc=gc-gd*Math.max(GAP.stop, dist), tr=er+Math.sign(CTR_R-er)*Math.min(GAP.inner, Math.abs(CTR_R-er)), mate=null, md=1e9, back=false;   // jamais dans la peinture : a GAP.stop il s'arrete et affronte
+  for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(!q.onIce || q.type!=='sk' || q===marker || q===marked || isDown(q)) continue;
+    var d=Math.abs(q.c-gc);
+    if(q.team===marker.team){ if(d<=dop) back=true; }
+    else if(d<=dop+GAP.mate){ var k=d*100+Math.abs(q.r-CTR_R)+q.r/100; if(k<md){ md=k; mate=q; } } }
+  var two=!!mate && !back;
+  if(two){ var lane=(er+mate.r)/2, mid=(tr+lane)/2; tr=mid<CTR_R ? Math.ceil(mid-1e-9) : Math.floor(mid+1e-9); }
+  if(!onIce(tc, tr) || netBetween({c:tc, r:tr}, marked)) return null;
+  return {c:tc, r:tr, gap:gap, two:two}; }
+function markPursue(marker, marked, from, hunt, ord){   // le marqueur se deplace vers la case cote-but du marque (portee = elan, evite l'occupation)
   if(!marker||!marked||!marker.onIce||!marked.onIce) return false;
   var cell=markGoalSideCell(from||marked, marker.team, marker), oc=marker.c, orr=marker.r;   // v560 : le chasseur, un pas en retard (from)
   if(S._pivChk){ for(var _pk=S._pivChk.length-1;_pk>=0;_pk--){ var _pc=S._pivChk[_pk]; if(_pc.m===marker.id && _pc.o===marked.id){ if(_pc.ant){ var _H=S._hs; if(Math.abs(marked.c-_pc.gc)<Math.abs(marker.c-_pc.gc)) _H.antPassed=(_H.antPassed||0)+1; else _H.antNot=(_H.antNot||0)+1; } S._pivChk.splice(_pk,1); } } }   // v880 : mesure : l'attaquant a-t-il vraiment depasse ?
+  var gp=(ord && ord.gapk) ? gapCell(marker, marked, from, ord) : null; if(gp) cell=gp; if(ord && ord.gapk) ord.gapOn=!!(gp && gp.gap>1);   // v882 : il garde son ecart (avant le pivot v880 : en reculant il peut s'en servir)
   var _piv=markPivotFront(marker, marked, from, cell);   // v880 : depasse, il se retourne avant de patiner
   S._huntSlow=(hunt && huntOutrun(marked, marker)) ? marker.id : null;   // v560 : plus rapide que lui -> 1 case de moins
-  var spot=aiSlide(marker, cell.c, cell.r, {}, hunt); S._huntSlow=null;   /* v654 : l'IA anticipe (selon sa defense) */
+  var spot=aiSlide(marker, cell.c, cell.r, {}, gp ? false : hunt); S._huntSlow=null;   /* v654 : l'IA anticipe (selon sa defense) ; v882 : un ecart = il veut y etre, pas passer dessus */
   if(spot.c===oc && spot.r===orr) return false;
+  var gd=Math.sign(ownGoalCol(marker.team)-ownGoalCol(marked.team)), mdc=Math.sign(spot.c-oc), faced=!_piv && facingOf(marker).dc===-gd;   // v882 : il regardait le porteur
+  S._gapHold=(gp && mdc===gd) ? marker.id : null;   // v882 : en reculant vers son filet il reste face au jeu (aiTurnAround ne le retourne pas)
   skateToSpot(marker, spot);   // v383 : suivre son homme = patiner (il prend de la vitesse) ; v408 : courbe possible
+  S._gapHold=null;
+  if(gp && faced && marker.facing && marker.facing.dc===gd){ marker.facing={dc:-gd, dr:0}; if(mdc){ marker._back=(mdc===gd); if(marker._inA) marker._inA.back=marker._back; } }   // v882 : un pas de cote ou un petit detour ne lui fait pas tourner le dos
   if(_piv){ var _pf=marker._prof; if(_pf && _pf.tg && _pf.tg.length) _pf.tg[0]='front'; var _ev=S.match&&S.match.events, _el=_ev&&_ev[_ev.length-1]; if(_el && _el.e==='skate' && _el.id===marker.id && _el.tg && _el.tg.length) _el.tg[0]='front'; }   // v880 : la 3D retourne son corps pendant sa course (le tag « front » du pas)
-  return true;
+  return (gp && gp.gap>1) ? 'gap' : true;
 }
 function markPursueAll(seq, only){   // a chaque temps : chaque marqueur poursuit son homme (un marque plus rapide decroche)
   if(!only && seq){ if(seq.markDone===seq.rank) return; seq.markDone=seq.rank; }
@@ -8103,11 +8151,13 @@ function markPursueAll(seq, only){   // a chaque temps : chaque marqueur poursui
     var _lm=null; if(only){ for(var _k=0;_k<only.length;_k++){ if(only[_k].defId===o.defId) _lm=only[_k]; } if(!_lm) continue; }   // v757 : rattrapage des marqueurs arrives trop tard
     else if(seq && seq._skipMark && seq._skipMark.indexOf(o.defId)>=0) continue;   // v757 : ils patinent apres l'action rapide
     var marker=byId(o.defId), marked=_lm ? byId(_lm.markedId) : markTargetOf(o);   // v383 : 'PUCK' -> le porteur courant
-    var from=o.hunt ? huntLag(o, marked) : null;   // v560 : le chasseur vise ou il etait au debut de l'action d'avant
+    var from=(o.hunt || o.gapk) ? huntLag(o, marked) : null;   // v560 : le chasseur vise ou il etait au debut de l'action d'avant
     if(S._shook && S._shook.id===(marked?marked.id:o.markId) && seq && S._shook.rank===seq.rank) continue;   // seme ce temps : le marqueur ne suit pas
-    if(o.hunt && o.biteTo!=null && seq && seq.rank<=o.biteTo) continue;   // v560 : il a mordu a la feinte
+    if((o.hunt || o.gapk) && o.biteTo!=null && seq && seq.rank<=o.biteTo) continue;   // v560 : il a mordu a la feinte
     if(marker&&marked&&marker.onIce&&!isDown(marker)&&marked.onIce&&marker.team!==marked.team){
-      if(markPursue(marker, marked, from, o.hunt)) pushLog('<span style="color:#ff8fbf">Cover</span>: '+marker.name+' stays with '+marked.name+'.');
+      var _mp=markPursue(marker, marked, from, o.hunt || o.gapk, o);
+      if(_mp==='gap'){ var _sq=seq || S.currentSeq; if(!_sq || _sq._gapSaid!==marker.id){ if(_sq) _sq._gapSaid=marker.id; pushLog('<b>'+marker.name+'</b> keeps his gap on '+marked.name+'.'); } }   // v882 : une fois par plan
+      else if(_mp) pushLog('<span style="color:#ff8fbf">Cover</span>: '+marker.name+' stays with '+marked.name+'.');
     }
   }
 }
@@ -8693,7 +8743,9 @@ function commitHiddenDefense0(){
     if(hunter){ S.defOrders.push({defId:hunter.id, order:'mark', markId:'PUCK', used:false, hunt:true, tried:false});
       pushLog('<b>'+hunter.name+'</b> hunts the puck carrier.'); }
     var inZone=inOffZone(carrier.team, carrier.c);
-    if(rest[0]) targets.push({d:rest[0], role:'lane', tc:pred.c, tr:pred.r, ord:((inZone||press>=1)?'block':null)});
+    var keep=_gk1 ? null : gapKeeper(defTeam, carrier, hunter);   // v882 : en glisse continue, un gardien d'ecart a la place du couloir (meme nombre d'actions)
+    if(keep){ S.defOrders.push({defId:keep.id, order:'mark', markId:'PUCK', used:false, gapk:true, tried:false}); rest=rest.filter(function(d){ return d!==keep; }); rest.unshift(keep); }
+    else if(rest[0]) targets.push({d:rest[0], role:'lane', tc:pred.c, tr:pred.r, ord:((inZone||press>=1)?'block':null)});
     if(rest[1]){ var th3=mostDangerousAttacker(carrier.team); targets.push({d:rest[1], role:'threat', tc:th3?th3.c:pred.c, tr:th3?th3.r:pred.r, ord:(press>=2?'block':null)}); }
     if(press>=1 && !S._pressLogged){ pushLog('<span style="color:#ffb36b">'+TEAM_NAME[defTeam]+' are pressing</span> — they need the puck back.'); S._pressLogged=true; }
   } else if(press>=1){
@@ -9838,7 +9890,7 @@ function endsCol(c){ return S.ends ? COLS-1-c : c; }     // une colonne du batim
 function penLineupBack(p){ var lu=S.lineup && S.lineup[p.team]; if(!lu || !lu.length || lu.indexOf(p.id)>=0) return true;   // v589 : de retour, il reprend le poste laisse vide pour lui
   var k=lu.indexOf(null); if(k<0) return false;   // aucun poste vide : il reste au banc (jamais un 6e joueur)
   lu[k]=p.id; p.role=LINEUP_ROLES[k]; if(S.draftUsed && S.draftUsed[p.team]) S.draftUsed[p.team][p.id]=true; return true; }
-function penHunter(id){ var o=S.defOrders||[]; for(var i=0;i<o.length;i++) if(o[i].hunt && o[i].defId===id) return true; return false; }
+function penHunter(id){ var o=S.defOrders||[]; for(var i=0;i<o.length;i++) if((o[i].hunt || o[i].gapk) && o[i].defId===id) return true; return false; }
 function penDeliberate(p){ return !!p && (!!hasOrder(p.id,'check') || penHunter(p.id)); }
 function penFoul(checker, carrier, run){ if(carrier && carrier.type==='g') return 'goalie';   /* v631 : toucher le gardien = toujours une penalite (LNH) */ return Math.sign(checker.c-carrier.c)===-dir(carrier.team) ? 'behind' : null; }   // dans le dos seulement (v796 : plus de charge) ; `run` ne compte plus
 function penRisk(checker, carrier, run){ var f=penFoul(checker, carrier, run); if(f==='goalie') return 1; return f==='behind' ? PEN_P_BEHIND : 0; }
@@ -11928,7 +11980,7 @@ function chgAiMaybe(team){
 function chgTrimPlan(plan, team){ if(!plan || !S._chgAi || !S._chgAi[team]) return plan;   // son plan garde PLAN_N moins les actions du changement
   var n=0, out=[], keep=Math.max(0, PLAN_N-S._chgAi[team]); for(var i=0;i<plan.length;i++){ var a=plan[i]; if(!a) continue; if(!a.att){ if(n>=keep) break; n++; } out.push(a); }
   plan.length=0; out.forEach(function(a){ plan.push(a); }); return plan; }
-function chgTrimDef(team){ if(!S._chgAi || !S._chgAi[team] || S._stratAiDef) return; /* v763 : sa strategie = UNE action apres un changement des 5 : on ne la coupe pas */ var h=S.hiddenDef||[], hun=(S.defOrders||[]).filter(function(o){ return o.hunt; }).length; var keep=Math.max(0, PLAN_N-S._chgAi[team]); while(h.length && h.length+hun>keep) h.pop(); }
+function chgTrimDef(team){ if(!S._chgAi || !S._chgAi[team] || S._stratAiDef) return; /* v763 : sa strategie = UNE action apres un changement des 5 : on ne la coupe pas */ var h=S.hiddenDef||[], hun=(S.defOrders||[]).filter(function(o){ return o.hunt || o.gapk; }).length; var keep=Math.max(0, PLAN_N-S._chgAi[team]); while(h.length && h.length+hun>keep) h.pop(); }
 function nearestSkater(team,c,r){ var best=null,bd=1e9; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.onIce&&q.type==='sk'&&q.team===team){ var dd=Math.abs(q.c-c)+Math.abs(q.r-r); if(dd<bd){bd=dd;best=q;} } } return best; }
 function pieceAtExcept(c,r,id){ var p=pieceAt(c,r); return (p&&p.id!==id)?p:null; }
 function clearDot(c,r,exceptId){ if(!pieceAtExcept(c,r,exceptId)) return {c:c,r:r}; for(var rad=1;rad<=5;rad++){ for(var dr=-rad;dr<=rad;dr++)for(var dc=-rad;dc<=rad;dc++){ var x=c+dc,y=r+dr; if(x>=0&&x<COLS&&y>=0&&y<ROWS&&!pieceAtExcept(x,y,exceptId)) return {c:x,r:y}; } } return {c:c,r:r}; }
