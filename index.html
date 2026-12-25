@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v882</title>
+<title>Deck 3D v883</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1755,7 +1755,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v882';
+var GAME_VERSION='v883';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -5442,16 +5442,17 @@ function inState(p, st, fc, fr){
   var gw=gabW(p), gh=gabH(p), sb=spB(p); if(sb) b=Math.max(1, b+sb);   /* v878 : vitesse 90+ une case de plus, sous 60 une de moins (v656 : c'etait la taille ; gh reste pour les virages) */
   var back=!!v && !!((st&&st.back!=null)?st.back:(p&&p._back)), m=v?inBrake(s,gw):0;
   var hd=!!(p && p.type==='sk' && contOn()), en=(st && st.en!=null) ? st.en : (hd ? souOf(p) : 1e9);   // v880 : le virage force a la bande (glisse continue seulement) ; en : son endurance (celle projetee du plan)
-  return {s:s, sc:Math.min(3,run), m:m, m0:m, r:back?Math.min(BACK_MAX,b):b, cap:cap, gw:gw, gh:gh, back:back, v:v, n:0, man:0, sp:[], tags:[], kind:'', x:fc, y:fr, hd:hd, hf:0, en:en, hp:p?p.id:null, hs:0, hpay:0, hsh:0, hout:0, hbd:0};
+  return {s:s, sc:Math.min(3,run), m:m, m0:m, r:back?Math.min(BACK_MAX,b):b, cap:cap, gw:gw, gh:gh, back:back, v:v, n:0, man:0, sp:[], tags:[], kind:'', x:fc, y:fr, hd:hd, hf:0, en:en, hp:p?p.id:null, hs:0, hpay:0, hsh:0, hout:0, hbd:0, hv:null, v0:v};
 }
 // v880 (son constat : lance a 4-6 a une case de la bande, 0 case sure ; « un joueur qui arrive a la bande ralentit ») : LE VIRAGE FORCE. Glisse continue seulement. Quand la bande est trop proche pour
 // freiner (moins de a.m cases de glace droit devant), un virage de 45 ou 90 degres, refuse ailleurs, est permis : il sort lentement (le poids compte), ne reaccelere pas, 3 cases au plus, et paie
 // l'endurance UNE fois. Constantes ici, nulle part ailleurs.
-var HARD={pay:0.5, cap:3, len:3, over:1, see:[[50, 0.6], [75, 0.8], [95, 1]], ahead:3};   // pay : la part du frein de sa vitesse ; cap : vitesse de sortie au plus ; len : cases en tout depuis le virage ; over : cases de depassement pour le pivot automatique (C) ; see : la part de la vitesse visible de l'adversaire qu'il juge, selon sa defense (lineaire entre les points) ; ahead : temps calcules d'avance (pivot anticipe)
+var HARD={pay:0.5, cap:3, len:3, save:2, gain:2, over:1, see:[[50, 0.6], [75, 0.8], [95, 1]], ahead:3};   // pay : la part du frein de sa vitesse ; cap : vitesse de sortie au plus ; len : cases en tout depuis le virage ; save : (v883) les cases qu'il faut gagner sur l'arrivee ordinaire pour que la case devienne orange ; gain : (v883) les cases que l'IA doit gagner pour choisir un virage force en pleine glace ; over : cases de depassement pour le pivot automatique (C) ; see : la part de la vitesse visible de l'adversaire qu'il juge, selon sa defense (lineaire entre les points) ; ahead : temps calcules d'avance (pivot anticipe)
 function inIceAhead(a){ var n=0, x=a.x+a.v.dc, y=a.y+a.v.dr; while(n<a.m && onIce(x,y)){ n++; x+=a.v.dc; y+=a.v.dr; } return n; }   // les cases de glace droit devant lui (on n'a pas besoin de compter plus que a.m)
-// v880 : LA SEULE fonction qui sait ou le virage force est permis (ici : la bande est trop proche pour freiner). La v881 la remplacera (partout sur la glace) ; rien d'autre ne suppose la bande proche.
+// v880 : LA SEULE fonction qui sait ou le virage force est permis. v883 (son choix : « on peut faire des virages force partout sur la glace ») : PARTOUT -- des qu'il CHOISIT (case orange, trace dessine, visee de l'ordi).
+// a.auto : un patinage que le jeu calcule seul (miroir, contournement, strategie, course a la rondelle, case sans trajet) garde la regle d'avant (la bande seulement) : il ne paie jamais un virage que personne n'a demande.
 function hardBoards(a){ return inIceAhead(a)<a.m; }   // la bande est vraiment proche (les mots « boards » en dependent)
-function hardNear(a){ return hardBoards(a); }
+function hardNear(a){ return !a.auto || hardBoards(a); }
 // v880 : le prix et la vitesse de sortie passent par ces DEUX fonctions : le seul endroit ou une cote (Skating) pourra jouer plus tard (aucune cote maintenant)
 function hardPay(p, v){ return Math.round(HARD.pay*cgBrakeCost(p, v)); }   // la moitie du frein de sa vitesse au virage
 function hardOut(p, v, missing){ var gw=gabW(p), base=Math.ceil(v*(gw>0?3:gw<0?5:4)/6); return Math.max(1, Math.min(HARD.cap, base-missing)); }   // la formule du virage serre avec le poids, moins 1 par case de freinage qui manque, au plus 3 (dans cet ordre : sinon le poids et la vitesse ne changent presque rien)
@@ -5477,9 +5478,11 @@ function inStep(a, t){
 // un pas de plus : '' s'il passe, sinon pourquoi non ('far' : plus de portee ; 'turn' : virage ; 'wide' : droit derriere)
 function inPush(a, p, dc, dr){
   if(a.r<=0) return 'far';
+  if(a.hf && !a.hbd && a.hv && turnSteps(a.hv,dc,dr)>2) return 'turn';   // v883 (son choix : couper sec DE COTE) : en pleine glace, apres le virage force il ne s'eloigne jamais de plus de 90 degres de sa direction du debut : pas de demi-tour
   var t=a.v?turnSteps(a.v,dc,dr):0;
   if(!a.n && !a.back && dc && p && dc===-facingOf(p).dc && (!a.v || a.v.dc===dc)){ a.back=true; a.r=Math.min(a.r,BACK_MAX); }   // derriere son regard, sans virage : il recule (v552)
   var nx=inStep(a, t); if(!nx) return t===4?'wide':'turn';
+  if(nx.hf){ if(!nx.hbd && a.v0 && turnSteps(a.v0,dc,dr)>2) return 'turn'; a.hv=nx.hbd ? a.v : (a.v0||a.v); }   // v883 : sa direction du debut du deplacement (pour revenir derriere, il faut freiner)
   a.s=nx.s; a.sc=nx.sc; a.r=nx.r; a.m=nx.m; a.back=nx.back; a.kind=nx.kind; a.v={dc:dc, dr:dr}; a.n++; a.x+=dc; a.y+=dr;
   if(nx.hf){ a.hf=1; a.hs=nx.hs; a.hpay=nx.hpay; a.hsh=nx.hsh; a.hout=nx.s; a.hbd=nx.hbd; a.m0=0; }   // v880 : le virage force a eu lieu (m0 : plus de freinage a faire)
   if(nx.kind) a.man++;
@@ -5493,7 +5496,7 @@ function inEndMom(a){ return inWall(a) ? 0 : Math.min(a.cap, a.s, a.n); }   // v
 // dans sa direction, est hors glace) -- vitesse 4, 5, 6 : il s'ecrase et tombe ; 3 ou moins : la bande l'arrete (elan 0)
 var BOARDS_FALL=4;
 function inCrash(a){ return !!a && a.n>0 && inWall(a) && a.s>=BOARDS_FALL; }
-function boardsCrashAt(p, tc, tr, st){ if(!p || p.type!=='sk' || (p.c===tc && p.r===tr)) return false; var w=inTry(p, p.c, p.r, tc, tr, st); return !!(w && w.crash); }
+function boardsCrashAt(p, tc, tr, st){ if(!p || p.type!=='sk' || (p.c===tc && p.r===tr)) return false; var w=inTry(p, p.c, p.r, tc, tr, st, true); return !!(w && w.crash); }
 function boardsFall(p, wait){   // il s'ecrase : il tombe, perd la rondelle (libre, a cote), sonne, elan 0 ; en carriere, le risque « boards ». Rend true s'il avait la rondelle
   var had=(S.puckOwner===p.id);
   pushLog('<b>'+p.name+'</b> hits the boards at full speed and goes down!');
@@ -5511,8 +5514,8 @@ function boardsCheck(p, wait){   // apres son patinage : 'fall', 'stop' ou null 
   return 'stop'; }   // patiner court = freiner ; la bande avant ses cases de freinage : arrete
 function inCost(a){ return a.man>0 || a.s-Math.min(a.s,a.n)>=2; }   // il a du freiner, virer sec ou pivoter : case pale
 function inShort(a){ return a.n>0 && a.n<a.m0 && !inWall(a) && !pieceAt(a.x+a.v.dc, a.y+a.v.dr); }      // pas assez de cases pour s'arreter (la bande ou un joueur juste devant l'arretent)
-function inWalk(p, fc, fr, path, st){
-  var a=inState(p, st, fc, fr), v0=st?st.vel:(p&&p.vel), why='', cx=fc, cy=fr, k=0;
+function inWalk(p, fc, fr, path, st, shut){   // v883 : shut = calcule par le jeu (pas un choix) : virage force a la bande seulement
+  var a=inState(p, st, fc, fr), v0=st?st.vel:(p&&p.vel), why='', cx=fc, cy=fr, k=0; a.auto=!!shut;
   for(;k<path.length;k++){ var q=path[k];
     while(cx!==q.c || cy!==q.r){ var dc=Math.sign(q.c-cx), dr=Math.sign(q.r-cy); why=inPush(a, p, dc, dr); if(why) break; cx+=dc; cy+=dr; }
     if(why) break; }
@@ -5529,11 +5532,11 @@ function inLineCells(fc, fr, tc, tr, straightFirst){
   if(straightFirst){ add(sa,sb,ns); add(sx,sy,nd); } else { add(sx,sy,nd); add(sa,sb,ns); }
   return o;
 }
-function inTry(p, fc, fr, tc, tr, st){   // le moins de manoeuvres des deux ordres
-  var A=inLineCells(fc, fr, tc, tr, false), w=inWalk(p, fc, fr, A, st), ok=w.n===A.length;
+function inTry(p, fc, fr, tc, tr, st, shut){   // le moins de manoeuvres des deux ordres
+  var A=inLineCells(fc, fr, tc, tr, false), w=inWalk(p, fc, fr, A, st, shut), ok=w.n===A.length;
   if(ok) w.path=A;
   if((ok && !w.man) || tc===fc || tr===fr || Math.abs(tc-fc)===Math.abs(tr-fr)) return ok?w:null;
-  var B=inLineCells(fc, fr, tc, tr, true), w2=inWalk(p, fc, fr, B, st);
+  var B=inLineCells(fc, fr, tc, tr, true), w2=inWalk(p, fc, fr, B, st, shut);
   if(w2.n===B.length && (!ok || (w2.hard||0)<(w.hard||0) || ((w2.hard||0)===(w.hard||0) && w2.man<w.man))){ w2.path=B; return w2; }   // v880 : une arrivee ordinaire est toujours preferee a une arrivee forcee ; entre deux virages forces : la meilleure sortie, puis le prix le plus bas (le meme resultat pour A et B)
   return ok?w:null;
 }
@@ -5541,27 +5544,40 @@ function inTry(p, fc, fr, tc, tr, st){   // le moins de manoeuvres des deux ordr
 // v662 (son retour : « le jeu lag dans la phase de plan ») : memes arrivees, sans refaire les memes calculs -- « hors glace ou
 // occupee ? » une seule fois par case (blk : avant, des dizaines de milliers de fois par toucher) ; le trajet est une chaine
 // (prev), deroulee a la fin pour les seules arrivees gardees (avant : une copie du trajet a chaque pas)
-function inReach(p, fc, fr, st, busy){
-  var a0=inState(p, st, fc, fr), best={}, seen=new Map(), front=[{a:a0, path:null}], out=[], blk=new Int8Array((COLS+2)*(ROWS+2));   // 0 : pas encore demande ; 1 : libre ; 2 : hors glace ou occupee
-  a0.sp=null; a0.tags=null;
-  while(front.length){ var next=[];
+function inAhead(v, dc, dr){ return !!v && dc*v.dr===dr*v.dc && dc*v.dc+dr*v.dr>0; }   // v883 : droit devant lui
+function inReach(p, fc, fr, st, busy, shut, both){   // v883 : both (l'IA) = les deux facons : l'arrivee ordinaire, avec .alt = le court trajet force
+  var a0=inState(p, st, fc, fr), ord={}, frc={}, cells=[], len=0, seen=new Map(), front=[{a:a0, path:null}], out=[], blk=new Int8Array((COLS+2)*(ROWS+2));   // 0 : pas encore demande ; 1 : libre ; 2 : hors glace ou occupee
+  a0.sp=null; a0.tags=null; a0.auto=!!shut;
+  while(front.length){ var next=[]; len++;
     for(var i=0;i<front.length;i++){ var nd=front[i], b0=nd.a;
       if(b0.r<=0) continue;   // v662 : plus de portee -- aucun pas ne passe (inPush dirait 'far' dans les 8 directions) : 2 pas essayes sur 3 etaient de ceux-la
       for(var k=0;k<8;k++){ var d=DIR8R[k], x=b0.x+d[0], y=b0.y+d[1];
         var bi=(x+1)*(ROWS+2)+(y+1), bv=blk[bi]; if(!bv) bv=blk[bi]=(!onIce(x,y) || busy(x,y)) ? 2 : 1;
         if(bv===2) continue;
-        var a={s:b0.s, sc:b0.sc, m:b0.m, m0:b0.m0, r:b0.r, cap:b0.cap, gw:b0.gw, gh:b0.gh, back:b0.back, v:b0.v, n:b0.n, man:b0.man, sp:null, tags:null, kind:'', x:b0.x, y:b0.y, hd:b0.hd, hf:b0.hf, en:b0.en, hp:b0.hp, hs:b0.hs, hpay:b0.hpay, hsh:b0.hsh, hout:b0.hout, hbd:b0.hbd};
+        var a={s:b0.s, sc:b0.sc, m:b0.m, m0:b0.m0, r:b0.r, cap:b0.cap, gw:b0.gw, gh:b0.gh, back:b0.back, v:b0.v, n:b0.n, man:b0.man, sp:null, tags:null, kind:'', x:b0.x, y:b0.y, hd:b0.hd, hf:b0.hf, en:b0.en, hp:b0.hp, hs:b0.hs, hpay:b0.hpay, hsh:b0.hsh, hout:b0.hout, hbd:b0.hbd, hv:b0.hv, v0:b0.v0, auto:b0.auto};
         if(inPush(a, p, d[0], d[1])) continue;
         if(a.hf && x===fc && y===fr) continue;   // v880 : un virage force ne revient jamais sur sa case de depart (le jeu coupe un trace qui y repasse)
-        var key=((((((((x*12+y)*8+k)*7+a.s)*4+a.sc)*4+a.m)*8+a.r)*2+(a.back?1:0))*2+(a.hf?1:0));   // 12 : ROWS+1 ; v880 : l'etat « virage force » est a part
+        var key=((((((((x*12+y)*8+k)*7+a.s)*4+a.sc)*4+a.m)*8+a.r)*2+(a.back?1:0))*2+(a.hf?1:0))*16+(a.hf && !a.hbd ? 1+dirIdx(a.hv.dc, a.hv.dr) : 0);   // 12 : ROWS+1 ; v880 : l'etat « virage force » est a part ; v883 : avec sa direction d'avant
         var _sn=seen.get(key); if(_sn!=null && _sn<=a.man) continue;
         seen.set(key, a.man);
-        var path={c:x, r:y, prev:nd.path}, cell=x+','+y, b=best[cell];
-        if((x!==fc || y!==fr) && !inShort(a) && (!b || a.hf<b.hf || (a.hf===b.hf && (a.man<b.man || (a.hf && a.man===b.man && (a.hout>b.hout || (a.hout===b.hout && a.hpay<b.hpay))))))) best[cell]={c:x, r:y, path:path, man:a.man, cost:inCost(a), crash:inCrash(a), hf:a.hf, hs:a.hs, hpay:a.hpay, hsh:a.hsh, hout:a.hout, hbd:a.hbd};   // v880 : une arrivee ordinaire est toujours preferee a une arrivee forcee
+        var path={c:x, r:y, prev:nd.path}, cell=x+','+y;
+        if((x!==fc || y!==fr) && !inShort(a)){ var M=a.hf?frc:ord, b=M[cell];
+          if(!ord[cell] && !frc[cell]) cells.push(cell);
+          // ordinaire : le moins de manoeuvres ; virage force a la bande : v880 (manoeuvres, sortie, prix) ; en pleine glace : le plus court d'abord
+          var better=!b;
+          if(b && !a.hf) better=a.man<b.man;
+          else if(b){ var q2=(a.hbd && b.hbd) ? 0 : len-b.len; better=q2<0 || (q2===0 && (a.man<b.man || (a.man===b.man && (a.hout>b.hout || (a.hout===b.hout && a.hpay<b.hpay))))); }
+          if(better) M[cell]={c:x, r:y, path:path, len:len, man:a.man, cost:inCost(a), crash:inCrash(a), hf:a.hf, hs:a.hs, hpay:a.hpay, hsh:a.hsh, hout:a.hout, hbd:a.hbd}; }
         next.push({a:a, path:path});
       } }
     front=next; }
-  for(var c in best){ var o=best[c], L=[]; for(var q=o.path;q;q=q.prev) L.push({c:q.c, r:q.r}); L.reverse(); o.path=L; out.push(o); }
+  function unroll(o){ var L=[]; for(var q=o.path;q;q=q.prev) L.push({c:q.c, r:q.r}); L.reverse(); o.path=L; delete o.len; return o; }
+  // v883 : ordinaire, sauf si aucune n'y mene, ou si le virage force permis gagne au moins HARD.save cases (jamais a la bande : v880 ; jamais epuise ni vers une chute)
+  for(var i2=0;i2<cells.length;i2++){ var o=ord[cells[i2]], h=frc[cells[i2]];
+    if(!o){ out.push(unroll(h)); continue; }
+    var cut=!!h && !h.hbd && !h.hsh && !h.crash && o.len-h.len>=HARD.save && !inAhead(a0.v, o.c-fc, o.r-fr);   // jamais pour une case droit devant lui : un petit crochet paye pour rien
+    if(!cut){ out.push(unroll(o)); continue; }
+    if(both){ unroll(o).alt=unroll(h); out.push(o); } else out.push(unroll(h)); }
   return out;
 }
 // la case permise la plus proche d'une cible interdite (IA : elle n'anticipe pas encore)
@@ -5576,7 +5592,7 @@ function inNearest(p, tc, tr){
 // le deplacement reel, cellule par cellule : la vitesse courante, le regard, ce qui reste d'un tour a l'autre
 function inMark(p, fc, fr, tc, tr){
   if(!p._inA){ p._inA=inState(p, null, fc, fr); p._inA.s00=p._inA.s; }
-  var a=p._inA, A=inLineCells(fc, fr, tc, tr, false);
+  var a=p._inA, A=inLineCells(fc, fr, tc, tr, false); a.auto=!p._openHard;   // v883 : virage force en pleine glace seulement sur un trajet choisi (skateCurve)
   if(tc!==fc && tr!==fr && Math.abs(tc-fc)!==Math.abs(tr-fr)){   // une arrivee hors des 8 lignes : l'ordre qui respecte la regle, avec le moins de manoeuvres
     var B=inLineCells(fc, fr, tc, tr, true);
     var cost=function(L){ var b={}; for(var f in a) b[f]=a[f]; b.sp=null; b.tags=null; var cx=fc, cy=fr, m0=b.man; for(var i=0;i<L.length;i++){ if(inPush(b, p, Math.sign(L[i].c-cx), Math.sign(L[i].r-cy))) return 99; cx=L[i].c; cy=L[i].r; } return b.man-m0; };
@@ -5596,34 +5612,54 @@ function inMark(p, fc, fr, tc, tr){
 // v880 : le prix du virage force, pris UNE fois a la resolution reelle (a.hpd = deja pris) ; il paie au plus ce qui lui reste ; le ralentissement de ce virage n'est pas repaye (souSkateP)
 function inHardPay_now(p, a){
   a.hpd=a.hs; var pay=Math.min(a.hpay, souOf(p)); if(souOn(p) && pay>0){ p._souForced=true; souSet(p, souOf(p)-pay); }
-  pushLog('<b>'+p.name+'</b> digs in'+(a.hbd?' at the boards':'')+'.'); matchEv('hardturn', {id:p.id}); }
+  pushLog('<b>'+p.name+'</b> '+(a.hbd?'digs in at the boards':'cuts hard')+'.'); matchEv('hardturn', {id:p.id}); }
 function souSkateP(p, m0, m1){ var a=p._inA; if(a && a.hpd){ if(a.hpd>m0) souSkate(p, m0, a.hpd); return; } souSkate(p, m0, m1); }   // v880 : un virage force a deja paye son ralentissement (seule l'acceleration d'avant le virage reste)
 // v654 (etape 2 de l'inertie, ses choix) : l'IA anticipe deux tours, selon sa stat
 var AI_AIM_TOP=10;
 function aiAnticipates(p){ if(!p || p.type!=='sk') return false; var s=(S.puckOwner===p.id)?p.maniement:p.defense; if(typeof s!=='number') s=50; return Math.random()*100<s; }
 function aiNextDist(p, c, r, tc, tr, st, chase){   // chase : la cible bouge ou se ramasse au passage, inutile de pouvoir s'y arreter
   if(c===tc && r===tr) return 0;
-  var w=inTry(p, c, r, tc, tr, st); if(w && (chase || !w.short)) return 0;
+  var w=inTry(p, c, r, tc, tr, st, true); if(w && (chase || !w.short)) return 0;
   var T={c:tc, r:tr}, bd=cheb({c:c, r:r}, T);
-  for(var k=0;k<8;k++){ var dc=DIR8R[k][0], dr=DIR8R[k][1], a=inState(p, st, c, r), x=c, y=r;
+  for(var k=0;k<8;k++){ var dc=DIR8R[k][0], dr=DIR8R[k][1], a=inState(p, st, c, r), x=c, y=r; a.auto=true;
     while(!inPush(a, p, dc, dr)){ x+=dc; y+=dr; if(!onIce(x,y)) break; var d=cheb({c:x, r:y}, T); if(d<bd) bd=d; } }
   return chase ? bd : Math.max(1, bd);   // passer dessus sans pouvoir s'y arreter n'est pas l'atteindre
 }
 function aiAim(p, tc, tr, taken, busy, accept, chase){
   if(!p || p.type!=='sk' || p.team!==AI_TEAM || S.tut || (p.c===tc && p.r===tr)) return null;
   var T={c:tc, r:tr}, bz=busy||function(x,y){ var o=pieceAt(x,y); return !!(o && o.id!==p.id); };
-  var L=inReach(p, p.c, p.r, null, bz).filter(function(o){ return !(taken && taken[o.c+','+o.r]) && (!accept || accept(o)); });
+  var L=inReach(p, p.c, p.r, null, bz, false, true).filter(function(o){ return !(taken && taken[o.c+','+o.r]) && (!accept || accept(o)); });
   if(!L.length) return null;
   var _Lord=L.filter(function(o){ return !o.crash && !o.hf; });   // v880 : d'abord une case ordinaire sure ; a defaut un virage force (il coute de l'endurance) avant une chute (v669) ; jamais de fausse information : memes cases que le joueur
+  var _Lhard=_Lord.length ? L.filter(function(o){ return o.hf && !o.hbd && !o.crash && !souAiHold(p) && (!souOn(p) || souOf(p)-o.hpay>=SOU.aiLow); }) : [];   // v883 : les virages forces en pleine glace qu'il peut se payer (memes prix)
   if(_Lord.length) L=_Lord; else { var _Lsafe=L.filter(function(o){ return !o.crash; }); if(_Lsafe.length) L=_Lsafe; }   // v669 : l'IA evite la bande a pleine vitesse, sauf si elle n'a rien d'autre
   function d2(o){ return (o.c-tc)*(o.c-tc)+(o.r-tr)*(o.r-tr); }
   L.sort(function(a,b){ return (cheb(a,T)-cheb(b,T)) || (d2(a)-d2(b)) || (a.man-b.man); });
-  var best=null, bk=null;
+  var best=null, bk=null, bo=null;
   for(var i=0;i<L.length && i<AI_AIM_TOP;i++){ var o=L[i], w=inWalk(p, p.c, p.r, o.path, null);
     var n=aiNextDist(p, o.c, o.r, tc, tr, {mom:w.endMom, vel:w.endVel, run:w.endRun, back:w.back}, chase), k=[n, cheb(o,T), o.man, -w.endMom];
     var better=!bk; for(var j=0;j<4 && !better;j++){ if(k[j]!==bk[j]){ better=k[j]<bk[j]; break; } }
-    if(better){ bk=k; best={c:o.c, r:o.r, path:(o.man>0 || !reachOK(p, p.c, p.r, o.c, o.r))?o.path:null, aim:true, man:o.man, endMom:w.endMom, next:n}; } }
+    if(better){ bk=k; bo=o; best={c:o.c, r:o.r, path:(o.man>0 || !reachOK(p, p.c, p.r, o.c, o.r))?o.path:null, aim:true, man:o.man, endMom:w.endMom, next:n}; } }
+  if(_Lhard.length){   // v883 : un virage force seulement si le gain est net : HARD.gain cases plus pres de sa cible qu'avec la meilleure case ordinaire, ou la cible elle-meme
+    var _do=cheb(L[0],T);
+    _Lhard=_Lhard.filter(function(o){ var d=cheb(o,T); return d<=_do-HARD.gain || (d===0 && _do>0); });
+    if(_Lhard.length){ _Lhard.sort(function(a,b){ return (cheb(a,T)-cheb(b,T)) || (b.hout-a.hout) || (a.hpay-b.hpay) || (d2(a)-d2(b)); });
+      var _h=_Lhard[0]; best={c:_h.c, r:_h.r, path:_h.path, aim:true, man:_h.man, endMom:_h.hout, next:cheb(_h,T)?1:0, hard:true}; } }
+  var _cut=best && !best.hard && aiCut(p, bo, tc, tr, chase, best.next);
+  if(_cut) best={c:_cut.c, r:_cut.r, path:_cut.path, aim:true, man:_cut.man, endMom:_cut.hout, next:_cut.next, hard:true};
   return best;
+}
+// v883 (son choix : couper sec de cote) : la case est deja choisie comme avant ; l'IA prend le court trajet force seulement si arriver plus tot compte
+// (poursuite ou rondelle libre ; porteur qui file au filet ; porteur qui evite ainsi un adversaire), s'il lui reste assez d'endurance, et sans y perdre la suite
+function aiCut(p, o, tc, tr, chase, next){
+  var h=o && o.alt; if(!h || souAiHold(p) || (souOn(p) && souOf(p)-h.hpay<SOU.aiLow)) return null;
+  var car=S.puckOwner===p.id, nc=goalCol(p.team), go=!!chase || (car && Math.abs(tc-nc)<=8 && Math.abs(tc-nc)<Math.abs(p.c-nc));
+  if(!go && car){ var foe=S.pieces.filter(function(q){ return q.onIce && q.type==='sk' && q.team!==p.team && !isDown(q); });
+    var near=function(L){ return L.some(function(z){ return foe.some(function(q){ return cheb(z,q)<=1; }); }); };
+    go=near(o.path) && !near(h.path); }
+  if(!go) return null;
+  var w=inWalk(p, p.c, p.r, h.path, null), n=aiNextDist(p, h.c, h.r, tc, tr, {mom:w.endMom, vel:w.endVel, run:w.endRun, back:w.back}, chase);
+  return n<=next ? {c:h.c, r:h.r, path:h.path, man:h.man, hout:h.hout, next:n} : null;
 }
 function aiSlide(e, tc, tr, taken, chase){
   if(e && e.team===AI_TEAM && !S.tut && aiAnticipates(e)){ var a=aiAim(e, tc, tr, taken, null, null, chase); if(a) return a; }
@@ -5647,17 +5683,19 @@ function dirBudget0(p, dc, dr, st){ return dirBudget(p, dc, dr, st); }
 // v408 : COURBE (virage serre) -- un joueur LANCE qui veut aller vers l'arriere peut tourner de 45 deg par case
 // (avant-cote, cote, arriere-cote, puis arriere) sans perdre son elan : il paie en detour, pas en vitesse.
 // Les arrivees proposees sont celles qu'il n'atteint PAS en ligne droite (derriere lui). Les deux equipes.
-function curvePaths(p, fc, fr, st, busy){
+function curvePaths(p, fc, fr, st, busy, open){   // v883 : open = un menu (le joueur choisit)
   if(!p || p.type!=='sk') return [];
   if(fc==null){ fc=p.c; fr=p.r; }
   busy=busy||function(x,y){ var o=pieceAt(x,y); return !!(o && o.id!==p.id); };
-  return inReach(p, fc, fr, st, busy).filter(function(o){ return !reachOK(p, fc, fr, o.c, o.r, st); });
+  return inReach(p, fc, fr, st, busy, !open).filter(function(o){ return !reachOK(p, fc, fr, o.c, o.r, st); });
 }
 function curveTo(p, tc, tr, st, fc, fr, busy){ var o=curvePaths(p, fc, fr, st, busy); for(var i=0;i<o.length;i++){ if(o[i].c===tc && o[i].r===tr) return o[i]; } return null; }
 // execute une courbe : la piece suit l'arc (trace + glissement par etapes) ; v653 : regard et vitesse suivent la regle de pas (inMark)
 function skateCurve(p, cv){
   var oc=p.c, orr=p.r, prev={c:oc, r:orr}, pts=[], vo=p._vo; p._vo=null; if(!(vo && vo.c===oc && vo.r===orr)) vo=null;   // v877 : il part d'ou il est VU (Live + glisse continue)
+  p._openHard=!cv.auto;   // v883 : un trace choisi (le sien ou la visee de l'ordi) ; pas un contournement ni un couloir de strategie
   for(var i=0;i<cv.path.length;i++){ var q=cv.path[i]; markSkated(p, prev.c, prev.r, q.c, q.r); prev=q; }
+  delete p._openHard;
   addCurveTrail([{c:oc, r:orr}].concat(cv.path), p.id);   // v411 : une trace de patins courbe (plus des segments)
   var end=cv.path[cv.path.length-1];
   p.c=end.c; p.r=end.r;
@@ -5693,10 +5731,10 @@ function skateToSpot(p, spot){
 // v410 : TRACE LIBRE -- part de ce tour d'un trace dessine (fonction pure). 45 deg = elan garde ; 90 deg = depuis le
 // virage, moitie de l'elan + acceleration ; 135-180 deg = arret au virage (il repart de la au tour suivant).
 var ROUTE_MAX=16;
-function routeStep(p, fc, fr, path, st){
+function routeStep(p, fc, fr, path, st, shut){
   var m=st?st.mom:((p&&p.mom)||0), v=st?st.vel:(p&&p.vel);
   if(!p || !path || !path.length) return {n:0, stop:false, gentle:true, endMom:m, endVel:v};
-  return inWalk(p, fc, fr, path, st);   // v653 : la regle de pas
+  return inWalk(p, fc, fr, path, st, shut);   // v653 : la regle de pas
 }
 // part de ce tour revalidee case par case (un joueur sur le chemin l'arrete juste avant ; le reste tombe alors)
 function routeSpot(p, path, kind, avoidC, avoidR, det){
@@ -5727,7 +5765,7 @@ function routeContacts(p, sp){
     if(p._detourLoss>1){ sp.rest=[]; sp.keep=false; } }
   return sp;
 }
-function reachOK(p, fc, fr, tc, tr, st){ var d=Math.max(Math.abs(tc-fc),Math.abs(tr-fr)); if(!d) return true; if(!p || p.type!=='sk') return d <= dirBudget(p, Math.sign(tc-fc), Math.sign(tr-fr), st); var w=inTry(p, fc, fr, tc, tr, st); return !!w && !w.short; }   // v653 : la regle de pas, cases de freinage comprises
+function reachOK(p, fc, fr, tc, tr, st){ var d=Math.max(Math.abs(tc-fc),Math.abs(tr-fr)); if(!d) return true; if(!p || p.type!=='sk') return d <= dirBudget(p, Math.sign(tc-fc), Math.sign(tr-fr), st); var w=inTry(p, fc, fr, tc, tr, st, true); return !!w && !w.short; }   // v653 : la regle de pas, cases de freinage comprises ; v883 : sans virage force en pleine glace (un choix, jamais automatique)
 // v381 : une cible au-dela du budget d'elan est RAMENEE sur la trajectoire (on avance au max vers elle)
 // au lieu d'etre annulee. Sert a landSpot ET revealSpot -> tous les chemins d'arrivee (attaque, defense, IA).
 function clampToBudget(p, tc, tr){
@@ -6038,7 +6076,7 @@ function cgSimMove(p, a, to){   // le patinage prevu : il est a sa case, son ela
   var hasPath=!!(to ? null : (a.path && a.path.length)), bent=!to && a.viaC!=null && a.viaR!=null;
   var path=hasPath ? a.path.slice(0, a.n||a.path.length) : (bent ? inLineCells(cur.c, cur.r, a.viaC, a.viaR, false).concat(inLineCells(a.viaC, a.viaR, tc, tr, false)) : inLineCells(cur.c, cur.r, tc, tr, false));
   var m0=p.mom||0, mom=m0, vel=p.vel, run=p._run, back=!!p._back, w0=null;
-  if(path.length){ var w=inWalk(p, cur.c, cur.r, path, st); w0=w; mom=w.n ? w.endMom : Math.min(ceilingMom(p), path.length); if(w.endVel) vel=w.endVel; run=w.endRun; back=w.back;
+  if(path.length){ var w=inWalk(p, cur.c, cur.r, path, st, !hasPath); w0=w; mom=w.n ? w.endMom : Math.min(ceilingMom(p), path.length); if(w.endVel) vel=w.endVel; run=w.endRun; back=w.back;
     if(!hasPath && !to && a.detour) mom=Math.max(0, mom-1);
     if(w.hard && souOn(p)){ var _hp=Math.min(w.hpay, souOf(p)); if(_hp>0){ p._souForced=true; souSet(p, souOf(p)-_hp); } } }   // v880 : le virage force paie (comme inHardPay_now)
   p.c=tc; p.r=tr; p.mom=mom; p.vel=vel; p._run=run; p._back=back; p._cg=null;
@@ -6182,7 +6220,7 @@ function planState(p){
     if((a.kind!=='move' && a.kind!=='bankgo') || a.id!==p.id) continue;   /* v457 : la course du bank and go compte pour l'elan */
     var hasPath=!!(a.path && a.path.length), bent=(a.viaC!=null && a.viaR!=null);
     var path=hasPath ? a.path : (bent ? inLineCells(cur.c,cur.r,a.viaC,a.viaR,false).concat(inLineCells(a.viaC,a.viaR,a.toC,a.toR,false)) : inLineCells(cur.c,cur.r,a.toC,a.toR,false));
-    if(path.length){ var w=inWalk(p, cur.c, cur.r, path, st);   // v653 : la regle de pas (vitesse, direction, cases droites, reculons)
+    if(path.length){ var w=inWalk(p, cur.c, cur.r, path, st, !hasPath);   // v653 : la regle de pas (vitesse, direction, cases droites, reculons) ; v883 : sans trajet choisi, pas de virage force en pleine glace
       st.mom=w.n?w.endMom:Math.min(ceilingMom(p), path.length); if(w.endVel) st.vel=w.endVel; st.run=w.endRun; st.back=w.back;
       if(!hasPath && a.detour) st.mom=Math.max(0, st.mom-1); }   /* v492 : -1 elan apres un contournement */
     cur={c:a.toC, r:a.toR};
@@ -6257,7 +6295,7 @@ function battleWinProb(A, B, L){
 // son choix : « Seulement s'il peut y aller ») : un patineur dispute une rondelle libre (bataille ou ramassage seul) seulement si
 // sa case est permise selon sa vitesse et sa direction (la regle de pas v653, comme inTry ; arrete : toutes les directions).
 // Les cases de freinage ne comptent pas ici : une rondelle juste devant lui, il la prend en passant. Le gardien : inchange.
-function looseCan(p, L){ if(!p || p.type!=='sk' || (p.c===L.c && p.r===L.r)) return true; return !!inTry(p, p.c, p.r, L.c, L.r); }
+function looseCan(p, L){ if(!p || p.type!=='sk' || (p.c===L.c && p.r===L.r)) return true; return !!inTry(p, p.c, p.r, L.c, L.r, null, true); }
 function findBattlePair(L){
   // BATAILLE seulement si les deux camps ont un joueur COLLE sur la rondelle (1 case)
   var bestA=null, bestB=null, sa=-1e9, sb=-1e9;
@@ -6755,6 +6793,7 @@ function arrTimes(p, pts, st){
   var T=[0], n=pts ? pts.length : 0; if(n<2) return T;
   if(!p || p.type!=='sk'){ for(var i=1;i<n;i++) T.push(i); return T; }
   var a=inState(p, st||null, pts[0].c, pts[0].r), t=0; a.sp=null; a.tags=null; a.r=99;   // la portee a deja ete validee : seul le profil de vitesse compte
+  if(a.hd){ var _au=inWalk(p, pts[0].c, pts[0].r, pts.slice(1), st||null, true); a.auto=_au.n===pts.length-1 || !inWalk(p, pts[0].c, pts[0].r, pts.slice(1), st||null).hard; }   // v883 : un trajet ordinaire : meme temps qu'avant ; un virage force le ralentit
   for(var k=1;k<n;k++){ var dc=Math.sign(pts[k].c-pts[k-1].c), dr=Math.sign(pts[k].r-pts[k-1].r), s=a.s;
     t+=1/(raceSpeed(s)*arrFac(p, s)); T.push(t);
     if(inPush(a, p, dc, dr)){ a.sc=(a.v && turnSteps(a.v, dc, dr)>0) ? 0 : Math.min(3, a.sc+1); a.s=Math.max(1, a.s); a.m=Math.max(0, a.m-1); a.v={dc:dc, dr:dr}; a.n++; a.x+=dc; a.y+=dr; } }   // hors regle : il passe quand meme (comme inMark)
@@ -6924,7 +6963,7 @@ function detourSpot(p, dt){   // le contournement en ligne droite : portee (diag
   var path=dt.path, lim=dirBudget(p, Math.sign(dt.to.c-p.c), Math.sign(dt.to.r-p.r));
   if(path.length>lim) path=path.slice(0, Math.max(1, lim));
   path=bypassContacts(p, path, dt.around);
-  var e=path[path.length-1]; return {c:e.c, r:e.r, path:path, keep:false};
+  var e=path[path.length-1]; return {c:e.c, r:e.r, path:path, keep:false, auto:true};
 }
 function landSpot(p, tc, tr, taken){
   var _cl=clampToBudget(p, tc, tr); tc=_cl.c; tr=_cl.r;   // v381 : cible trop loin -> on avance au max vers elle (plus d'annulation a 0 case)
@@ -7284,7 +7323,7 @@ function zoneOutRun(seq, p, a){
       if(o.onIce && o.type==='sk' && o.team!==p.team && !zo.tried[o.id] && cheb(o, cc)<=1 && !netBetween(o, cc)){ hit=o; stop=k; break; } } }
   var leg=hit ? cells.slice(0, stop+1) : cells;
   if(hit) zo.tried[hit.id]=true;
-  if(leg.length){ var end=leg[leg.length-1]; skateToSpot(p, leg.length>1 ? {c:end.c, r:end.r, path:leg} : end); p._movedThisTurn=true; }
+  if(leg.length){ var end=leg[leg.length-1]; skateToSpot(p, leg.length>1 ? {c:end.c, r:end.r, path:leg, auto:true} : end); p._movedThisTurn=true; }
   S.animating=true; if(leg.length) sfx('skate'); render();
   setTimeout(function(){
     S.animating=false; if(seq!==S.currentSeq) return; render();
@@ -7338,7 +7377,7 @@ function zoneOutStep(seq, p, a){
       if(o.onIce && o.type==='sk' && o.team!==p.team && !zo.tried[o.id] && cheb(o, cc)<=1 && !netBetween(o, cc)){ hit=o; stop=k; break; } } }
   var leg=hit ? cells.slice(0, stop+1) : cells;
   if(hit) zo.tried[hit.id]=true;
-  if(leg.length){ var end=leg[leg.length-1]; skateToSpot(p, leg.length>1 ? {c:end.c, r:end.r, path:leg} : end); p._movedThisTurn=true; zo.left-=leg.length; zo.moved=true; }
+  if(leg.length){ var end=leg[leg.length-1]; skateToSpot(p, leg.length>1 ? {c:end.c, r:end.r, path:leg, auto:true} : end); p._movedThisTurn=true; zo.left-=leg.length; zo.moved=true; }
   S.animating=true; if(leg.length) sfx('skate'); render();
   setTimeout(function(){
     S.animating=false; if(seq!==S.currentSeq) return; render();
@@ -7892,7 +7931,7 @@ function openDefCommit(){
   var _gh=S.puckOwner?byId(S.puckOwner):null;
   tipTrigger('ambush');   /* v456 */ S.planClock=(_gh&&_gh.type==='g')?gkPlanSecs(_gh):planSecs(); S.planBeep=0; S.defCommit={picks:[], selDef:null, lastIdx:null}; S.brakes={}; S.moves=[]; S.ghost={}; liveStart(); setHint('AMBUSH: tap one of your players, then a square (slide) OR post him on Body check / Block the pass. The mirror partner follows (highlighted square).'); renderDefBar(); }
 function defCommittedPawn(id){ if(!S.defCommit) return false; if(S.defCommit.selDef===id) return true; for(var i=0;i<S.defCommit.picks.length;i++){ var _k=S.defCommit.picks[i]; if(_k.defId===id || mateChain(_k).some(function(m){ return m.defId===id; })) return true; } return false; }   // v622 : le partenaire (Back up) est commande aussi
-function defMovesFor(p, oc, orr){
+function defMovesFor(p, oc, orr, shut){   // v883 : shut = une portee calculee (marquage), pas un menu
   if(oc===undefined||oc===null) oc=p.c; if(orr===undefined||orr===null) orr=p.r;   // origine : la position reelle, ou la derniere cible quand on enchaine les coups d'un meme defenseur
   var out=[], seen={}; seen[oc+','+orr]=1; var front=[{c:oc,r:orr}], _pk=(S.defCommit && S.defCommit.picks) || [];   // v480 : aussi hors embuscade (portee du chasseur de l'IA)
   for(var st=1;st<=moveBudget(p);st++){   // placement defensif : meme portee que le mouvement = budget d'elan (v381)
@@ -7904,7 +7943,7 @@ function defMovesFor(p, oc, orr){
         var key=x+','+y; if(seen[key]) continue;
         if(pieceAt(x,y)) continue;
         seen[key]=1; next.push({c:x,r:y});
-        var _dw=inTry(p, oc, orr, x, y); if(!_dw || _dw.short) continue;   // v653 : la regle de pas
+        var _dw=inTry(p, oc, orr, x, y, null, shut); if(!_dw || _dw.short || (_dw.hard && !_dw.hbd)) continue;   // v653 : la regle de pas ; v883 : en pleine glace c'est inReach qui decide (courbes, plus bas)
         var taken=false;
         for(var i=0;i<_pk.length;i++){ if(_pk[i].toC===x&&_pk[i].toR===y){taken=true;break;} }
         if(!taken) out.push(_dw.man ? {c:x,r:y,curve:true,walk:true,path:_dw.path,cost:true,hard:_dw.hard ? {pay:_dw.hpay, out:_dw.hout, short:!!_dw.hsh, bd:!!_dw.hbd} : undefined} : {c:x,r:y,cost:_dw.cost});
@@ -7912,9 +7951,10 @@ function defMovesFor(p, oc, orr){
     }
     front=next;
   }
-  if(oc===p.c && orr===p.r){ var _cvs=curvePaths(p);   // v408 : COURBE -- cases derriere atteignables en virage serre (elan garde)
+  if(oc===p.c && orr===p.r){ var _cvs=curvePaths(p, null, null, null, null, !shut);   // v408 : COURBE -- cases derriere atteignables en virage serre (elan garde)
     for(var _ci=0;_ci<_cvs.length;_ci++){ var _o=_cvs[_ci], _tk=false;
       for(var _pi=0;_pi<_pk.length;_pi++){ if(_pk[_pi].toC===_o.c&&_pk[_pi].toR===_o.r){_tk=true;break;} }
+      for(var _oi=0;_oi<out.length;_oi++){ if(out[_oi].c===_o.c&&out[_oi].r===_o.r){ _tk=true; break; } }
       if(!_tk) out.push({c:_o.c, r:_o.r, curve:true, walk:true, path:_o.path, cost:_o.cost, hard:_o.hf ? {pay:_o.hpay, out:_o.hout, short:!!_o.hsh, bd:!!_o.hbd} : undefined}); } }
   return out;
 }
@@ -7938,7 +7978,7 @@ function defPickRoute(id, path){   // v410 : un trace dessine en embuscade devie
   var rs=routeStep(p, p.c, p.r, path); if(!rs.n) return;
   dc.picks.push({defId:id, kind:'move', toC:path[rs.n-1].c, toR:path[rs.n-1].r, order:null, path:path.slice(0, rs.n), n:rs.n});   // v446 : la part de ce tour seulement
   // v411 : comme un tap sur une case, le choix est en banque et on demande « and then? » (mise en echec, poke...)
-  dc.selDef=id; dc.pendingMove={toC:path[rs.n-1].c, toR:path[rs.n-1].r, path:true}; dc.extend=false; dc.lastIdx=dc.picks.length-1; S.moves=[]; render(); renderDefBar();
+  dc.selDef=id; dc.pendingMove={toC:path[rs.n-1].c, toR:path[rs.n-1].r, path:true}; dc.extend=false; dc.lastIdx=dc.picks.length-1; S.moves=[]; render(); renderDefBar(); if(rs.hard) setHint(hardTouchText({pay:rs.hpay, out:rs.hout, short:!!rs.hsh}));
 }
 
 function defExtendMoves(dc){
@@ -7980,14 +8020,17 @@ function defSlideDone(){
 }
 function defCommitCell(c,r){ var dc=S.defCommit; if(!dc||!dc.selDef) return; var okm=false; for(var i=0;i<S.moves.length;i++){ if(S.moves[i].c===c&&S.moves[i].r===r){okm=true;break;} } if(!okm) return;
   dc.pendingMove={toC:c, toR:r}; if(dc.lastIdx!==null && dc.picks[dc.lastIdx] && dc.picks[dc.lastIdx].stay) delete dc.picks[dc.lastIdx].stay;   // v874 : une case choisie apres le frein
+  var _hm=null; for(var _hj=0;_hj<S.moves.length;_hj++){ var _m=S.moves[_hj]; if(_m.c===c && _m.r===r && _m.hard && !_m.hard.bd && _m.path){ _hm=_m; break; } }   // v883 : une case orange en pleine glace ne se refait pas sans son trajet
+  if(_hm) dc.pendingMove.path=true;
   if(dc.extend){ defSlideDone(); return; }
   // le choix entre en banque TOUT DE SUITE : rien ne se perd si le temps sort
   if(dc.lastIdx!==null && dc.picks[dc.lastIdx] && dc.picks[dc.lastIdx].defId===dc.selDef){
-    dc.picks[dc.lastIdx].toC=c; dc.picks[dc.lastIdx].toR=r;
+    dc.picks[dc.lastIdx].toC=c; dc.picks[dc.lastIdx].toR=r; delete dc.picks[dc.lastIdx].path;
   } else if(defCount(dc)<PLAN_N){
     dc.picks.push({defId:dc.selDef, kind:'move', toC:c, toR:r, order:null});
     dc.lastIdx=dc.picks.length-1;
   }
+  if(_hm && dc.picks[dc.lastIdx]) dc.picks[dc.lastIdx].path=_hm.path.slice();
   var _mh=null; for(var _hi=0;_hi<S.moves.length;_hi++){ if(S.moves[_hi].c===c && S.moves[_hi].r===r && S.moves[_hi].hard){ _mh=S.moves[_hi].hard; break; } }   // v880
   S.moves=[]; render(); renderDefBar(); if(_mh) setHint(hardTouchText(_mh)); }
 function finalizeDefPick(order){
@@ -8022,7 +8065,7 @@ function startMark(){ var dc=S.defCommit; if(!dc||!dc.selDef) return; dc.markMod
 function canMarkReach(def, opp){
   if(!def || !opp || !def.onIce || !opp.onIce) return false;
   if(cheb(def, opp)<=1) return true;
-  var mv=defMovesFor(def, def.c, def.r)||[];
+  var mv=defMovesFor(def, def.c, def.r, true)||[];
   for(var i=0;i<mv.length;i++){ if(Math.max(Math.abs(mv[i].c-opp.c), Math.abs(mv[i].r-opp.r))<=1) return true; }
   return false;
 }
@@ -8429,7 +8472,7 @@ function aiBuildPlan0(){
       var wg=gp(w); if(inOffZone(AI_TEAM,wg.c)) continue;
       for(var dr=-1; dr<=1; dr++){ var cells=[], x=wg.c, y=wg.r;
         for(var st=0; st<ROUTE_MAX; st++){ x+=dir(AI_TEAM); y+=dr; if(!onIce(x,y) || busy(x,y,w.id) || pieceAtExcept(x,y,w.id)) break; cells.push({c:x,r:y}); }
-        cells=cells.slice(0, routeStep(w, wg.c, wg.r, cells).n);
+        cells=cells.slice(0, routeStep(w, wg.c, wg.r, cells, undefined, true).n);
         var k=0; for(var q=0;q<cells.length;q++){ if(!inOffZone(AI_TEAM, cells[q].c)) k=q+1; }
         if(k<1 || k>=cells.length) continue;   // une case avant la bleue ET au moins une dedans
         var po=oddsAt(car, cg, w, cells[k-1]);
