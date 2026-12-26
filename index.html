@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v885</title>
+<title>Deck 3D v886</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1753,7 +1753,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v885';
+var GAME_VERSION='v886';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -1776,7 +1776,7 @@ function seqAlive(seq){
   if(!p||!p.onIce) return false;
   return p.team===seq.team;
 }
-function killSeq(seq){ if(seq) seq.dead=true; S._acting=null; if(seq && !seq.isBonus) S._bonusFor=null; }
+function killSeq(seq){ tempoSet(1); if(seq) seq.dead=true; S._acting=null; if(seq && !seq.isBonus) S._bonusFor=null; }
 // v438 : L ECHAPPEE -- une feinte reussie, un debordement en vitesse ou une coupe gagnee donne au joueur UNE action
 // bonus complete (memes regles qu un plan), jouee tout de suite entre les actions planifiees, sans que la defense bouge ;
 // puis le plan reprend ou il etait. Une par plan. L IA joue la sienne seule.
@@ -2082,11 +2082,11 @@ function resolveSeq(seq){
     var df0=resolveSeqDefStep(seq);
     if(df0==='takeover') return;
     if(!df0){ seq.rank++; resolveSeq(seq); return; }
-    cgStretch(); S.animating=true; render();
-    setTimeout(function(){ S.animating=false; render();
+    var _F0=cgBeatF(cgStretch(), seq._evAt); S.animating=true; render(); tempoSet(_F0, TEMPO.slide+TEMPO.settle);
+    setTimeout(function(){ tempoSet(1); S.animating=false; render();
       if(seq!==S.currentSeq) return;
       if(resolveSeqContact(seq, df0)) return;
-      setTimeout(function(){ if(seq!==S.currentSeq) return; seq.rank++; resolveSeq(seq); }, cgBeat(TEMPO.beat)); }, TEMPO.slide+TEMPO.settle);
+      tempoSet(_F0, cgBeat(TEMPO.beat)); setTimeout(function(){ tempoSet(1); if(seq!==S.currentSeq) return; seq.rank++; resolveSeq(seq); }, cgBeat(TEMPO.beat)*_F0); }, (TEMPO.slide+TEMPO.settle)*_F0);
     return;
   }
 
@@ -2190,7 +2190,7 @@ function resolveSeq(seq){
     if(_om){ var _slO=S.slides && S.slides[p.id], _tot=_slO ? (_slO.pts ? Math.max(450, 190*(_slO.cells||_slO.pts.length)) : 1000*Math.max(0.3, 0.28*Math.max(Math.abs(_slO.dx),Math.abs(_slO.dy)))) : 450;
       _omMs=Math.round(_tot*(_om.k+0.7)/_om.n); }   // v614 : quand il passe a cote du defenseur
     var _xmMs=0; if(_xm && S.slides && S.slides[p.id]){ var _sx=S.slides[p.id]; _sx.thru=true; var _n1=_xm.k+1, _nT=_n1+(_xm.curve ? _xm.restPath.length : cheb(p, _xm.full)), _sd=S.slides[_xm.d.id], _nd=_sd ? (_sd.pts ? (_sd.cells||_sd.pts.length) : Math.max(Math.abs(_sd.dx), Math.abs(_sd.dy))) : 0; _sx.ms=Math.max(160, (_xm.curve ? Math.max(450, 190*_nT) : 1000*Math.max(0.3, 0.28*_nT))/ANIM_RATE*_n1/_nT, 110*_nd); if(_sd) _sd.ms=_sx.ms; _xm.pace=_sx.ms/_n1; _xm.lead=Math.min(XC_LEAD, _sx.ms*ANIM_RATE); _xmMs=_sx.ms*ANIM_RATE; var _ed=xcLastSkate(_xm.d.id); if(_ed && _sd) _ed.ms=Math.round(_sx.ms); var _e1=xcLastSkate(p.id); if(_e1) _e1.ms=Math.round(_sx.ms); }   // v857 : la 3D en direct : il arrive lance au croisement, en meme temps que le frappeur ; _xmMs = son arrivee
-    if(!_om && !_xm) cgStretch();   // v874
+    var _F=(!_om && !_xm) ? cgBeatF(cgStretch(), seq._evAt) : 1;   // v874 ; v886 : _F = le rythme du rang
     S.animating=true; sfx('skate'); render();
     brushPass(_om ? _om.d.id : null);   // v615 : les frolements de ce temps, apres l'instantane (la 3D a les glissements)
     if(_om) setTimeout(function(){ _omRes=(_om.passBy==='trip') ? passByTrip(seq, p, _om) : orderMeetTry(seq, p, _om); }, _omMs);
@@ -2199,7 +2199,7 @@ function resolveSeq(seq){
       if(pc && _xm && _xm.curve && _xm.restPath) pc=pc.concat(_xm.restPath);
       if(!pc) pc=_bend ? lineCells(oc, orr, a.viaC, a.viaR).concat(lineCells(a.viaC, a.viaR, p.c, p.r)) : lineCells(oc, orr, p.c, p.r);
       return pathCellsTo(pc, p.c, p.r) || []; };
-    var _endFn=function(){
+    var _endFn=function(){ tempoSet(1);
       if(_xm && !_xm.done){ _xm.done=true; if(seq!==S.currentSeq) return; crossStage(seq, p, _xm, _endFn); return; }   // v811 : le coup au croisement, puis la fin habituelle
       if(_omRes && _omRes.success) return;   // v614 : le coup en route a reussi -- looseBall pilote (il tue la sequence)
       S.animating=false;
@@ -2239,9 +2239,11 @@ function resolveSeq(seq){
       // c est resolveSeqContact qui doit la faire valoir.
       if(!(_reachL && _cF && _cF.id===p.id) && resolveSeqContact(seq, df)) return;
       var _nx=seq.atk[seq.rank+1], _same=(_nx && _nx.id===p.id);
-      setTimeout(function(){ if(seq!==S.currentSeq) return; seqAdvance(seq); }, cgBeat(_same?TEMPO.same:TEMPO.beat));
+      var _bt=cgBeat(_same?TEMPO.same:TEMPO.beat); tempoSet(_F, _bt);
+      setTimeout(function(){ tempoSet(1); if(seq!==S.currentSeq) return; seqAdvance(seq); }, _bt*_F);
     };
-    setTimeout(_endFn, _xmMs ? Math.max(0, _xmMs-XC_LEAD) : Math.max(TEMPO.slide+TEMPO.settle, _om ? _omMs+500 : 0));   // v857 : le coup au croisement : le geste part un peu avant, il touche a l'arrivee, sans pause   // v614 : apres le coup en route
+    tempoSet(_F, TEMPO.slide+TEMPO.settle);
+    setTimeout(_endFn, _xmMs ? Math.max(0, _xmMs-XC_LEAD) : Math.max((TEMPO.slide+TEMPO.settle)*_F, _om ? _omMs+500 : 0));   // v857 : le coup au croisement : le geste part un peu avant, il touche a l'arrivee, sans pause   // v614 : apres le coup en route
     return;
   }
   if(a.kind==='shoot'){
@@ -2638,6 +2640,19 @@ function periodClockOut(){ return !S.gameEnded && S.clock<=0; }   // v595 : 0:00
 // (setTimeout, voir l'enveloppe du tutoriel) sont divises par ANIM_RATE, et les durees CSS qui leur sont liees aussi
 // (glissements, courbes, vols et glisse de la rondelle). realMs(ms) garde une duree reelle (scene de tir, but).
 var ANIM_RATE=1.5;
+// v886 : LE TEMPS D'UN RANG DE PATINAGE S'ETIRE (F = patineur reel / patineur de reference, arrBeatF) : A L'ECRAN SEULEMENT. Pour que rien ne change dans les regles, les horloges du jeu
+// (chrono, chrono du gardien, filet de securite, ordi, simulation) tournent au MEME rythme pendant ce rang : tempoSet(F) = 1 s du jeu dure F s. Le reste du temps F = 1 (rien ne change).
+var TEMPO_W={f:1, until:0, iv:[]}, TW_ST=window.setTimeout, TW_SI=window.setInterval, TW_CT=window.clearTimeout, TW_CI=window.clearInterval;
+function twEvery(fn, ms){ var it={fn:fn, ms:ms, last:Date.now(), one:null, due:0, idx:TEMPO_W.iv.length};
+  it.tick=function(){ it.last=Date.now(); fn(); }; it.id=TW_SI.call(window, it.tick, ms); TEMPO_W.iv.push(it); return it; }
+// apres un 1er rang etire, l'horloge tient son echeance exacte (due) : aucun retard ne s'accumule (twFire.tw = son rang, pour les batteries)
+function twArm(it){ var twFire=function(){ var f=TEMPO_W.f, now=Date.now(); it.due+=it.ms*f; if(it.due<now-it.ms) it.due=now+it.ms*f; twArm(it); it.fn(); }; twFire.tw=it.idx; it.one=TW_ST.call(window, twFire, Math.max(0, it.due-Date.now())); }
+function tempoSet(f, ms){   // ms : duree prevue (du jeu) du rang etire ; passe ce temps, retour a 1 tout seul (filet : un rang abandonne)
+  var o=TEMPO_W.f, now=Date.now(); TEMPO_W.until=(f===1) ? 0 : now+(ms||0)/ANIM_RATE*f+100; if(f===o) return; TEMPO_W.f=f;
+  TEMPO_W.iv.forEach(function(it){ var due=(it.one!=null) ? it.due : it.last+it.ms*o;
+    if(it.one!=null) TW_CT.call(window, it.one); else TW_CI.call(window, it.id);
+    it.due=now+(due-now)*f/o; twArm(it); });
+  var E=(typeof S!=='undefined' && S) ? S._skateEnd : null; if(E) for(var id in E) if(E[id]>now) E[id]=now+(E[id]-now)*f/o; }
 function realMs(ms){ return ms*ANIM_RATE; }
 // --- cadence des animations : tout le moteur suit ces valeurs ---
 var TEMPO={
@@ -3287,6 +3302,7 @@ function startPieces(){
 var S;
 function newGame(firstTeam){
   firstTeam=firstTeam||'A';
+  tempoSet(1);   // v886
   MSAVE_ON=false; mmMsg('');   // v499 : on sauvegarde seulement un match lance par le joueur (MSAVE_ON=true la-bas)
   var _wasPlay=!!PLAY_LG; PLAY_LG=PLAY_NEXT; PLAY_NEXT=null; if(PLAY_LG) playApplyLook(); else if(_wasPlay) playClearLook();   // v743 : Play avec les equipes de la ligue : les memes equipes au match suivant seulement si on le demande (PLAY_NEXT)
   if(CAREER_MATCH) careerTrackReset();   // v484 : un match de carriere (re)commence : compteur a zero
@@ -5966,19 +5982,34 @@ function cgLonger(T){   // v876 : la passe ratee roule encore T ms : ceux qui gl
   var f=1-pre/tot*1.08; for(var id in L){ var x=L[id], q=byId(id); if(!x.cg || x.pts || Math.abs(x.ms-tot)>2 || !q || q.c!==x.c || q.r!==x.r) continue;
     S.slides[id]={dx:x.dx*f, dy:x.dy*f, ms:Math.round(T), cg:true, prof:x.prof, f:x.f, vc:x.vc, vr:x.vr}; } }
 function cgStretch(){   // les patinages de ce temps durent aussi ce temps (sinon : vite, puis arrete)
-  if(!contOn() || !S.slides) return; var ms=Math.round((TEMPO.slide+TEMPO.settle)/ANIM_RATE)+60;
+  if(!contOn() || !S.slides) return 1; var ms=Math.round((TEMPO.slide+TEMPO.settle)/ANIM_RATE)+60;
   for(var id in S.slides){ var x=S.slides[id]; if(!x || x.cg || x.thru || x.cont) continue; x.ms=Math.max(slideMs(x), x.late ? ms+80 : ms); var ev=xcLastSkate(id); if(ev) ev.ms=Math.round(x.ms); }
-  arrScreen(); }
+  return arrScreen(); }
 // v879 : a l'ecran, la duree d'un glissement vient de SES temps (arrTimes) : ms = T x K, K commun a tous les patineurs de l'action, cale pour que le plus long garde la duree d'avant (190 ms par case,
 // 450 au moins, puis l'etirement du temps) ; le premier arrive finit le premier. Meme source pour la 2D, l'instantane 3D (hj3dSlides : ms) et l'evenement skate. ANIM_RATE est deja dans la base : jamais dans un resultat.
 function arrScreen(){
-  if(!contOn() || !S.slides || !S._rankMoves) return;
-  var ids=[], Tt={}, mx=0, bm=0;
+  if(!contOn() || !S.slides || !S._rankMoves) return 1;
+  var ids=[], Tt={}, mx=0, bm=0, top=null;
   for(var id in S.slides){ var x=S.slides[id], q=byId(id), Lq=S._rankMoves[id]; if(!x || !q || x.cg || x.thru || x.cont || x.late || !x.ms || !Lq || Lq.pts.length<2) continue;
-    var T=arrTimes(q, Lq.pts, Lq.st0), t=T[T.length-1]; if(!(t>0)) continue; ids.push(id); Tt[id]=t; if(t>mx) mx=t; if(x.ms>bm) bm=x.ms; }
-  if(ids.length<2) return;
-  var K=bm/mx;
-  for(var i=0;i<ids.length;i++){ var y=S.slides[ids[i]]; y.ms=Math.max(Math.round(ARR.minMs/ANIM_RATE), Math.round(Tt[ids[i]]*K)); y.tm=true; var e=xcLastSkate(ids[i]); if(e) e.ms=Math.round(y.ms); } }
+    var T=arrTimes(q, Lq.pts, Lq.st0), t=T[T.length-1]; if(!(t>0)) continue; ids.push(id); Tt[id]=t; if(t>mx){ mx=t; top={q:q, pts:Lq.pts}; } if(x.ms>bm) bm=x.ms; }
+  if(ids.length>1){ var K=bm/mx;
+    for(var i=0;i<ids.length;i++){ var y=S.slides[ids[i]]; y.ms=Math.max(Math.round(ARR.minMs/ANIM_RATE), Math.round(Tt[ids[i]]*K)); y.tm=true; var e=xcLastSkate(ids[i]); if(e) e.ms=Math.round(y.ms); } }
+  return top ? arrBeatF(top.q, top.pts, mx) : 1; }
+// v886 : le rythme du rang = le temps du plus long patineur / le temps du patineur de reference sur les MEMES cases, borne. Un rang avec un coup special (retard, croisement) reste a 1.
+function arrRefT(team, pts){
+  var d1=Math.sign(pts[1].c-pts[0].c), d2=Math.sign(pts[1].r-pts[0].r);
+  var ref={id:'~ref', type:'sk', team:team, vitesse:ARR.ref.vitesse, acceleration100:ARR.ref.acceleration100, spd:ARR.ref.spd, facing:{dc:d1||dir(team), dr:0}};
+  var T=arrTimes(ref, pts, {mom:ARR.ref.mom, vel:{dc:d1, dr:d2}, run:3, back:false}); return T[T.length-1]; }
+function arrBeatF(q, pts, t){
+  for(var id in S.slides){ var x=S.slides[id]; if(x && (x.late || x.thru || x.cont)) return 1; }
+  var tr=arrRefT(q.team, pts); if(!(tr>0)) return 1;
+  var f=t/tr; if(f<ARR.knee) f=ARR.knee-(ARR.knee-f)*ARR.soft;   // sous le coude, adouci mais jamais ecrase : deux joueurs lances gardent leur ecart (95 arrive avant 65)
+  return Math.max(ARR.fLo, Math.min(ARR.fHi, f)); }
+function cgBeatF(F, from){   // v886 : TOUT le rang suit F : les patinages, les glisses des autres (glissements 3D / 2D et evenements skate depuis le debut du rang)
+  if(F===1) return 1;
+  for(var id in S.slides){ var x=S.slides[id]; if(x && x.ms) x.ms=Math.round(x.ms*F); }
+  var ev=S.match&&S.match.events; if(ev && from!=null) for(var i=from;i<ev.length;i++) if(ev[i].k==='ev' && ev[i].e==='skate' && ev[i].ms) ev[i].ms=Math.round(ev[i].ms*F);
+  return F; }
 function cgDur(a){ if(!a) return 1; if(a.dur!=null) return a.dur; var k=a.kind; if(k==='move' || k==='bankgo' || k==='strat' || k==='zoneout') return 1; if(k==='pass' && a.stride) return 0; return 0.5; }
 function cgDir(p){ var f=(p.vel && (p.vel.dc||p.vel.dr)) ? p.vel : facingOf(p); return {dc:Math.sign(f.dc||0), dr:Math.sign(f.dr||0)}; }
 function benchClean(q, enter){ if(!q) return; if(q._cg) q._cg=null; if(q._cgDone) q._cgDone=null; if(contOn() && (enter || !q.onIce) && (q.mom || q.speed)){ q.mom=0; q.speed=0; } }   // v881 : qui sort au banc ne garde pas sa glisse, qui entre part propre (avant : sa glisse restait au banc, et revenait si la case et la direction etaient les memes)
@@ -6155,6 +6186,7 @@ function cgRankStart(seq){   // au debut du rang (apres seqStepMomentum) : rend 
   if(!contOn() || seq.isBonus || seq._cgRank===seq.rank) return null;
   var n=Math.max(seq.atk.length, seq.def.length); if(seq.rank>=n) return null;
   seq._cgRank=seq.rank; var a=seq.atk[seq.rank], dur=cgDur(a); seq._cgDur=dur; seq._cgLast=seq.rank;
+  seq._evAt=(S.match&&S.match.events) ? S.match.events.length : null;   // v886
   var ids=cgRankSet(seq); if(!ids || !ids.length) return null;
   ids.forEach(function(id){ var q=byId(id); q._cgDone={sid:seq.id, k:seq.rank};   /* v881 : l'id de la sequence, jamais la sequence (elle se sauvegarde avec le joueur : lien, poids) */ });
   S._cgPassSl=null; CG_MS=cgMsOf(a); try { return cgGlide(ids, dur); } finally { CG_MS=0;
@@ -6780,7 +6812,8 @@ function raceSpeed(mom){ return 1+0.25*Math.min(4, Math.max(0, mom||0)); }
 // libre (looseEta) et la duree du glissement a l'ecran : arrTimes = le temps cumule (unites de jeu) d'arrivee a chaque case d'un trajet. Pur et deterministe (aucun hasard).
 // Vitesse sur un pas = raceSpeed(son elan au debut du pas, selon le PROFIL reel du pas : il prend de la vitesse, il en perd dans un virage) x arrFac (acceleration au demarrage,
 // vitesse ensuite ; souffle compris). Egalite : une fenetre FIXE ARR.tie (pas un pourcentage : ajouter le meme trajet avant un duel ne change pas le verdict).
-var ARR={tie:0.15, div:120, lo:0.75, hi:1.2, red:0.9, minMs:150, step:0.05};   // div : 95 contre 65 = 27 % plus vite (se voit a l'ecran)
+var ARR={tie:0.15, div:120, lo:0.75, hi:1.2, red:0.9, minMs:150, step:0.05,   // div : 95 contre 65 = 27 % plus vite (se voit a l'ecran)
+  fLo:0.5, fHi:1.3, knee:0.8, soft:0.6, ref:{vitesse:65, acceleration100:65, spd:4, mom:0}};   // v886 : le rythme d'un rang de patinage (arrBeatF) : bornes, et le patineur de reference = le joueur ORDINAIRE des vrais matchs (vitesse et acceleration ~62-65, a l'arret : 83 % des rangs), pour que la duree moyenne d'une sequence ne change pas
 function arrFac(p, s){
   if(!p || p.type!=='sk') return 1;
   var x=(s<3) ? ((typeof p.acceleration100==='number') ? p.acceleration100 : 60) : ((typeof p.vitesse==='number') ? p.vitesse : 60);
@@ -11181,6 +11214,7 @@ function timersOn(){ return !!(typeof S!=='undefined' && S && S.vsHuman); }
 // contre l'IA, le minuteur de 3 s tourne des qu'un gardien a la rondelle (ton plan, ton embuscade, ton gardien hors plan).
 function gkTimerOn(){ return timersOn() || !!goalieHolding() || livePlanOn(); }   // v798 : Live : le minuteur de 35 s tourne aussi contre l'ordi
 function clockTick(){
+  if(TEMPO_W.f!==1 && Date.now()>TEMPO_W.until) tempoSet(1);
   if(S.tut){ paintClock(); return; }   // v451 : lecon -- aucun minuteur ne tourne
   if(S.paused || WHY_ON){ paintClock(); return; }
   if(S.defCommit){
@@ -11240,7 +11274,7 @@ function clockTick(){
   paintClock();
   if(S.clock<=0 && !(S.currentSeq && !S.currentSeq.dead)){ endPeriod(); }   // v595 : 0:00.000 (avant : sous 1 s)   // v442 : 0:00 au tableau ; le jeu en cours se termine d'abord
 }
-setInterval(clockTick, 100);
+twEvery(clockTick, 100);
 // --- filet de securite : detecte un blocage et relance le jeu ---
 var _stuckSince=0, _stuckSig='', _animSince=0, _animSig='', _timerSince=0, _timerLogged=false;
 // v574 : TEMOIN pour le fichier de match (Send match) -- l'etat exact quand le jeu se fige : ce qui met le chrono en pause, la
@@ -11253,7 +11287,7 @@ function stallInfo(kind){ var ov=[]; for(var i=0;i<OV_IDS.length;i++){ var e=doc
 // le jeu AVANCE (meme s'il enchaine des animations) : le filet de securite ne doit pas le couper.
 function progressSig(){ var h=0; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.onIce) h=(h*31+q.c*13+q.r+7)%1000003; }
   return (S.log&&S.log[0]||'')+'|'+(S.log?S.log.length:0)+'|'+(S.currentSeq?S.currentSeq.id+':'+S.currentSeq.rank:'-')+'|'+(S.puckOwner||'')+'|'+(S.puckLoose?S.puckLoose.c+','+S.puckLoose.r:'')+'|'+h; }
-setInterval(function(){
+twEvery(function(){
   if(S.so){ _animSince=0; _stuckSince=0; return; }   // v536 : la fusillade attend ton choix ou ta glissade : ce n'est pas un blocage
   // une animation figee plus de 4 s SANS AUCUN PROGRES est un blocage (v405 : plus seulement « animation en cours »)
   if(S.animating){
@@ -26336,7 +26370,7 @@ function syncTipsBtn(){ var b=document.getElementById('setTips'); if(b) b.textCo
 document.getElementById('setTips').onclick=function(){ var st=tipsState(); st.off=!st.off; tipsSave(st); if(st.off) _tipQ=[]; syncTipsBtn(); };
 document.getElementById('setTipsReset').onclick=function(){ tipsSave({off:false, seen:{}}); _tipQ=[]; syncTipsBtn(); this.textContent='Done'; var b=this; setTimeout(function(){ b.textContent='Reset'; }, 1200); };
 
-var AI_TIMER=setInterval(function(){
+var AI_TIMER=twEvery(function(){
   if(!AI_ON || !S) return;
   if(S.gameEnded || S.animating || S.faceoff || S.aiming || S.defCommit) return;
   var _dov=document.getElementById('draftOverlay'); if(_dov && _dov.classList.contains('show')) return;
@@ -26456,7 +26490,7 @@ function simTakeOver(){   // « 🎮 Take over » : mon equipe m'est rendue ; la
   else if(S.planning){ S.planClock=goalieHolding() ? gkPlanSecs(goalieHolding()) : planSecs(); S.planBeep=0; liveStart(); setHint('PLAN: pick a player, then a square — or Shoot / Pass. Up to 3 actions.'); }
   else if(S.puckLoose && !S.puckOwner && S.turn===HUMAN_TEAM) setHint('Loose puck — go get it!');
   render(); renderPlanBar(); renderDefBar(); }
-SIM_TIMER=setInterval(function(){ autoSimTick(); }, SIM_TICK_MS);
+SIM_TIMER=twEvery(function(){ autoSimTick(); }, SIM_TICK_MS);
 document.getElementById('simTakeOver').onclick=simTakeOver;
 document.getElementById('btnNewGame').onclick=function(){ if(PLAY_LG && !CAREER_MATCH) PLAY_NEXT=PLAY_LG; LIVE_NEXT=!!(S && S.live); newGame('A');   /* v798 : la revanche garde le mode */   /* v743 : Play avec les equipes de la ligue : la revanche, les memes equipes */ MSAVE_ON=true; S.pgArm=true; };   // v499 : une nouvelle partie rapide se sauvegarde
 (function(){ var taims=document.querySelectorAll('#saim .taim'); for(var i=0;i<taims.length;i++){ (function(b){ b.onclick=function(){ onShotTarget(b.getAttribute('data-t')); }; })(taims[i]); } var cx=document.getElementById('saimCancel'); if(cx) cx.onclick=cancelAim; })();
@@ -26587,7 +26621,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5340576,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5340688,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
