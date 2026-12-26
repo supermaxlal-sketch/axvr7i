@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v887</title>
+<title>Deck 3D v888</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1753,7 +1753,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v887';
+var GAME_VERSION='v888';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -2079,7 +2079,8 @@ function resolveSeq(seq){
 
   var _dn=!!(p && p.onIce && downNow(p, seq)); if(_dn) pushLog('<b>'+p.name+'</b> is down — he cannot act.');   // v679
   var _ns=!!(a && p && p.onIce && brkNo(p) && BRK_BAN[a.kind]); if(_ns) pushLog('<b>'+p.name+'</b> has no stick — he cannot do that.');   // v736 : le baton casse plus tot dans le plan
-  if(!a || !p || !p.onIce || _dn || _ns){
+  var _ht=!!(a && p && a.target && (a.kind==='pass' || a.kind==='cycle' || a.kind==='bank') && byId(a.target) && byId(a.target).type==='sk' && CAREER_MATCH && injOf(a.target)); if(_ht) pushLog('<b>'+byId(a.target).name+'</b> is hurt — no pass.');   // v888
+  if(!a || !p || !p.onIce || _dn || _ns || _ht){
     var df0=resolveSeqDefStep(seq);
     if(df0==='takeover') return;
     if(!df0){ seq.rank++; resolveSeq(seq); return; }
@@ -4098,7 +4099,6 @@ function flipStoppage(dot, big, sub, pen){
   S.puckOwner=null; S.puckLoose=null; S.lunge=null; S.slide=null; S.animating=true; clearSel(); render();
   S._penBusy=true;
   showWhistle(function(){ S._penBusy=false; S.animating=false;
-    if(S.injQ && S.injQ.length && !S.gameEnded){ S._injDot=dot; careerInjuryWhistle(); return; }
     startFaceoffRPS(dot.c, dot.r, false); }, '⛔', big, sub); }
 // v687 : l'IA flippe pour sortir de sa zone quand elle est pressee et qu'aucune passe sure n'existe (50 %) ; cible : une case libre de la zone neutre, loin des adversaires, vers la bande
 function aiFlipAct(car, at, posOf, oddsFn){
@@ -4458,7 +4458,7 @@ function byId(id){ for(var i=0;i<S.pieces.length;i++){ if(S.pieces[i].id===id) r
 function roll(){ return 1+Math.floor(Math.random()*6); }
 function passEntry(id){ for(var i=0;i<S.passT.length;i++){ if(S.passT[i].id===id) return S.passT[i]; } return null; }
 function bankEntry(id){ for(var i=0;i<S.bankT.length;i++){ if(S.bankT[i].id===id) return S.bankT[i]; } return null; }
-function onIceSkaters(team){ var a=[]; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.onIce&&q.type==='sk'&&q.team===team) a.push(q); } return a; }
+function onIceSkaters(team){ var a=[]; for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i]; if(q.onIce&&q.type==='sk'&&q.team===team&&!(INJ_HIDE&&hurtOn(q.id))) a.push(q); } return a; }   /* v888 : INJ_HIDE */
 
 function canSel(p){
   if(!p || p.team===AI_TEAM || p.team!==S.turn) return false;
@@ -4474,7 +4474,7 @@ function canSel(p){
 function fillPassTargets(p){
   var from = S.planning ? ghostOf(p) : {c:p.c, r:p.r};
   for(var i=0;i<S.pieces.length;i++){ var q=S.pieces[i];
-    if(q.onIce && q.team===p.team && q.id!==p.id && (q.type==='sk'||q.type==='g')){
+    if(q.onIce && q.team===p.team && q.id!==p.id && (q.type==='sk'||q.type==='g') && !hurtOn(q.id)){   // v888 : pas de passe a un blesse
       var to = S.planning ? ghostOf(q) : {c:q.c, r:q.r};
       if(S.bankMode){ var bk=bankCalc(p,q); S.bankT.push({id:q.id, banked:bk.banked, safe:bk.banked<=5}); }
       else { var d=Math.max(Math.abs(from.c-to.c), Math.abs(from.r-to.r)); S.passT.push({id:q.id, risky:d>5, dist:d}); }
@@ -4767,6 +4767,7 @@ function moveFar(p, m){ if(!S.planning || !p || p.type!=='sk' || !ownsPuck(p.id)
 function planWaitsForPlay(){ var L=null; if(S.atkPlan) for(var i=S.atkPlan.length-1;i>=0;i--){ if(!S.atkPlan[i].att){ L=S.atkPlan[i]; break; } }
   return !!(L && ((L.kind==='move' && ghostOwner()===L.id) || (L.kind==='brake' && L.id)) && planCanAttach(L.id)); }   // v874 : apres un frein, le plan attend le 2e geste (ou GO)
 function setSel(id){ if(S.animating)return;
+  if(id && S.planning && hurtOn(id)){ setHint('He is hurt — he cannot act.'); render(); return; }   // v888
   if(id && S.planning && downId(id) && planCount()===0){ setHint('He is down — he can act from the 2nd action.'); render(); return; }   // v679
   if(id && S.planning && brakeOn(id)){ delete S.brakes[id]; setHint('Brake cancelled.'); }   // v672 : retoucher un joueur qui freine annule son frein
   if(planActed(id)){ setHint('Each player acts once per plan — pick another player.'); render(); return; } /* v386 */ S._grpAim=null; S.dangle=false; S.saucerAim=false; S.flipAim=false; S.sel=id; S.bankMode=false; S.bendVia=null; S.read=null;   /* v459 (ecart 10) : plus de tirage cache de pression */ computeOptions(); selectionHint(); render(); if(S.planning) renderPlanBar(); }
@@ -4868,7 +4869,7 @@ function pickupAlongPath(p, fromC, fromR, toC, toR, cells){
   }
   return null;
 }
-function pickupLoose(p,c,r){ if(battleHolds(p)) return null;   // v497 : la bataille la reserve aux deux joueurs
+function pickupLoose(p,c,r){ if(battleHolds(p) || hurtOn(p.id)) return null;   /* v888 */   // v497 : la bataille la reserve aux deux joueurs
   if(S.puckLoose&&S.puckLoose.c===c&&S.puckLoose.r===r){ var off=S.puckLoose.offside, ice=S.puckLoose.icing, iceRow=S.puckLoose.icingRow; S._stxMark=null; S.puckOwner=p.id;   /* v876 : quelqu'un l'a : la marque tombe */ S.puckLoose=null; S._fromLoose=true; armScramble(p.id,'loose');
     if(p.type==='g'){ S.puckLoose={c:c,r:r}; S.puckOwner=null; goalieCover(p); return null; } if(off&&off===p.team&&inOffZone(p.team,c)){ pushLog('<b>'+p.name+'</b> touches the puck while offside — whistle!'); return p.team; } if(ice&&ice!==p.team){ pushLog('<b>'+p.name+'</b> touches it first — icing!'); return 'icing:'+ice+':'+iceRow; } pushLog('<b>'+p.name+'</b> recovers the loose puck.'); } return null; }
 function flyPuckBoard(fromC,fromR,toC,toR,onDone,dur,near,extra,via){   // v724 : extra = des champs de plus pour la 3D (la passe soulevee : hi, hl, spin, sau, rcv, rk) ; v839 : via = {c,r} le point de passage (le filet contourne)
@@ -5523,7 +5524,7 @@ function targetPct(sel, c, r){
   if(pc && passEntry(pc.id)) return oddsFromPlanPos(sel, function(){ return oddsFromPlanPos(pc, function(){ return actionOdds(sel,'pass', pc); }); });   // projeter AUSSI le receveur vers sa case fantome : le badge suit ou il ARRIVE, pas ou il est
   return null;
 }
-function gainPuck(team){ S._stxMark=null; S._shotSeq=null; S._drop=null; S._bothDown=null; S._hitRecover=null;   /* v468 : le bonus du plaqueur ne vaut que pour cette rondelle */ if(penStop(team)) return;   /* v445 : l equipe fautive touche la rondelle -> sifflet */ decaySpeed(S.turn); S.aiZoneTurns=0;   /* v437 : nouvelle possession */ for(var _gi=0;_gi<S.pieces.length;_gi++) S.pieces[_gi].route=null;   /* v410 : changement de possession -> les traces tombent */ S.foEdge=null; S.loosePrio=null; S._looseLoser=null; S.foPress=null; S._stratDef=null; S._pressLogged=false;
+function gainPuck(team){ S._stxMark=null; S._shotSeq=null; S._drop=null; S._bothDown=null; S._hitRecover=null;   /* v468 : le bonus du plaqueur ne vaut que pour cette rondelle */ if(penStop(team)) return;   /* v445 : l equipe fautive touche la rondelle -> sifflet */ if(S._injBusy) return; if(injHalt()) return;   /* v888 */ decaySpeed(S.turn); S.aiZoneTurns=0;   /* v437 : nouvelle possession */ for(var _gi=0;_gi<S.pieces.length;_gi++) S.pieces[_gi].route=null;   /* v410 : changement de possession -> les traces tombent */ S.foEdge=null; S.loosePrio=null; S._looseLoser=null; S.foPress=null; S._stratDef=null; S._pressLogged=false;
   if(S.foDrawPending){ var _fp=S.foDrawPending; S.foDrawPending=null; var _fo=S.puckOwner?byId(S.puckOwner):null;   // recuperation d'un scramble de mise au jeu : le recuperateur pres du point, avec un adversaire colle, est sous pression et doit passer
     if(_fo && _fo.type==='sk' && Math.max(Math.abs(_fo.c-_fp.c),Math.abs(_fo.r-_fp.r))<=2){ var _fopp=nearestSkater(_fo.team==='A'?'B':'A', _fp.c, _fp.r);
       if(_fopp && Math.max(Math.abs(_fopp.c-_fo.c),Math.abs(_fopp.r-_fo.r))<=1){ S.foPress={id:_fo.id, oppId:_fopp.id}; pushLog('<b>'+_fo.name+'</b> digs it out of the scramble — '+_fopp.name+' is right on him.'); } } }
@@ -5974,9 +5975,9 @@ function brakeOn(id){ return !!(S.brakes && S.brakes[id]); }
 // il est par terre pendant l'action SUIVANTE (rang+1 du plan en cours) ; tombe a la derniere etape ou hors plan : action 1 du plan suivant
 function downSet(p, kind){ if(!p || p.type!=='sk' || !S || S.tut || S.so) return; if(!S.down) S.down={}; var sq=S.currentSeq, live=!!(sq && !sq.dead && !sq.isBonus);
   S.down[p.id]={rank:live ? sq.rank : -1, seq:live ? sq : null, k:(kind==='flat' ? 'flat' : 'knee')}; p.mom=0; p.speed=0; p.route=null; if(p._cg) p._cg=null; }   // v881 : par terre, plus de glisse
-function downId(id){ return !!(S && !S.tut && !S.so && S.down && S.down[id]); }
+function downId(id){ return !!(S && !S.tut && !S.so && ((S.down && S.down[id]) || hurtOn(id))); }   // v888 : un blesse en attente reste par terre
 function isDown(p){ return !!p && downId(p.id); }
-function downNow(p, seq){ var e=p && S.down && S.down[p.id]; if(!e || S.tut || S.so) return false; if(!seq || seq.isBonus) return true; return e.seq===seq && seq.rank===e.rank+1; }
+function downNow(p, seq){ if(p && hurtOn(p.id)) return true; var e=p && S.down && S.down[p.id]; if(!e || S.tut || S.so) return false; if(!seq || seq.isBonus) return true; return e.seq===seq && seq.rank===e.rank+1; }
 function downBegin(seq){ if(!S.down) return; for(var id in S.down){ var e=S.down[id]; if(e.seq!==seq){ e.seq=seq; e.rank=seq.rank-1; } else if(seq.rank>e.rank+1) delete S.down[id]; } }   // le plan suivant l'adopte ; passe son action, il se releve
 function downSeqEnd(seq, n){ if(!S.down) return; for(var id in S.down){ var e=S.down[id]; if(e.seq!==seq) continue; if(seq.isBonus || e.rank>=n-1){ e.seq=null; e.rank=-1; } else delete S.down[id]; } }   // tombe a la derniere etape : encore par terre au 1er coup du plan suivant
 function glideEnd(p){   // ou sa glisse finirait (meme calcul que glide, sans rien bouger) ; crash : dans la bande a pleine vitesse (v669)
@@ -6780,7 +6781,8 @@ function freeMoves(p,rng){
     front=nx; }
   return out;
 }
-function aiDefResetPicks(){
+function aiDefResetPicks(){ return injHidden(aiDefResetPicks0); }   // v888
+function aiDefResetPicks0(){
   var car=S.puckOwner?byId(S.puckOwner):null; if(!car) return [];
   var net=netCellFor(car.team);
   var mx=(car.c+net.c)/2, my=(car.r+net.r)/2;
@@ -7558,6 +7560,7 @@ function startExchange(){
   boardsStopAll();   // v831 : le plan de l'ordi se construit avec des patineurs qui ont freine a la bande
   if(S.puckOwner) matchSave('x');   // v499 : moment calme -- la reprise rejoue ce debut d'echange
   var _pow=S.puckOwner?byId(S.puckOwner):null; if(_pow && penStop(_pow.team)) return;   // v445 : l equipe fautive a la rondelle -> sifflet
+  if(S.injQ && S.injQ.length){ if(S._injBusy || injHalt()) return; }   // v888
   penRelease();   // v445 : les punis dont le temps est fini reviennent
   penExtraEnter();   // v689 : le 6e attaquant arrive au tour qui suit le retrait du gardien
   flushPlanMomentum();   // v393 : une sequence coupee (passe, tir, contact) compte quand meme l'elan de ses gestes
@@ -8203,6 +8206,7 @@ function defMovesFor(p, oc, orr, shut){   // v883 : shut = une portee calculee (
 }
 function defCommitPiece(p){ if(!S.defCommit) return; if(!p||p.team!==HUMAN_TEAM||p.type!=='sk'||!p.onIce) return;
   var _dc=S.defCommit;
+  if(hurtOn(p.id)){ setHint('He is hurt — he cannot act.'); render(); return; }   // v888
   if(isDown(p) && _dc.picks.length===0){ setHint('He is down — he can act from the 2nd action.'); render(); return; }   // v679
   for(var _ci=0;_ci<_dc.picks.length;_ci++){ if(_dc.picks[_ci].defId===p.id && _dc.picks[_ci].cont){ _dc.picks.splice(_ci,1); p.route=null; setHint('Route cancelled — draw a new one or pick a square.'); break; } }   // v410 : toucher le joueur remplace sa suite
   if(brakeOn(p.id)){ delete S.brakes[p.id]; setHint('Brake cancelled.'); }   // v672 : retoucher un joueur qui freine annule son frein
@@ -8657,7 +8661,8 @@ function aiHitRisk(car, c, r){
     var pr=checkProb(d, car, {posted:true}); if(pr>worst) worst=pr; }   // le pire cas : il arrive poste (le % affiche de l ordre Body check)
   car.c=rc; car.r=rr; return Math.round(worst*100);
 }
-function aiBuildPlan(){   // v874 : en glisse continue, l'ordi planifie depuis l'etat PROJETE de ses patineurs (son propre plan), jamais depuis le plan cache de l'autre equipe
+function aiBuildPlan(){ return injHidden(aiBuildPlanCg); }   // v888
+function aiBuildPlanCg(){   // v874 : en glisse continue, l'ordi planifie depuis l'etat PROJETE de ses patineurs (son propre plan), jamais depuis le plan cache de l'autre equipe
   if(!contOn()) return aiBuildPlan0();
   var sv=cgSaveAll(); S._cgAi={sv:sv};
   try { return aiBuildPlan0(); } finally { cgRestoreAll(sv); S._cgAi=null; } }
@@ -9003,7 +9008,7 @@ function aiScrambleMove(){
   if(bo){ doMove(b,bo.c,bo.r); } else { passTurn(); }
 }
 function mostDangerousAttacker(atkTeam){ var nc=goalCol(atkTeam), best=null, bd=99, arr=onIceSkaters(atkTeam); for(var i=0;i<arr.length;i++){ var a=arr[i]; if(a.id===S.puckOwner) continue; if(!inOffZone(atkTeam,a.c)) continue; var d=Math.abs(a.c-nc); if(d<bd){ bd=d; best=a; } } return best; }
-function commitHiddenDefense(){ commitHiddenDefense0(); brkAiDef(); }   // v736 : l'IA sans baton : ni poke ni stick lift, vers son banc s'il est pres
+function commitHiddenDefense(){ injHidden(function(){ commitHiddenDefense0(); brkAiDef(); }); }   // v736 : l'IA sans baton : ni poke ni stick lift, vers son banc s'il est pres
 function commitHiddenDefense0(){
   S.hiddenDef=[]; S.defRevealIdx=0; S._stratAiDef=false;
   if(S.tut && !tutAiDefense()) return;   // v455 : sauf si la lecon laisse jouer la vraie defense ('ai')   // v451 : lecon -- defense IA ecrite d'avance
@@ -10125,7 +10130,7 @@ function penWaitSlots(team, lu){ var k=penBoxedIds(team).filter(function(id){ re
 function penWaiting(id){ var w=S.pen && S.pen.wait; return !!w && ['A','B'].some(function(t){ return (w[t]||[]).some(function(x){ return x.id===id; }); }); }
 function penSubOn(team, boxed){ var w=S.pen && S.pen.wait && S.pen.wait[team]; if(!w) return null; var k=-1;   // v600 : l'ailier qui attendait CE puni saute sur la glace
   for(var i=0;i<w.length;i++) if(w[i].by===boxed){ k=i; break; } if(k<0) return null; var q=byId(w.splice(k,1)[0].id);
-  if(!q || q.onIce || penInBox(q.id) || q.vacant) return null;
+  if(!q || q.onIce || penInBox(q.id) || q.vacant || (CAREER_MATCH && injOf(q.id))) return null;
   var sp=clearDot(endsCol(CTR_C_CELL), benchRow(), q.id); q.c=sp.c; q.r=sp.r; q.onIce=true; benchClean(q); q.mom=0; q.speed=0; q.vel=null; q.route=null; q.facing={dc:dir(q.team), dr:0};   // sur la ligne rouge, cote banc
   return q; }
 // v606 (ses notes, item 18 ; son choix B : « la camera reste fixe ») : les equipes changent de cote a chaque periode (prolongation
@@ -10174,14 +10179,13 @@ function penStop(team){   // l equipe fautive touche la rondelle : arret de jeu,
   S.puckOwner=null; S.puckLoose=null; S.lunge=null; S.slide=null; S.animating=true; clearSel(); render();
   S._penBusy=true;   // v515 : une blessure pendant ce sifflet est traitee dans le meme arret
   showWhistle(function(){ S._penBusy=false; S.animating=false;
-    if(S.injQ && S.injQ.length && !S.gameEnded){ S._injDot=dot; careerInjuryWhistle(); return; }
     startFaceoffRPS(dot.c, dot.r, false); }, '\u26D4', 'PENALTY', TEAM_NAME[pt]+' penalty — faceoff in their zone');
   return true; }
 // v887 (son match v885 : A accroche en ayant la rondelle, A marque et le but compte) : LA REGLE -- tant qu'une penalite est a retardement, des que l'equipe fautive
 // A la rondelle, c'est le sifflet : plus aucun geste du plan ne part (penHalt, appele avant chaque geste) ; son but ne compte jamais (penNoGoal)
 function penDue(){ if(!S || S.so || S.gameEnded || !S.pen || !S.puckOwner || S.deflectShot) return null;   /* une deviation n'est pas un controle */ var o=byId(S.puckOwner); return (o && penDelayedOn(o.team)) ? o.team : null; }
 function penHalt(){
-  var team=penDue(); if(!team) return false;
+  var team=penDue(); if(!team) return injHalt();   // v888 : et le blesse dont l'equipe a la rondelle
   if(S._penWait) return true;
   S._penWait=true;
   if(S.currentSeq) killSeq(S.currentSeq); S.currentSeq=null; S.planResume=null; S.planNext=null; S.aiPlan=null; S._routeFlow=null; S._stridePass=false; S._shotSeq=null; S.oneTimer=null;
@@ -10195,9 +10199,11 @@ function penClockDown(dt){ var P=S.pen; if(!P || !(dt>0)) return; var rem={};   
     var t=Math.min(r, b.left); b.left-=t; rem[b.id]=r-t; } }   // v589 : double penalite -- une a la fois, la 2e court des que la 1re finit
 function penBack(b, why){ var P=penState(), i=P.box.indexOf(b); if(i>=0) P.box.splice(i,1); var p=byId(b.id);
   if(penInBox(b.id)){ pushLog((why||'')+'<b>'+(p?p.name:'?')+'</b> stays in the box: next penalty.'); matchRec('pen', {ev:'next', team:b.team, id:b.id}); renderPen(); return; }   // v589 : double penalite, l'une apres l'autre
+  var hurt=!!(p && p.type==='sk' && CAREER_MATCH && injOf(p.id));   // v888 : puni ET blesse : il ne revient pas
   var sub=(p && !p.onIce) ? penSubOn(b.team, b.id) : null;   // v600 : celui qui l'attendait saute sur la glace, le puni va au banc
-  if(!sub && p && !p.onIce && penLineupBack(p)){ var sp=clearDot(penBoxCol(p.team), ROWS-1-benchRow(), p.id); p.c=sp.c; p.r=sp.r; p.onIce=true; benchClean(p, true); p.mom=0; p.speed=0; p.vel=null; p.route=null; p.facing={dc:dir(p.team), dr:0}; }   // v605 : devant la porte de son banc des penalites, en face des bancs (avant : la ligne rouge, cote banc)
-  pushLog((why||'')+'<b>'+(p?p.name:'?')+'</b> is back from the box'+(sub?' and goes to the bench — <b>'+sub.name+'</b> jumps on the ice.':'.')); matchRec('pen', {ev:'back', team:b.team, id:b.id}); renderPen(); }
+  if(!sub && hurt){ injDrop(p.id); var lh=(S.lineup[p.team]||[]).slice(), kh=lh.indexOf(p.id); if(kh>=0){ lh[kh]=null; S.lineup[p.team]=lh; } var rr=injSubPick(p); if(rr && penLineupBack(rr)){ rr.role=LINEUP_ROLES[S.lineup[p.team].indexOf(rr.id)]; injEnter(rr, false); sub=rr; } }
+  else if(!sub && p && !p.onIce && penLineupBack(p)){ var sp=clearDot(penBoxCol(p.team), ROWS-1-benchRow(), p.id); p.c=sp.c; p.r=sp.r; p.onIce=true; benchClean(p, true); p.mom=0; p.speed=0; p.vel=null; p.route=null; p.facing={dc:dir(p.team), dr:0}; }   // v605 : devant la porte de son banc des penalites, en face des bancs (avant : la ligne rouge, cote banc)
+  pushLog((why||'')+'<b>'+(p?p.name:'?')+'</b> '+(hurt ? 'is out of the box, but he is hurt' : 'is back from the box')+(sub?(hurt ? ' — <b>' : ' and goes to the bench — <b>')+sub.name+'</b> jumps on the ice.':'.')); matchRec('pen', {ev:'back', team:b.team, id:b.id}); renderPen(); }
 function penBoxCol(team){ return endsCol(team==='A' ? Math.floor(CTR_C)-1 : Math.ceil(CTR_C)+1); }   // v605 : la colonne de la porte de son banc des penalites (en face des bancs ; Harfangs a gauche de la ligne rouge, comme leur banc ; 3D : PBOX_CX)
 function penRelease(){ var P=S.pen; if(!P) return; var done=P.box.filter(function(b){ return b.left<=0; }); for(var i=0;i<done.length;i++) penBack(done[i]); }
 function penOnGoal(team){   // v887, reglement LNH : un but efface UNE penalite au plus. Equipe qui encaisse en desavantage : le puni revient et ses differees sont imposees ; sinon une seule differee est effacee, les autres imposees
@@ -11608,6 +11614,11 @@ function startFaceoffRPS(dotC,dotR,reset){ S._shotSeq=null; if(S.so) return; S._
   if(_gw>0 && (!reset || S.gkChgWait)){ S.animating=true; setTimeout(function(){ S.animating=false; startFaceoffRPS(dotC,dotR,reset); }, _gw+30); return; }   // (animating : rien ne reprend pendant qu'il patine)
   souWhistle();   // v716 : un arret de jeu -- un bon coup de souffle
   cineExit();   // CINE : mise au jeu = phase de CHOIX -> la camera remonte
+  S._injWait=false; S._inter=false;
+  if(S.injQ && S.injQ.length && !S.gameEnded){ injStoppage(function(){ S.animating=false; faceoffSet(dotC,dotR,reset); }); return; }   // v888 : aucune mise au jeu avec un blesse sur la glace
+  faceoffSet(dotC,dotR,reset);
+}
+function faceoffSet(dotC,dotR,reset){
   if(reset){ S.pieces=applyPerks(startPieces());
     computeAllDekes();
     if(S.needDraft) lnPeriodStart(); else S._lnSkipDeploy=false;   // v750 : plus d'ecran d'alignement ; les lignes restent comme elles etaient (la 1re periode et la prolongation les posent) ; le panneau des lignes s'ouvre a la mise au jeu (lnOpen)
@@ -12322,6 +12333,7 @@ function applyFaceoff(fo,winner){ if(S.so) return; S.stop=false;   /* v613 : la 
 function endPeriod(){
   if(S.gameEnded||S._ending) return;
   S._ending=true; setTimeout(function(){ S._ending=false; }, 1200);
+  S._inter=true;   // v888 (son match contre SEA, P2) : l'entracte : aucun sifflet de blessure ne le coupe (il sautait le vestiaire, le changement de cote et la mise au jeu au centre)
   S.clock=PERIOD_SECS; S.sou={};   // v716 : entre les periodes (et avant la prolongation) : le souffle est plein
   if(S.currentSeq) killSeq(S.currentSeq);
   S.currentSeq=null; S.planResume=null; S.planNext=null;   // aucune sequence ne survit a un changement de periode
@@ -13967,7 +13979,7 @@ function hj3dSnapshot(slides){
     var pl={id:q.id, team:q.team, type:q.type, c:q.c, r:q.r, dc:f.dc, dr:f.dr||0, hand:q.hand||null, size:q.size||'M', cm:q.cm||0, lb:playerLb(q), label:q.label||'', name:q.name||'', cls:pawnCls[q.id]||'', look:q.look||'', st:(isDown(q)?'down':'')||stState(q)||(brakeOn(q.id)?'brake':'')||((q.type==='sk' && protNetOf(q.team)===q)?'protect':''), prs:(q.type==='sk' && q.id===S.puckOwner && passRattle(q)>=0.25) ? 1 : 0, mom:(brakeOn(q.id)||hj3dStopped())?0:(q.mom||0), role:hj3dRole(q)};
     if(q.type==='sk' && q.team===HUMAN_TEAM && souOn(q)){ pl.sou=Math.round(souOf(q)); pl.sm=souMaxOf(q); }   /* v716 : son souffle (et son max) -> l'anneau sur la glace, mes patineurs seulement */
     var ms=stState(q); if(ms) pl.ms=ms;   /* v681 : l'etat mental seul (stun, angry, conf, panic) -> l'icone 3D ; ni par terre, ni frein, ni Protect net */
-    if(isDown(q)) pl.dn=(S.down[q.id].k==='flat' ? 'flat' : 'knee');   /* v680 : couche (percutante) ou a genou (toute autre chute), seulement quand st = down */
+    if(isDown(q)) pl.dn=(hurtOn(q.id) || S.down[q.id].k==='flat') ? 'flat' : 'knee';   /* v888 */   /* v680 : couche (percutante) ou a genou (toute autre chute), seulement quand st = down */
     if(q.vel && (q.vel.dc||q.vel.dr) && !hj3dStopped()) pl.mv=[q.vel.dc||0, q.vel.dr||0];   /* v661 : sa direction de glisse -> les chevrons de vitesse derriere elle (pas derriere son regard) */
     if(brkNo(q)) pl.ns=1;   /* v736 : sans baton -> mains vides et l'icone du baton casse au-dessus de sa tete (3D) */
     if(q._gpark){ pl.c=q._gpark.c; pl.r=q._gpark.r; }   /* v689 : au banc */
@@ -15694,7 +15706,7 @@ function careerContact(id, kind, by){   // v489 : un contact peut blesser (selon
   var inj=careerInjMake(kind); inj.why=careerInjWhy(kind, by); finInjScale(inj, CAREER.teams[q.team==='A' ? CAREER_MATCH.my : CAREER_MATCH.opp]); inj.sc=1;   // v735 : la duree selon les soins de SON club
   CAREER_LOG.inj[id]=inj;
   if(q.type==='g'){ pushLog('<b>Injury</b>: '+q.name+' — '+inj.why+': '+inj.t+' ('+CAREER_SEV[inj.sev]+'). He finishes the game, then misses '+careerDaysTxt(inj.left)+'.'); return; }
-  (S.injQ=S.injQ||[]).push(id); careerInjuryWhistle();
+  (S.injQ=S.injQ||[]).push(id); matchRec('inj', {ev:'hurt', team:q.team, id:id, why:inj.why||kind}); injSoon();
 }
 function careerInjWhy(kind, by){ var n=(by && by.name) ? by.name : 'a rival';   // v516 : la cause, dans le message
   return ({hit3:'big hit by '+n, hit4:'big hit by '+n, blast:'flattened by '+n, behind:'hit from behind by '+n, boards:(by ? 'driven into the boards by '+n : 'crashed into the boards'), blk:'blocking a shot from '+n,
@@ -15718,29 +15730,123 @@ function careerNearDot(c, r){ var D=[[CTR_C_CELL, CTR_R], [NET_B+3, CTR_R-3], [N
 var INJ_WALK=null, INJ_WALK_MS=5000, INJ_CARRY_MS=6800;   // v675 : a trois (ils viennent le chercher, puis le banc)
 var INJ_ANIM={Knee:'leg', Groin:'leg', Ankle:'leg', Foot:'leg', Shoulder:'arm', Wrist:'arm', Hand:'arm', Ribs:'ribs', Face:'face', Jaw:'face', Concussion:'carry'};   // v675 (son choix : « S'il est vraiment sonne, il doit etre tenu par deux coequipiers ») : carry
 function injAnim(t){ return INJ_ANIM[t] || 'leg'; }
-function injWalkStart(q, inj){ if(!hj3dActive() || !q || q.type!=='sk' || !hasPos(q)) return;
+function injWalkStart(q, inj, light){ if(!hj3dActive() || !q || q.type!=='sk' || !hasPos(q)) return;
   var w={id:q.id, team:q.team, k:injAnim(inj.t), c:q.c, r:q.r, hand:q.hand||null, size:q.size||'M', cm:q.cm||0, lb:playerLb(q), name:q.name||'', look:q.look||'', over:false, cb:null, mates:null};
   if(w.k==='carry'){   // v675 : ses deux coequipiers (patineurs sur la glace) les plus proches ; moins de deux : il rentre seul
     var m=onIceSkaters(q.team).filter(function(x){ return x.id!==q.id && hasPos(x); }).sort(function(a, b){ return cheb(a, q)-cheb(b, q); }).slice(0, 2);
     if(m.length<2) w.k='face';
     else w.mates=m.map(function(x){ return {id:x.id, c:x.c, r:x.r, hand:x.hand||null, size:x.size||'M', cm:x.cm||0, lb:playerLb(x), name:x.name||'', look:x.look||''}; }); }
-  INJ_WALK=w; w.timer=setTimeout(function(){ injWalkEnd(w); }, (w.mates ? INJ_CARRY_MS : INJ_WALK_MS)*ANIM_RATE); }   // x ANIM_RATE : de vraies secondes (setTimeout divise par ANIM_RATE, v463) -- la 3D joue la scene en temps reel
-function injWalkEnd(w){ if(!w || INJ_WALK!==w) return; clearTimeout(w.timer); w.over=true; if(w.cb){ var cb=w.cb; INJ_WALK=null; render(); cb(); } }
-function injWalkThen(cb){ var w=INJ_WALK; if(!w){ cb(); return; } if(w.over){ INJ_WALK=null; render(); cb(); return; } w.cb=cb; }
-function hj3dInjw(){ var w=INJ_WALK; return w ? {id:w.id, team:w.team, k:w.k, c:w.c, r:w.r, hand:w.hand, size:w.size, cm:w.cm, lb:w.lb, name:w.name, look:w.look, mates:w.mates||[]} : null; }
-if(typeof document!=='undefined') document.addEventListener('pointerdown', function(){ if(INJ_WALK) injWalkEnd(INJ_WALK); }, true);
-function careerInjuryWhistle(){   // le sifflet attend la fin de l'action en cours (comme le gardien qui gele)
-  if(!S.injQ || !S.injQ.length || S._injBusy || S._penBusy || S.gameEnded) return;   // v515 : pendant le sifflet d'une penalite, la blessure attend (meme arret)
-  if(S.animating || S.faceoff || S.celebrating || S.aiming){ setTimeout(careerInjuryWhistle, 260); return; }
-  var id=S.injQ.shift(), q=byId(id), inj=CAREER_LOG && CAREER_LOG.inj && CAREER_LOG.inj[id]; if(!q || !inj){ careerInjuryWhistle(); return; }
+  w.light=!!light; INJ_WALK=w; w.timer=setTimeout(function(){ injWalkEnd(w); }, (w.mates ? INJ_CARRY_MS : INJ_WALK_MS)*ANIM_RATE); }   // x ANIM_RATE : de vraies secondes (setTimeout divise par ANIM_RATE, v463) -- la 3D joue la scene en temps reel
+function injWalkEnd(w){ if(!w || INJ_WALK!==w) return; clearTimeout(w.timer); w.over=true; if(w.light){ INJ_WALK=null; render(); return; } if(w.cb){ var cb=w.cb; INJ_WALK=null; render(); cb(); } }
+function injWalkThen(cb){ var w=INJ_WALK; if(!w || w.light){ cb(); return; } if(w.over){ INJ_WALK=null; render(); cb(); return; } w.cb=cb; }
+function hj3dInjw(){ var w=INJ_WALK; return w ? {id:w.id, team:w.team, k:w.k, c:w.c, r:w.r, hand:w.hand, size:w.size, cm:w.cm, lb:w.lb, name:w.name, look:w.look, mates:w.mates||[], light:w.light?1:0} : null; }   // v888 : light = le jeu continue : la camera 3D reste sur l'action
+if(typeof document!=='undefined') document.addEventListener('pointerdown', function(){ if(INJ_WALK && !INJ_WALK.light) injWalkEnd(INJ_WALK); }, true);   // v888 : la marche pendant le jeu (legere) ne se passe pas
+// v888 (son choix : « Check les reglements de la Ligue nationale ») : LE SIFFLET POUR UN BLESSE SUIT LA LNH (regle 8.1), les deux equipes pareil.
+// S.injQ = les blesses encore a remplacer ; tant qu'il y est, il est par terre (isDown / downNow) et ne fait plus rien. L'adversaire a la rondelle
+// (ou elle est libre) : on joue ; son equipe la controle : sifflet (sauf attaque en zone offensive) ; commotion : sifflet tout de suite ;
+// blessure legere : aucun sifflet, il rentre pendant que ca joue ; un autre arret avant : remplace a cet arret, sans 2e sifflet.
+var INJ_RULE={tick:260,   // ms entre deux regards tant qu'un blesse attend
+  first:40,               // ms entre le contact et le 1er regard (le contact finit d'abord)
+  lightEn:50,             // blessure legere : le meilleur remplacant parmi ceux qui ont au moins cette energie
+  lightSev:'light', always:'Concussion'};   // legere = sans sifflet ; la commotion siffle toujours
+function hurtOn(id){ return !!(S && !S.tut && !S.so && S.injQ && S.injQ.length && S.injQ.indexOf(id)>=0); }
+function injOf(id){ return (CAREER_LOG && CAREER_LOG.inj && CAREER_LOG.inj[id]) || null; }
+function injLight(id){ var x=injOf(id); return !!x && x.sev===INJ_RULE.lightSev && x.t!==INJ_RULE.always; }
+function injWhy(id){   // pourquoi on siffle pour lui MAINTENANT (null : on joue)
+  var q=byId(id), x=injOf(id); if(!q || !x) return null;
+  if(x.t===INJ_RULE.always) return 'concussion';
+  var o=(S.puckOwner && !S.puckLoose && !S.deflectShot) ? byId(S.puckOwner) : null;   // une deviation ou un rebond n'est pas un controle
+  if(!o || o.team!==q.team) return null;
+  if(o.id===id) return 'he has the puck';   // il ne peut plus rien faire avec
+  return inOffZone(q.team, o.c) ? null : 'his team has the puck'; }
+function injDue(){ if(!S || S.so || S.gameEnded || !S.injQ || !S.injQ.length || S._injBusy || S._penBusy || S._inter) return null;
+  for(var i=0;i<S.injQ.length;i++){ var id=S.injQ[i]; if(injLight(id)) continue; var w=injWhy(id); if(w) return {id:id, why:w}; }
+  return null; }
+// le regard periodique : un intervalle unique (pas un minuteur a relancer : il ne peut pas se perdre)
+setInterval(function(){ if(typeof S!=='undefined' && S && S.injQ && S.injQ.length) careerInjuryWhistle(); }, INJ_RULE.tick);
+function injSoon(){ setTimeout(function(){ careerInjuryWhistle(); }, INJ_RULE.first); }
+function injText(q){ var x=injOf(q.id); return q.name+' — '+(x.why ? x.why+': ' : '')+x.t+' ('+CAREER_SEV[x.sev]+'), out '+careerDaysTxt(x.left); }   // v516 : la cause ; v708 : en jours
+function injSay(q){ var m=(S.injSaid=S.injSaid||{}); if(m[q.id]) return false; m[q.id]=1; pushLog('<b>Injury</b>: '+injText(q)+'.'); return true; }
+function injTell(html){ pushLog(html); var el=document.getElementById('outcome'); if(el) el.innerHTML=html; }
+function injPlayOn(id){   // il reste par terre : on le dit une fois (et une fois de plus si la raison change)
+  var q=byId(id); if(!q || !injOf(id)) return;
+  var o=S.puckOwner ? byId(S.puckOwner) : null, att=!!(o && !S.puckLoose && o.team===q.team && inOffZone(q.team, o.c)), k=att ? 'att' : 'on';
+  injSay(q); var m=(S.injStep=S.injStep||{}); if(m[id]===k) return; m[id]=k;
+  injTell('<b>'+q.name+'</b> is hurt and stays down. Play on until the '+TEAM_NAME[q.team]+(att ? ' finish the attack first.' : ' control the puck.'));
+  matchRec('inj', {ev:'on', team:q.team, id:id, why:att ? 'attack' : 'no control'}); }
+function injDrop(id){ S.injQ=(S.injQ||[]).filter(function(x){ return x!==id; }); if(S.injStep) delete S.injStep[id]; if(S.injSaid) delete S.injSaid[id]; }
+function injInLine(q){ return ((S.lineup && S.lineup[q.team])||[]).indexOf(q.id)>=0; }
+function injPrune(){ (S.injQ||[]).slice().forEach(function(id){ var q=byId(id);   // sorti avec sa ligne (changement), ou deja au banc : plus d'attente
+  if(!q || !injOf(id) || (!q.onIce && !q._hold && !penInBox(id) && !injInLine(q))) injDrop(id); }); }
+function injKillPlay(){   // plus aucun geste du plan ne part
+  if(S.currentSeq) killSeq(S.currentSeq); S.currentSeq=null; S.planResume=null; S.planNext=null; S.aiPlan=null; S.defCommit=null; S.bonus=null; S._routeFlow=null; S._stridePass=false; S._shotSeq=null; S.oneTimer=null;
+  S.planning=false; S.atkPlan=[]; S.ghost={}; S.planClock=null; renderPlanBar(); renderDefBar(); clearSel(); }
+function injHalt(){   // appele par penHalt, avant chaque geste : son equipe a la rondelle -> le contact en cours se voit, puis le sifflet
+  if(!S || S.so || !S.injQ || !S.injQ.length) return false;
+  if(S._injWait) return true;
+  var due=injDue(); if(!due) return false;
+  S._injWait=true; injKillPlay(); S.animating=true; render();
+  var s0=S, ms=TEMPO.slide; S.pieces.forEach(function(q){ if(q.onIce) ms=Math.max(ms, skateLeftMs(q.id)); });
+  setTimeout(function(){ if(S!==s0 || !S._injWait) return; S._injWait=false; S.animating=false; injFire(due); }, ms);
+  return true; }
+function careerInjuryWhistle(){   // le regard sur les blesses en attente : il attend la fin de l'action en cours (comme le gardien qui gele)
+  if(!S || S.so || !S.injQ || !S.injQ.length || S.gameEnded) return;
+  if(S._injBusy || S._injWait || S._inter || S._penBusy || S.animating || S.faceoff || S.celebrating || S.aiming || S.battle || S.paused)return;   // v515 : pendant le sifflet d'une penalite, meme arret
+  injPrune();
+  S.injQ.slice().forEach(function(id){ if(injLight(id)) injLightOff(id); });
+  var due=injDue(); if(due){ injFire(due); return; }
+  S.injQ.forEach(injPlayOn); }
+function injFire(due){   // le sifflet : la scene (3D), puis la mise au jeu -- startFaceoffRPS remplace TOUS les blesses en attente (un seul arret)
+  var q=byId(due.id), inj=injOf(due.id); if(S.gameEnded || S._injBusy || !q || !inj || !hurtOn(due.id)) return;
   S._injBusy=true; var dot=careerNearDot(q.c, q.r);
-  if(S.currentSeq) killSeq(S.currentSeq); S.currentSeq=null; S.planResume=null; S.planNext=null; S.planning=false; S.atkPlan=[]; S.ghost={}; S.defCommit=null; S.aiPlan=null; S.planClock=null; renderPlanBar(); renderDefBar();
+  injKillPlay();
   injWalkStart(q, inj);   // v674
-  q.onIce=false; benchClean(q); S.animating=true; clearSel(); render();
-  var txt=q.name+' — '+(inj.why ? inj.why+': ' : '')+inj.t+' ('+CAREER_SEV[inj.sev]+'), out '+careerDaysTxt(inj.left);   // v516 : la cause ; v708 : en jours
-  pushLog('<b>Injury</b>: '+txt+'.');
-  showWhistle(function(){ injWalkThen(function(){ careerReplace(q, function(){ S._injBusy=false; S.animating=false; if(S.injQ && S.injQ.length){ careerInjuryWhistle(); return; } var fd=S._injDot||dot; S._injDot=null; startFaceoffRPS(fd.c, fd.r, false); }); }); }, '🚑', 'INJURY', txt);   // v674 : le remplacant apres la scene
+  q.onIce=false; benchClean(q); S.animating=true; render();
+  injSay(q); matchRec('inj', {ev:'whistle', team:q.team, id:q.id, why:due.why});
+  showWhistle(function(){ injWalkThen(function(){ S._injBusy=false; S.animating=false; var fd=S._injDot||dot; S._injDot=null; startFaceoffRPS(fd.c, fd.r, false); }); }, '🚑', 'INJURY', injText(q));   // v674 : le remplacant apres la scene
 }
+function injStoppage(done){   // un arret de jeu : les blesses en attente sont remplaces AVANT la mise au jeu (ta carte pour les tiens)
+  var id=S.injQ && S.injQ[0]; if(id===undefined){ done(); return; }
+  var q=byId(id);
+  if(!q || !injOf(id) || penInBox(id) || (!q.onIce && !injInLine(q))){ if(q && penInBox(id)) injSay(q); injDrop(id); injStoppage(done); return; }   // au banc des punitions : remplace a son retour (penBack)
+  injSay(q); matchRec('inj', {ev:'replace', team:q.team, id:id, why:'stoppage'});
+  var light=injLight(id); q.onIce=false; benchClean(q); S.animating=true; S._injBusy=true;
+  var next=function(){ injDrop(id); S._injBusy=false; injStoppage(done); };
+  if(light){ injSubIn(q, false); next(); } else careerReplace(q, next); }
+function injSubPick(q){   // meme poste d'abord ; le meilleur overall parmi ceux a INJ_RULE.lightEn et plus ; sinon le plus frais
+  var L=careerBench(q.team, null, q.id).filter(function(p){ return !p._hold && !penWaiting(p.id); }); if(!L.length) return null;
+  var same=L.filter(function(p){ return p.pos===q.pos; }); if(same.length) L=same;
+  var ok=L.filter(function(p){ return careerLiveEn(p)>=INJ_RULE.lightEn; });
+  if(ok.length) return ok.sort(function(a, b){ return overall(b)-overall(a); })[0];
+  return L.sort(function(a, b){ return careerLiveEn(b)-careerLiveEn(a); })[0]; }
+function injEnter(r, anim){   // il embarque a la porte de son banc
+  var door=chgDoor(), sp=clearDot(door.c, door.r, r.id); r.c=sp.c; r.r=sp.r; r.onIce=true; benchClean(r, true); r.mom=0; r.speed=0; r.vel=null; r.route=null; r._cg=null; r.facing={dc:dir(r.team), dr:0};
+  if(anim) chgSlide(r, {c:door.c, r:chgBeyond()}, {c:r.c, r:r.r});
+  if(CAREER_MATCH) careerOnIce(); }
+function injSubIn(q, anim){   // le remplacant automatique prend son poste et son role
+  var lu=(S.lineup[q.team]||[]).slice(), k=lu.indexOf(q.id), r=injSubPick(q);
+  if(k<0) return null;
+  lu[k]=r ? r.id : null; S.lineup[q.team]=lu; if(r){ r.role=q.role; injEnter(r, anim); }
+  return r; }
+function injLightOff(id){   // blessure legere : il sort sans sifflet, pendant que ca joue
+  var q=byId(id), inj=injOf(id); if(!q || !inj || !q.onIce){ if(!q || !inj || !q._hold) injDrop(id); return; }
+  injSay(q); injDrop(id);
+  var had=S.puckOwner===id, pc=q.c, pr=q.r;
+  injWalkStart(q, inj, true);
+  q.onIce=false; benchClean(q);
+  var r=injSubIn(q, true);
+  S.defOrders=(S.defOrders||[]).filter(function(o){ return o.defId!==id && o.markId!==id; });
+  if(S.planning){ S.atkPlan=(S.atkPlan||[]).filter(function(a){ return a.id!==id && a.target!==id; }); if(S.ghost) delete S.ghost[id]; }
+  if(S.defCommit) S.defCommit.picks=S.defCommit.picks.filter(function(k){ return k.defId!==id && k.markId!==id; });
+  if(S.sel===id) clearSel();
+  injTell('<b>'+q.name+'</b> is hurt and skates off.'+(r ? ' <b>'+r.name+'</b> takes his place.' : ''));
+  matchRec('inj', {ev:'off', team:q.team, id:id, why:'light', sub:r ? r.id : null});
+  if(had){ S.puckOwner=null; S.puckLoose={c:pc, r:pr};   // la rondelle reste libre sur sa case
+    if(!(S.currentSeq && !S.currentSeq.dead)){ injKillPlay(); render(); looseBall(q.team==='A' ? 'B' : 'A'); return; } }
+  render(); if(S.planning) renderPlanBar(); if(S.defCommit) renderDefBar(); }
+var INJ_HIDE=false;
+function injHidden(fn){   // l'ordi planifie sans les blesses (les siens ni les autres) : onIceSkaters les saute le temps du plan (ils restent sur la glace : des obstacles)
+  var was=INJ_HIDE; INJ_HIDE=true; try{ return fn(); } finally{ INJ_HIDE=was; } }
 function careerBench(team, pos, exceptId){ return teamSkaters(team).filter(function(p){ return p.id!==exceptId && !p.onIce && !p.vacant && !(CAREER_LOG.inj && CAREER_LOG.inj[p.id]) && !penInBox(p.id) && (!pos || p.pos===pos); }); }
 function careerReplace(q, done){   // le coach choisit un joueur du banc (l'IA : le plus frais) ; il finit la periode a la place du blesse
   var team=q.team, c=careerBench(team, q.pos, q.id); if(!c.length) c=careerBench(team, null, q.id);
@@ -26605,7 +26711,7 @@ document.getElementById('btnNewGame').onclick=function(){ if(PLAY_LG && !CAREER_
    pratique : jamais. Page cachee -> pause automatique. Spec : docs/superpowers/specs/2026-10-11-reprendre-un-match-design.md */
 var MSAVE_KEY='hjMatchSave', MSAVE_ON=false, RA_NEXT=null;
 // les champs passagers remis a zero a la reprise (animation, sequence, plan, embuscade, visee, minuteurs, selection...)
-var MSAVE_FRESH={_penWait:false, animating:false, paused:false, stop:false, currentSeq:null, seqDef:null, planResume:null, planNext:null, planStop:null, stepDone:null, aiPlan:null,
+var MSAVE_FRESH={_inter:false, _injBusy:false, _injWait:false, _penWait:false, animating:false, paused:false, stop:false, currentSeq:null, seqDef:null, planResume:null, planNext:null, planStop:null, stepDone:null, aiPlan:null,
   planning:false, atkPlan:[], ghost:{}, planClock:null, planBeep:0, liveDrift:null, _liveSl3d:null, _liveMoved:false, defCommit:null, aiming:null, aimClock:null, aimBeep:0, gkClock:null, gkBeep:0,
   sel:null, slides:{}, moves:[], passT:[], duelT:[], bankT:[], dumpT:[], pokeT:[], battle:null, battleOn:null, faceoff:null, lunge:null, slide:null,
   autoSim:false, _draftOpen:false, _lnOpen:false, celebrating:false, cheer:null, bonus:null, _ending:false, _endingExch:false, _pdown:null, rcvPop:null, speechOpen:null, tunnelOn:null};
@@ -26724,7 +26830,7 @@ glResumeAfterReload();   // v640 : rechargee apres la perte de la 3D -> le match
 <script src="godot/index.js"></script>
 <script>
 (function(){   // v476 : chargeur de la glace 3D (Godot). Echec (pas de WebGL 2...) -> la 2D reprend (hj3dFail).
-  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5340688,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
+  var cfg={"args":["--audio-driver","Dummy"],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"godot/index","experimentalVK":false,"fileSizes":{"godot/index.pck":5341424,"godot/index.wasm":39514754},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4,"mainPack":"godot/index.pck"}, started=false;
   window.hj3dBoot=function(){
     if(started) return; started=true;
     if(!window.Engine || !Engine.isWebGLAvailable(2)){ hj3dFail('WebGL 2 not available'); return; }
