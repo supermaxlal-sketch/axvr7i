@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v893</title>
+<title>Deck 3D v894</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1790,7 +1790,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v893';
+var GAME_VERSION='v894';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -16860,7 +16860,7 @@ function faReleaseClick(uid){ if(careerCoachLock()) return; var c=CAREER, T=c.te
   if(p.pos==='G'){ var keep=(out===T.goalie) ? T.goalie2 : T.goalie; if(slot==='goalie'){ T.goalie=null; } else { T.goalie2=null; } wvEntry(c, T, out, ctO); out.pos='G'; faJoin(c, T, p, slot); if(!T.goalie){ T.goalie=keep; } }
   else { wvPut(c, T, out, true); faJoin(c, T, p); }
   CAREER_FA_PICK=null; CAREER_MSG='✅ '+careerEsc(p.name)+' signs; '+careerEsc(out.name)+' is on waivers.'+(p.rest ? ' '+careerEsc(p.name)+' starts in the stands.' : ''); careerSave(); careerGo('fa', true); }
-function careerStep(c, my){   // v708 : UN jour du calendrier. Un jour de ronde : ton resultat (my = {hs, as, ot} vu de home / away ; null = simule) + tous les autres matchs simules ; puis la recuperation du jour, c.date+1
+function careerStep(c, my){ lnmCallDue(c);   /* v894 : le jour avance sans appel */   // v708 : UN jour du calendrier. Un jour de ronde : ton resultat (my = {hs, as, ot} vu de home / away ; null = simule) + tous les autres matchs simules ; puis la recuperation du jour, c.date+1
   if(c.phase!=='regular') return;
   wvDayPass(c);   // v797 : le jour suivant : le ballottage d'hier est regle (reclame par le plus bas au classement, ou les mineures de son club)
   var rn=careerRoundToday(c);
@@ -17651,6 +17651,7 @@ function lnGmBlock(c, key){ var g=c.teams[key].gm; if(g.w>=TR_X.weekly && !trBid
 function lnMay(c, key, dir){ if(careerCoachOn(c)) return false; var m=gmMode(c, key); if(!(m==='make' || (m==='none' && !lnGmBlock(c, key)))) return false; return lnTalkFor(c, key, dir); }
 function lnStands(c, T, vs, dr){ if(!c || !T) return;   // apres un match du club emprunteur : les matchs de suite dans les gradins (pas contre son propre club)
   finPlayers(T).forEach(function(p){ var l=p.ln; if(!l || l.k!==T.key || l.mn || p.lr || l.h===vs) return; if(dr[p.uid]){ delete l.st; return; } if(p.inj || p.ir) return; l.st=(l.st>0 ? l.st : 0)+1;
+    if(l.pr && !l.prb && l.st>=LNM_X.warnSt && T.key===c.my && !careerCoachOn(c)){ l.prb=1; p.mor=Math.max(-100, (p.mor||0)+LNM_X.warnMor); finAgentMsg(c, 'You told me I would play.', p.uid); var rl=relGet(c, 'gm:'+l.h); rl.v=Math.max(0, rl.v-LNM_X.warnRel); }   // v894 : la promesse de l'appel
     if(l.st===LN_X.warn[finIsG(p) ? 'G' : 'S'] && T.key===c.my && !careerCoachOn(c)){ (c.msgs=c.msgs||[]).push({d:c.date, s:c.season, t:'Play '+p.name+' or I take him back.', r:0, k:'gms', u:l.h, hl:[p.name]}); msgTrim(c); if(typeof cellNew==='function') cellNew(c); } }); }
 function lnNewSeason(c){ Object.keys(c.teams).forEach(function(k){ lnOut(c.teams[k]).forEach(function(p){ var l=p.ln; if(!l.nx) return; delete l.nx; delete l.w; delete l.st; l.s=c.season; l.e=lnDate(c, l.un); l.a=[0, 0]; l.r0=finRating(p); }); }); }   // les prets faits l'ete commencent avec la saison
 function lnNotice(c){ if(c.phase!=='regular' || c.job || careerCoachOn(c)) return; var d=careerDateOf(c, c.date), k=d.m===1 ? (d.d===1 ? 'a' : (d.d===25 ? 'b' : '')) : ''; if(!k) return;
@@ -17671,16 +17672,23 @@ function lnWeak(T, pos){ var n=pos==='F' ? LU_MIN_F : (pos==='D' ? LU_MIN_D : 1)
 function lnProtected(c, key, p){ return !!lnKeepWhy(c, key, p) || gmoHeld(p.uid); }   // un des joueurs qu'il garde (v893 : 24 ans et plus : 9 F / 5 D / 1 G) ; v824 : + un joueur d'une offre tenue
 function lnPl(c, key, L){ return careerPlayerByUid(c.teams[L.dir==='in' ? key : c.my], L.u); }
 function lnTxt(c, L, p){ var pct=Math.round((L.dir==='in' ? L.sh : 1-L.sh)*100); return p.name+' on loan until '+lnUnTxt(L.un||L.until)+'. You pay '+pct+' %. Fee: '+finFmt(L.fee||0)+'.'; }
+// v894 : la rencontre : un club trop court le prete quand meme s'il y a UN agent libre du meme poste, en sante, sans offre de ma part, qu'il peut payer (la part du salaire du prete est liberee) ; il le signe au moment du pret (lnmCallDone). null : aucun
+function lnSubFor(c, hk, p, L){ var H=c.teams[hk]; if(!H || finSellable(H, p)) return null; var gk=finIsG(p), room=finCapOf(c, hk)-finCapPay(H)+finSalary(p)*(L.sh||0);
+  if(!gk && skN(H)>FA_MAX_SK) return null;
+  var l=(c.fa||[]).filter(function(q){ if(q.gone===hk || q.inj || (q.pos==='G')!==gk || (!gk && q.pos!==p.pos)) return false; if((c.fao && c.fao[q.uid]) || (c.sum && c.sum.y===c.season && c.sum.off && c.sum.off[q.uid]) || (c.mt||[]).some(function(b){ return b.u===q.uid; })) return false;
+    if(finSalary(q)>room+1e-9 || !finStarOk(c, hk, [p], [q])) return false;
+    return finSellable({key:hk, skaters:gk ? H.skaters : H.skaters.concat([q]), goalie:H.goalie, goalie2:gk ? (H.goalie2||q) : H.goalie2}, p); });
+  l.sort(function(a, b){ return (faRating(b)-faRating(a)) || (a.uid-b.uid); }); return l[0]||null; }
 function lnCan(c, hk, tk, p, L){   // un pret est-il permis ? (p : le joueur ; hk : son club ; tk : le club qui le recoit) -> la liste des messages
   var H=c.teams[hk], T1=c.teams[tk], errs=[], mine=(hk===c.my), tm=(tk===c.my), em=(L.until||L.un)==='em';
   if(em){ if(lnWin(c)) errs.push('The loan window is open: no emergency loan.'); else if(!lnEmOpen(c, tk)) errs.push('Emergency only: under '+LN_X.emMin+' healthy skaters.'); }
   else if(!lnWin(c)) errs.push(lnClosedTxt(c));
   if(!p){ errs.push('Pick a player.'); return errs; }
   if(!lnGapOk(c, hk, tk)) errs.push('Too many divisions apart.');
-  if(!lnPlays(c, tk, p)) errs.push('He says no: he would not play there.');
-  if(p.pm && p.pm.nt) errs.push(p.name+' has a No trade.'); var nd=trNtBlock(c, p, tk); if(nd) errs.push(p.name+': no trade to D'+nd+'.');
+  if(!L.mt && !lnPlays(c, tk, p)) errs.push('He says no: he would not play there.');   // v894 : L.mt : la rencontre : ces deux refus comptent plus loin
+  if(!L.mt && p.pm && p.pm.nt) errs.push(p.name+' has a No trade.'); var nd=L.mt ? 0 : trNtBlock(c, p, tk); if(nd) errs.push(p.name+': no trade to D'+nd+'.');
   if(p.ln) errs.push(p.name+' is on loan.'); if(p.inj) errs.push(p.name+' is injured.'); if(!finStarOk(c, tk, [], [p])) errs.push(T1.city+' already has '+FIN_STAR.max+' players rated '+FIN_STAR.at+'+.');   // v748
-  if(!finSellable(H, p)) errs.push(mine ? 'Your lineup would be incomplete.' : H.city+' would be short of players.');
+  if(!finSellable(H, p) && !(L.mt && !mine && lnSubFor(c, hk, p, L))) errs.push(mine ? 'Your lineup would be incomplete.' : H.city+' would be short of players.');
   var sal=finSalary(p), isG=finIsG(p);
   if(!finLtir(p) && finCapPay(T1)+sal*L.sh>finCapOf(c, tk)+1e-9) errs.push(tm ? 'Over your cap.' : T1.city+' would be over the cap.');
   if(em){ if(isG) errs.push('Emergency: skaters only.'); else if(!lnEmNeed(c, tk)[p.pos]) errs.push('Emergency: you need a '+(p.pos==='F' ? 'defender' : 'forward')+'.');
@@ -17735,6 +17743,7 @@ function lnStart(c, hk, tk, p, L){   // le pret commence : p passe de hk a tk, p
   var used=lnUsed(c, tk), nx=sumWk(c);
   lnMove(c, T0, T1, p); p.ln={h:hk, k:tk, e:nx ? LN_X.nx : lnDate(c, un), sh:L.sh, rc:0, f:fee, s:lnSeason(c), r0:finRating(p), un:un, a:[ss.gp||0, gk ? (ss.w||0) : (ss.g||0)+(ss.a||0)]};
   if(nx) p.ln.nx=1; if(un==='em') p.ln.em=1; else T1.lnN={s:lnSeason(c), n:used+1};
+  if(hk===c.my || tk===c.my){ var hk2=hk===c.my ? tk : hk; (c.lnh=c.lnh||{})[hk2]=(c.lnh[hk2]||0)+1; }   // v894 : nos prets avec ce club
   (T0.lo=T0.lo||[]).push({u:p.uid, k:tk});
   if(fee){ T1.fin.b-=fee; T1.fin.sv=(T1.fin.sv||0)-fee; T0.fin.b+=fee; T0.fin.sv=(T0.fin.sv||0)+fee; }
   return p; }
@@ -17809,13 +17818,15 @@ function lnFee(d){ var c=CAREER; if(!c || GMS.scr!=='loan' || !GMS.ln) return; v
   GMS.ln.fee=Math.max(0, Math.min(mx, GMS.ln.fee+d*st)); agRefresh(); }
 function lnDrop(){ if(GMS.scr!=='loan' || !GMS.ln) return; GMS.ln.u=null; agRefresh(); }
 function lnCard(c){   // tout ce que l'ecran du pret montre
-  var key=GMS.k, L=GMS.ln, in_=L.dir==='in', p=L.u!=null ? lnPl(c, key, L) : null, T=in_ ? c.teams[key] : c.teams[c.my], sal=p ? finSalary(p) : 0, chk=p ? lnCheck(c, key, L) : {ok:false, errs:[]};
+  var key=GMS.k, L=GMS.ln, in_=L.dir==='in', p=L.u!=null ? lnPl(c, key, L) : null, T=in_ ? c.teams[key] : c.teams[c.my], sal=p ? finSalary(p) : 0, meet=lnmOn(c, L), chk=(meet && p && lnmUntouch(c, key, p)) ? (lnWin(c) ? {ok:true, errs:[]} : {ok:false, errs:[lnClosedTxt(c)]}) : (p ? lnCheck(c, key, meet ? Object.assign({}, L, {mt:1}) : L) : {ok:false, errs:[]});
   var pay=in_ ? sal*L.sh : sal*L.sh, keep=sal-pay;
-  return {L:L, in_:in_, p:p, T:T, ok:chk.ok, err:chk.errs.slice(0, 2).join(' '), pos:p ? lnPos(T, p) : '', rt:p ? finRating(p) : 0,
+  return {L:L, meet:meet, in_:in_, p:p, T:T, ok:chk.ok, err:chk.errs.slice(0, 2).join(' '), pos:p ? lnPos(T, p) : '', rt:p ? finRating(p) : 0,
     pay:in_ ? 'You pay '+finFmt(pay)+' · They pay '+finFmt(keep) : 'They pay '+finFmt(pay)+' · You keep '+finFmt(keep)+' under your cap',
     note:L.until==='em' ? 'He leaves when you have '+LN_X.emMin+' healthy skaters, '+LU_MIN_F+' F and '+LU_MIN_D+' D.' : (!faOpen(c) ? (in_ ? 'He plays for you, never against his club. No recall now.' : 'No recall now. He does not play against you.') : (in_ ? 'He plays for you, never against his club. His club can recall him once, before the trade deadline.' : 'You can recall him once, before the trade deadline. He does not play against you.'))}; }
 function lnUntils(c){ var L=GMS.ln; if(L && L.until==='em') return [['em', 'A player heals']]; return (sumWk(c) || c.date<lnDate(c, 'half')) ? [['half', 'January'], ['end', 'Season end']] : [['end', 'Season end']]; }
 function lnSend(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='loan' || !GMS.ln || GMS.ln.u==null) return; var L=Object.assign({}, GMS.ln), g=c.teams[key].gm;
+  if(lnmOn(c, L)){ var q=lnPl(c, key, L); if(lnGmBlock(c, key) || !q || (!lnmUntouch(c, key, q) && !lnCheck(c, key, Object.assign({}, L, {mt:1})).ok)) return; lnmAsk(c, key, L); GMS.scr='chat'; GMS.ln=null; CELL.off=0; careerSave(); agRefresh(); return; }   // v894 : la rencontre
+  delete L.of;
   if(!lnCheck(c, key, L).ok || lnGmBlock(c, key)) return;
   var p=lnPl(c, key, L); g.w++; g.kn++; g.co=null; gmPush(c, key, true, lnTxt(c, L, p)); var r=lnAnswer(c, key, L);
   if(r.k==='deal') lnApply(c, key, L);
@@ -17835,7 +17846,241 @@ function lnLines(c, key){   // la ligne violette en haut de la conversation d'un
   finPlayers(T).forEach(function(p){ if(p.ln && p.ln.h===c.my) out.push({p:p, t:'🔁 '+p.name+' ('+lnPos(T, p)+' '+p.ln.r0+' → '+finRating(p)+') on loan here · '+dt(p)+' · back '+lnBackTxt(c, p.ln)}); });
   lnBorrowed(c).forEach(function(p){ if(p.ln.h===key) out.push({p:p, t:'🔁 '+p.name+' ('+lnPos(c.teams[c.my], p)+' '+p.ln.r0+' → '+finRating(p)+') on loan to you · '+dt(p)+' · back '+lnBackTxt(c, p.ln)}); });
   return out; }
-function lnCardTxt(c, p){ var l=p.ln; if(!l) return ''; return (l.h===c.my ? 'On loan to '+c.teams[l.k].city : 'On loan from '+c.teams[l.h].city)+' · back '+lnBackTxt(c, l); }
+function lnCardTxt(c, p){ var l=p.ln; if(!l) return ''; return (l.h===c.my ? 'On loan to '+c.teams[l.k].city : 'On loan from '+c.teams[l.h].city)+' · back '+lnBackTxt(c, l)+(l.am!=null && l.k===c.my ? ' · Morale '+moraleLabel(p.mor||0)+' · arrived '+(l.am>0 ? '+' : '')+l.am : ''); }
+// ===== v894 : LA RENCONTRE POUR UN PRET, PUIS L'APPEL AU JOUEUR (ses mots, docs/PROJECT-NOTES.md « Conception : la rencontre avec le DG pour un pret ») =====
+// Demander un joueur (dir 'in', en periode, pas en urgence) = « Set a meeting » : on peut demander n'importe qui, rien n'est annonce. T.gm.ml = {L, my, u, n, last, pg (progres garde), w (1 : a tenir, pas au calendrier), nx, ns, sy} ;
+// c.mt = [{g, d, n, ln:1}] ; la resistance du DG (cachee) baisse avec des arguments VRAIS ; au oui, l'appel au joueur : c.lnc = {k, L, my}. window.lnMeetOff : un ESSAI (les vieilles batteries : l'ancien Send).
+// LNM_X : reglages ; role = la resistance de depart selon son role chez son club (bench : joue peu, spare : hors des 24+, reg : dans keep24, top : dans keep).
+var LNM_X={role:{bench:1, spare:3, reg:5, top:7}, best:1, race:1, danger:2, mid:-1, need:1, short:1, noPlay:2, relHi:70, relLo:30, money:2, toughMoney:3, arg:1, pref:2, contra:1, contraPat:2,
+  mor:{good:25, ok:0, bad:-25, drop:-5, kid:10}, call:{good:4, ok:0}, warnSt:2, warnMor:-20, warnRel:5, young:23, vet:30};
+var LNM_NO=["{p}? No. He is the one guy I never move.", "Not {p}. Not for anything. Pick another one.", "You can ask about anyone else. {p} stays here.", "{p} is my team. I do not lend my team."];
+function lnmOn(c, L){ return !window.lnMeetOff && !careerCoachOn(c) && !!L && L.dir==='in' && (L.until||L.un)!=='em' && !(L.of!=null && L.of===L.u); }   // of : l'offre d'un DG que tu changes : rien ne change
+function lnmClause(c, p){ return !!(p && ((p.pm && p.pm.nt) || trNtBlock(c, p, c.my))); }
+function lnmList(T, pos){ return (pos==='G' ? faGoalies(T) : T.skaters.filter(function(q){ return q.pos===pos; })).filter(function(q){ return !q.ln; }).sort(function(a, b){ return (finRating(b)-finRating(a)) || (a.uid-b.uid); }); }
+function lnmUntouch(c, key, p){ var pos=trPos(p), r=lnmList(c.teams[key], pos).indexOf(p); return r>=0 && r<(pos==='F' ? 2 : 1); }   // ses intouchables : 2 attaquants, 1 defenseur, le gardien no 1
+function lnmPending(c, key){ var T=c.teams[key], ml=T && T.gm && T.gm.ml; return !!lnmBook(c, key) || !!(ml && ml.w && ml.my===c.my && lnWin(c)); }
+function lnmSweep(c){ if(!c || !c.teams || lnWin(c)) return; Object.keys(c.teams).forEach(function(k){ var g=c.teams[k].gm; if(g && g.ml && g.ml.w) lnmTooLate(c, k); }); }   // la periode finit avant la rencontre a tenir
+function lnmShare(c, key, p){ var sum=sumWk(c), cg=sum ? 0 : (ofGpClubs(c)[key]||0), gp=(p.ss && p.ss.gp)||0; return {cg:cg, gp:gp}; }
+function lnmRole(c, key, p){ var pos=trPos(p), r=lnmList(c.teams[key], pos).indexOf(p), s=lnmShare(c, key, p), dress={F:LU_MIN_F, D:LU_MIN_D, G:1}[pos];
+  if(s.cg>=6 ? s.gp<s.cg/2 : r>=dress) return 'bench'; return r>=0 && r<LN_X.keep[pos] ? 'top' : (r>=0 && r<LN_X.keep24[pos] ? 'reg' : 'spare'); }
+function lnmSeason(c, key){ if(sumWk(c) || c.phase!=='regular') return 'none'; var d=careerDivOf(c, key), st=careerStandings(c, d), n=st.length, i, rk=n, gp=0;   // son club : vise le haut / en danger / au milieu
+  for(i=0;i<n;i++) if(st[i].key===key){ rk=i+1; gp=st[i].gp; } if(gp<10) return 'none'; if(rk<=Math.ceil(n/4)) return 'race'; if(d<4 && rk>n-3) return 'danger'; return 'mid'; }
+function lnmMoney(c, key, L){ var tough=c.teams[key].gm.st==='tough', m=0, mx=lnMax(c, c.my, key);   // l'argent aide un peu, jamais assez seul
+  if(tough) m=(L.sh>=1-1e-9 ? 2 : (L.sh>=0.75-1e-9 ? 1 : 0)); else m=(L.sh>=0.75-1e-9 ? 1 : 0);
+  if(mx>0 && (L.fee||0)>=mx/2) m++; return Math.min(m, tough ? LNM_X.toughMoney : LNM_X.money); }
+function lnmStart(c, key, p, L){ var X=LNM_X, why=[], role=lnmRole(c, key, p), season=lnmSeason(c, key), pos=trPos(p), base=X.role[role], add=function(k, v){ if(v){ base+=v; why.push({k:k, v:v}); } };   // {r : sa resistance, why : les raisons (la plus forte d'abord), base, money, role, season}
+  if(role==='top' && lnmList(c.teams[key], pos).indexOf(p)<Math.ceil(LN_X.keep[pos]*2/3)) base+=X.best;   // le haut de ses meilleurs : encore plus dur
+  why.push({k:role, v:X.role[role]});
+  if(season==='race') add('race', X.race); else if(season==='danger') add('danger', X.danger); else if(season==='mid') add('mid', X.mid);
+  if(!finSellable(c.teams[key], p)) add('short', X.short);   // il serait trop court : jamais cumule avec « need »
+  else if(trNeeds(c, key)[pos] || c.teams[key].skaters.concat(faGoalies(c.teams[key])).some(function(q){ return q!==p && q.inj && trPos(q)===pos; })) add('need', X.need);
+  if(!lnPlays(c, c.my, p)) add('noplay', X.noPlay);
+  var rel=relGet(c, 'gm:'+key).v; if(rel>=X.relHi) add('relhi', -1); else if(rel<=X.relLo) add('rello', 1);
+  var money=lnmMoney(c, key, L); why.sort(function(a, b){ return b.v-a.v; });
+  return {r:Math.max(1, Math.max(1, base)-money), why:why, base:base, money:money, role:role, season:season}; }
+function lnmWhyTxt(c, S, p){ var w=S.st.why.filter(function(x){ return x.v>0; })[0], k=w ? w.k : '', n=GM_POSN[trPos(p)];
+  if(S.st.why.some(function(x){ return x.k==='noplay'; })) k='noplay'; else if(S.st.why.some(function(x){ return x.k==='danger'; })) k='danger'; else if(S.st.why.some(function(x){ return x.k==='short'; })) k='short';
+  return {top:'He is one of my best players.', reg:'He plays for me every week.', spare:'I like having him around.', bench:'You did not convince me.', race:'We are fighting for the top. I need him.',
+    danger:'We could go down. I need every man.', need:'I need my '+n+'.', short:'I would be short at '+{F:'forward', D:'defense', G:'goal'}[trPos(p)]+'.', noplay:'He would not even play for you.', rello:'I do not trust you enough yet.'}[k] || 'You did not convince me.'; }
+// ----- demander : le texto, l'intouchable, le calendrier -----
+function lnmBook(c, key){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].g===key && l[i].ln) return l[i]; return null; }
+function lnmBusy(c, key){ var g=c.teams[key].gm, mk=g.mk; if((c.mt||[]).some(function(b){ return b.g===key; })) return true; return !!(mtMode(c)!=='reg' && mk && !mk.n && mk.sy===c.season); }   // UNE rencontre par club (echange ou pret)
+function lnmDayOk(c, n){ if(careerDateOf(c, n).m===1) return true; var nx=careerMyNext(c); return (c.day===0 || (c.day<3 && !(c.results||[]).some(function(r){ return r.mine; }))) && !!nx && n<=nx.date; }
+function lnmFindDay(c, key, from){ var end=careerEndDate(c), n; for(n=from;n<=end && n<=from+40;n++){ if(!lnmDayOk(c, n)) continue; if(pracDayInfo(c, n)) continue; if((c.mt||[]).some(function(b){ return b.g===key && b.d===n; })) continue; return n; } return null; }
+function lnmWait(c, ml){ var md=mtMode(c); if(!ml) return null; if(md==='sum' && ml.sy===c.season && ml.ns!=null && mtStep(c)<ml.ns) return mtStepTxt(c, ml.ns) || 'next summer';
+  if(md==='camp' && ml.sy===c.season && ml.nc!=null && c.tc.d<ml.nc) return pdDayTxt(c, ml.nc); if(md==='reg' && ml.w && ml.nx>c.date) return careerDateTxt(c, ml.nx); return null; }
+function lnmGone(c, key, ml){ if(!lnWin(c)) return true; var p=careerPlayerByUid(c.teams[key], ml.u); return !p || !!p.ln || !!p.inj; }
+function lnmTooLate(c, key){ var g=c.teams[key].gm; delete g.ml; c.mt=(c.mt||[]).filter(function(b){ return !(b.g===key && b.ln); }); gmPush(c, key, false, 'It is too late. No meeting about that loan.', 'bad'); }
+function lnmLive(c, b){ var g=c.teams[b.g] && c.teams[b.g].gm; return !!(g && g.ml && g.ml.my===c.my && lnWin(c)); }
+function lnmDayKeep(c, b){ var T=c.teams[b.g], g=T && T.gm, ml=g && g.ml; if(!ml || ml.my!==c.my || c.job) return false; if(lnmGone(c, b.g, ml)){ delete g.ml; gmPush(c, b.g, false, 'It is too late. No meeting about that loan.', 'bad'); if(typeof cellNew==='function') cellNew(c); return false; } return b.d>=c.date; }
+function lnmSetDay(c, key){ var g=c.teams[key].gm, ml=g.ml, md=mtMode(c); ml.w=0;
+  if(md!=='reg'){ ml.w=1; var wt=lnmWait(c, ml); gmPush(c, key, false, wt ? 'Not yet. Come back at '+wt+'.' : 'Come by when you want.'); return; }
+  var d=lnmFindDay(c, key, Math.max(c.date+1, ml.nx||0));
+  if(d!=null){ (c.mt=c.mt||[]).push({g:key, d:d, n:(ml.n||0)+1, ln:1}); gmPush(c, key, false, 'Meeting set: '+careerDateTxt(c, d)+' 10:00.'); }
+  else if(!(ml.nx>c.date)){ ml.w=1; gmPush(c, key, false, 'No day is left. Come by now.'); }
+  else gmPush(c, key, false, 'No day is left in this window.'); }
+function lnmAsk(c, key, L){ var g=c.teams[key].gm; L=Object.assign({}, L, {mt:1}); delete L.of; var p=lnPl(c, key, L); if(!p || !lnWin(c) || lnGmBlock(c, key)) return;
+  var no=lnmUntouch(c, key, p); if(!no && !lnCheck(c, key, L).ok) return;   // l'intouchable repond avant toute raison de son club
+  gmPush(c, key, true, 'Can we meet about a loan for '+p.name+'?');
+  if(no){ gmPush(c, key, false, LNM_NO[(p.uid+relHash(key))%LNM_NO.length].replace('{p}', p.name), null, [p.name]); return; }   // intouchable : aucune consequence
+  if(c.lnc){ gmPush(c, key, false, 'You have a player to call first.'); return; }
+  if(lnmBusy(c, key)){ gmPush(c, key, false, 'One meeting at a time. We already have one coming.'); return; }
+  var o=g.ml, same=o && o.u===p.uid && o.my===c.my;
+  g.ml={L:L, my:c.my, u:p.uid, n:same ? o.n||0 : 0, last:same ? o.last||null : null, pg:same ? o.pg||0 : 0, nx:same ? o.nx||0 : 0, sy:c.season, w:0}; if(same && o.ns!=null) g.ml.ns=o.ns; if(same && o.nc!=null) g.ml.nc=o.nc;
+  g.co=null; lnmSetDay(c, key); }
+function lnmAgain(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat') return; var g=c.teams[key].gm, ml=g.ml; if(!ml || ml.my!==c.my || lnmBook(c, key) || lnGmBlock(c, key) || c.lnc || lnmBusy(c, key)) return;
+  if(lnmGone(c, key, ml)) lnmTooLate(c, key); else { gmPush(c, key, true, 'Can we meet again?'); lnmSetDay(c, key); } CELL.off=0; careerSave(); agRefresh(); }
+function lnmNow(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat' || MTS) return; var ml=c.teams[key].gm.ml; if(!ml || !ml.w || ml.my!==c.my || lnmWait(c, ml)) return;
+  if(lnmGone(c, key, ml)){ lnmTooLate(c, key); careerSave(); agRefresh(); return; } if(CELL.on) cellClose(); lnmOpen(c, key, null); }
+function lnmBtns(c, key){ var g=c.teams[key].gm, ml=g.ml, B=[]; if(careerCoachOn(c)) return B;
+  if(c.lnc && c.lnc.k===key){ var q=careerPlayerByUid(c.teams[key], c.lnc.L.u); if(q){ B.push({t:'Call him', f:lnmCallFromPhone, g:1, id:'lnCall'}, {t:'Skip the call', f:lnmCallSkipPhone, id:'lnSkip'}); } }
+  if(!ml || ml.my!==c.my || !lnWin(c)) return B; var bk=lnmBook(c, key), wt;
+  if(bk) B.push({t:'Loan meeting: '+careerDateTxt(c, bk.d)+' 10:00', f:function(){}, dis:1, id:'lnMeeting'});
+  else if(ml.w){ wt=lnmWait(c, ml); B.push(wt ? {t:'Loan meeting: '+wt, f:function(){}, dis:1, id:'lnMeeting'} : {t:'Meet now (loan)', f:lnmNow, g:1, id:'lnMeetNow'}); }
+  else if(ml.last && ml.last!=='ready' && !g.co) B.push({t:'Set a loan meeting', f:lnmAgain, g:1, id:'lnMeetAgain'});
+  return B; }
+// ----- les faits (8 vrais, tu en gardes 5) : chacun dit aussi s'il soutient son argument -----
+function lnmLineTxt(c, p){ var pos=trPos(p), l=lnmList(c.teams[c.my], pos), r=0; l.forEach(function(q){ if(finRating(q)>finRating(p)) r++; });
+  if(pos==='G') return r===0 ? 'starting job' : 'backup job'; if(pos==='F') return r<LU_MIN_F ? careerOrd(Math.floor(r/3)+1)+' line' : ''; return r<LU_MIN_D ? careerOrd(Math.floor(r/2)+1)+' pair' : ''; }
+function lnmFacts(c, key, p, L){ var T=c.teams[key], E=careerEsc, pos=trPos(p), s=lnmShare(c, key, p), age=p.age||26, young=age<=LNM_X.young, season=lnmSeason(c, key), rk=gmRank(c, key), dv=lnDivOf(c, key), mdv=lnDivOf(c, c.my), mrk=gmRank(c, c.my),
+    mygp=ofGpClubs(c)[c.my]||0, top=!sumWk(c) && mygp>=10 && mrk<=Math.floor(careerStandings(c, careerDivOf(c, c.my)).length/3), plays=lnPlays(c, c.my, p), line=lnmLineTxt(c, p), save=finSalary(p)*L.sh, gap=mdv-dv, hist=(c.lnh && c.lnh[key])||0;
+  lnIn(c, c.my).concat(lnOut(c.teams[c.my])).forEach(function(q){ if(!hist && (q.ln.h===key || q.ln.k===key)) hist=1; });
+  var bench=s.cg>=6 ? s.gp<s.cg/2 : lnmList(T, pos).indexOf(p)>={F:LU_MIN_F, D:LU_MIN_D, G:1}[pos];
+  var them={race:'in the race for the top', danger:'in danger of going down', mid:'nothing to play for', none:'too early to tell'}[season];
+  var F=[{id:'ice', html:s.cg>0 ? E(p.name)+' played <b>'+s.gp+' of '+s.cg+'</b> games for them' : E(p.name)+' is <b>'+careerOrd(lnmList(T, pos).indexOf(p)+1)+'</b> '+GM_POSN[pos]+' on their list', tag:'His ice time'},
+    {id:'age', html:'He is <b>'+age+'</b>, rated <b>'+finRating(p)+'</b>'+(young ? ' · young' : ''), tag:'The player'},
+    {id:'role', html:plays && line ? 'On your team he would have the <b>'+line+'</b>' : (plays ? 'On your team he would <b>play</b>' : 'On your team <b>he would not play</b>'), tag:'Your team'},
+    {id:'us', html:'You are <b>'+careerOrd(mrk)+'</b> in D'+careerDivOf(c, c.my)+(mygp<10 || sumWk(c) ? ' · too early to tell' : ''), tag:'Your team'},
+    {id:'them', html:E(T.city)+' is <b>'+careerOrd(rk)+'</b> in D'+careerDivOf(c, key)+': '+them, tag:'His team'},
+    {id:'cap', html:'He would save them <b>'+finFmt(save)+'</b> of salary', tag:'The money'},
+    {id:'div', html:gap>0 ? 'He steps down <b>'+gap+'</b> division'+(gap>1 ? 's' : '') : (gap<0 ? 'He steps <b>up</b> '+(-gap)+' division'+(gap<-1 ? 's' : '') : 'Same division as yours'), tag:'League'},
+    {id:'past', html:hist ? 'You have done <b>'+hist+' loan'+(hist>1 ? 's' : '')+'</b> together' : '<b>No loan</b> together yet', tag:'History'}];
+  var ok={age:young && plays, cap:save>0, ice:bench && plays, them:season==='mid', us:top, role:plays, div:Math.abs(gap)<=1, past:hist>0};
+  var tok={p:p.name, age:String(age), city:T.city, save:finFmt(save), gp:String(s.gp), cg:String(s.cg), rk:careerOrd(rk)+' in D'+careerDivOf(c, key), myrk:careerOrd(mrk), line:line || 'bench',
+    ice:s.cg>0 ? 'He played '+s.gp+' of '+s.cg+' games for you.' : 'He is not at the top of your list.', step:gap>0 ? 'He only steps down '+(gap>1 ? gap+' divisions' : 'one division') : (gap<0 ? 'It is a step up for him' : 'It is the same division')};
+  return {facts:F, tok:tok, ok:ok, young:young}; }
+// ----- l'arbre : 6 a 7 moments ; C = un argument (fait garde) : bon -> resistance -1 (-2 : l'argument prefere du style), faux -> +1 et patience -2 -----
+var GM_TREE_LOAN={
+ start:{title:'Welcome', a:{C:{t:"He is {age}. Young players need games. That's why I'm here.", need:'age', r:"...He is young. Go on.", rb:"He is {age}. He is no kid. What else?"}, N:{t:"Thanks for seeing me. Let's talk about {p}.", r:"Sure. Talk.", p:0},
+   P:{t:"Great to see you. You run a great club.", r:"Flattery. Get to it.", p:-1}, '-':{t:"Let's not waste time. I want {p}.", r:"Then I will be quick too.", p:-2}}, next:'why'},
+ why:{title:'"Why should I?"', a:{C:{t:"You save {save} of his salary. That is real money.", need:'cap', r:"...Money is money. Fine.", rb:"I save nothing. Try again."}, N:{t:"Fair question. He could grow with us.", r:"Could. Go on.", p:0},
+   P:{t:"Because you are a generous man.", r:"No.", p:-1}, '-':{t:"Because you cannot use him anyway.", r:"Watch your words.", p:-2, next:'cold'}}, next:'time'},
+ time:{title:'His ice time', say:"He has his place here. Why would he leave?", a:{C:{t:"{ice} With us, he plays.", need:'ice', r:"...He wants to play. That is true.", rb:"That is not how it is. Check your notes."}, N:{t:"A new room could wake him up.", r:"A new room. Maybe.", p:0},
+   P:{t:"He is wonderful. Everyone says so.", r:"Everyone but me, today.", p:-1}, '-':{t:"You are wasting him.", r:"Careful.", p:-2, next:'cold'}}, next:'season'},
+ season:{title:'The season', say:"My season matters to me. Why would I weaken it?", a:{C:{t:"{city} is {rk}. There is not much left to win this year.", need:'them', r:"...I know the standings. Fair point.", rb:"Nothing to win? Read the standings again."}, N:{t:"You would still be a good team without him.", r:"Would we?", p:0},
+   P:{t:"You will go all the way, I am sure!", r:"Nice try.", p:-1}, '-':{t:"Your season is over anyway.", r:"Do not say that in my office.", p:-3, next:'cold'}}, next:'ours'},
+ ours:{title:'Your team', say:"And your team? What is in it for him?", a:{C:{t:"With us, he can go far.", need:'us', r:"...You are in the race. That counts.", rb:"You are {myrk}. Go far where?"}, N:{t:"He would get good coaching.", r:"Everyone says coaching.", p:0},
+   P:{t:"He will love our city!", r:"He is not a tourist.", p:-1}, '-':{t:"Better than sitting here.", r:"Sitting? Watch it.", p:-2, next:'cold'}}, next:'back'},
+ back:{title:'The way back', say:"And he comes back to me in what shape?", a:{C:{t:"He gets the {line} with us. You get him back sharp.", need:'role', r:"...Real minutes. That is what I want for him.", rb:"On your bench? That is not sharp."}, N:{t:"We will take care of him.", r:"You had better.", p:0},
+   P:{t:"He will come back a superstar!", r:"Sure he will.", p:-1}, '-':{t:"You will get him back. Eventually.", r:"Eventually?", p:-2, next:'cold'}}, next:'last'},
+ last:{title:'Your last word', close:true, a:{C:{t:"{step}. The games are still real.", need:'div', r:"...Real games. All right.", rb:"That is a long way down. No."}, N:{t:"That is my case. What do you say?", r:"Let me think.", p:0},
+   P:{t:"Whatever you decide, we are friends.", r:"We are colleagues.", p:-1}, '-':{t:"Take it or leave it.", r:"Then maybe I leave it.", p:-2}}, next:'END:end'},
+ cold:{title:'"Not like this"', say:"I do not like how this is going. Give me something real.", a:{C:{t:"We have worked together before. It went fine.", need:'past', r:"...It did. All right.", rb:"We never did. Do not invent things."}, N:{t:"I went too far. Let me start over.", r:"...Fine. Once.", p:2},
+   P:{t:"Come on. We are friends.", r:"We are colleagues.", p:-1}, '-':{t:"Then we stop.", r:"Fine by me.", p:-4}}, next:'last'}};
+// l'accueil, l'objection et la conclusion : la voix de chaque style ([1re rencontre, les suivantes])
+var GM_SAYS_LOAN={
+ fair:{start:["Sit down. You want to borrow {p}? I will hear you out.", "Back about {p}. All right, I am listening."], why:["Be straight with me. Why should I?", "Same question as last time. Why?"], last:["That is enough for me. One last thing?", "Last word. Make it a good one."]},
+ tough:{start:["{p}. You have some nerve. Talk.", "You again. Still {p}? Talk."], why:["Why should I help you?", "Nothing changed. Why?"], last:["I am nearly done. Say it.", "Final word. Do not waste it."]},
+ youth:{start:["Come in. {p}, is it? Tell me your plan for him.", "Back again. Good. What is new for {p}?"], why:["What does he get out of it?", "I ask again. What does he get?"], last:["Before I decide. Anything for his future?", "Last word, for the kid."]},
+ win:{start:["Ten minutes. {p}. Go.", "Still on {p}? Quick."], why:["How does this help me?", "I still do not see what I get."], last:["Time is up. Last word.", "One sentence. Go."]}};
+function lnmPref(S, id){ var st=S.sty; return (st==='youth' && S.young && (id==='age' || id==='ice')) || (st==='tough' && id==='cap') || (st==='win' && id==='role') || (st==='fair' && id==='them'); }
+function lnmStep(S, node, color){ var out={color:color, tag:null, prog:0};   // un coup, pur
+  if(!color){ out.p=MT_X.silence; out.tag='silence'; out.r=GM_REACT.silence[0]; out.next=node.next; }
+  else { var a=node.a[color]; out.next=a.next || node.next; out.r=a.r; out.p=a.p;
+    if(color==='C'){ if(S.okArg[a.need]){ out.p=1; out.prog=lnmPref(S, a.need) ? LNM_X.pref : LNM_X.arg; out.tag='good'; out.arg=a.need; } else { out.p=-LNM_X.contraPat; out.prog=-LNM_X.contra; out.r=a.rb; out.tag='bad'; out.arg=a.need; } } }
+  out.pat=Math.max(0, Math.min(10, S.pat+out.p)); if(out.pat<=0){ out.next='END:hung'; out.hung=true; } return out; }
+// ----- la rencontre -----
+function lnmOpen(c, key, b){ if(!c || careerCoachOn(c) || MTS) return; var md=mtMode(c), T=c.teams[key], g=T && T.gm, ml=g && g.ml; if(!ml || ml.my!==c.my || !md) return;
+  if(lnmGone(c, key, ml)){ lnmTooLate(c, key); careerSave(); careerRender(); return; }
+  var p=careerPlayerByUid(T, ml.u), F=lnmFacts(c, key, p, ml.L), sty=gmmStyKey(g.st);
+  MTS={kind:'ln', sty:sty, screen:'prep', mode:md, key:key, u:ml.u, ag:gmmAg(c, key), b:b||null, st:lnmStart(c, key, p, ml.L), facts:F.facts, tok:F.tok, okArg:F.ok, young:F.young, kept:[], meeting:(ml.n||0)+1, last:ml.last||null, carry:ml.pg||0, respect:g.r!=null ? g.r : MT_X.respectStart, results:[], colors:[]};
+  _show('mtOverlay'); mtRender(); }
+function lnmMeet(){ var S=MTS; if(!S || S.kind!=='ln' || S.screen!=='prep') return; S.results=[]; S.colors=[]; S.exch=0; S.over=false; S.hung=false; S.result=null; S.prog=0; S.good=0; S.pat=Math.min(10, MT_X.pat[S.last||'none']+(S.respect>=70 ? 1 : (S.respect<=30 ? -1 : 0))); S.screen='chat'; lnmEnter('start'); mtTimerStart(); }
+function lnmFill(S, t){ return String(t).replace(/\{(\w+)\}/g, function(m, k){ return S.tok[k]!=null ? S.tok[k] : m; }); }
+function lnmEnter(id){ var S=MTS, n=GM_TREE_LOAN[id], says=GM_SAYS_LOAN[S.sty][id]; S.nodeId=id; S.node=n; S.exch++; S.mood='held'; var need=n.a.C.need; S.factOk=S.kept.indexOf(need)>=0;
+  S.line=lnmFill(S, says ? says[Math.min(S.meeting-1, says.length-1)] : n.say); S.phase='ask'; S.left=MT_X.timerMs; S.face=null; S.reactText=''; S.chosen=null; mtRender(); }
+function lnmAnswer(color){ var S=MTS, o=lnmStep(S, S.node, color);
+  if(color) S.colors.push(color); S.prog+=o.prog; if(o.prog>0) S.good++; S.results.push({color:color, p:o.p, tag:o.tag, arg:o.arg, title:S.node.title}); S.pat=o.pat; S.chosen=color; S.next=o.next;
+  if(o.hung){ S.hung=true; S.mood='angry'; S.reactText=lnmFill(S, o.r)+' ...'+GM_REACT.hangup[0]; S.face='angry'; }
+  else { S.reactText=lnmFill(S, o.r); S.face=o.p>0 ? 'happy' : (o.p<0 ? 'upset' : 'flat'); }
+  if(o.next.indexOf('END:')===0) lnmConclude(o.next.slice(4)); S.phase='react'; S.left=MT_X.reactMs; mtRender(); }
+function lnmCounter(c, key, L){ var m=lnmMoney(c, key, L), i, mx=lnMax(c, c.my, key), F=c.teams[c.my].fin, half=Math.ceil(mx/2/LN_X.step)*LN_X.step, cand=[];   // la contre-offre : plus d'argent (part, puis prix)
+  for(i=0;i<LN_X.shares.length;i++) if(LN_X.shares[i]>L.sh+1e-9) cand.push({sh:LN_X.shares[i], fee:L.fee||0, ck:'sh'});
+  if(mx>0 && half>(L.fee||0)) cand.push({sh:L.sh, fee:half, ck:'fee'});
+  for(i=0;i<cand.length;i++){ var x=Object.assign({}, L, {sh:cand[i].sh, fee:cand[i].fee}); if(lnmMoney(c, key, x)>m && (!x.fee || (F && F.b>=x.fee)) && lnCheck(c, key, x).ok) return {L:x, ck:cand[i].ck}; }
+  return null; }
+function lnmConclude(end){ var S=MTS, c=CAREER, T=c.teams[S.key], g=T.gm, ml=g.ml, p=careerPlayerByUid(T, S.u), md=S.mode;
+  var left=S.st.r-S.carry-S.prog, co=null, kind=end==='hung' ? 'hung' : (left<=0 ? 'yes' : 'no'); if(kind==='no' && left===1 && S.good>0){ co=lnmCounter(c, S.key, ml.L); if(co) kind='counter'; }
+  var last={yes:'ready', counter:'small', no:'stalled', hung:'hung'}[kind], before=S.respect, after=Math.max(MT_X.respectMin, Math.min(MT_X.respectMax, before+MT_X.respect[last])), wait=kind==='hung' ? MT_X.insultedDays : MT_X.daysBetween, nm=GM_HINT[g.st];
+  g.r=after; g.w=(g.w||0)+1; g.kn=(g.kn||0)+1; if(g.kn===TR_X.know) gmPush(c, S.key, false, nm);
+  c.mt=(c.mt||[]).filter(function(b){ return !(b.g===S.key && b.ln); });
+  ml.n=S.meeting; ml.last=last; ml.w=0; ml.sy=c.season; ml.pg=Math.max(0, Math.floor((S.carry+S.prog)/2)); ml.nx=md==='reg' ? c.date+wait : 0; delete ml.ns; delete ml.nc; if(md==='sum') ml.ns=mtStep(c)+(kind==='hung' ? 3 : 1); if(md==='camp') ml.nc=c.tc.d+wait;
+  var why=lnmWhyTxt(c, S, p), say;
+  if(kind==='yes'){ if(!lnCheck(c, S.key, ml.L).ok){ kind='no'; why='The deal is off. '+lnCheck(c, S.key, ml.L).errs[0]; say='Sorry, the deal is off. '+lnCheck(c, S.key, ml.L).errs[0]; }
+    else { c.lnc={k:S.key, L:ml.L, my:c.my}; delete g.ml; say='Yes. You can have '+p.name+'. Call him before he packs.'; } }
+  else if(kind==='counter'){ g.co={k:'loan', L:co.L, ck:co.ck, lm:1}; say=co.ck==='sh' ? 'Pay '+Math.round(co.L.sh*100)+' % and he is yours.' : 'Make the fee '+finFmt(co.L.fee)+' and he is yours.'; }
+  else say='No. '+why;
+  gmPush(c, S.key, false, say, kind==='yes' ? 'good' : (kind==='hung' || kind==='no' ? 'bad' : null), [p.name]);
+  S.result={kind:kind, say:say, why:why, delta:after-before, respectBefore:before, respectAfter:after, day:null, next:kind==='no' || kind==='hung' ? lnmNextTxt(c, md, ml) : ''}; S.over=true; careerSave(); }
+function lnmNextTxt(c, md, ml){ if(md==='sum') return 'You can meet again '+(mtStepTxt(c, ml.ns) ? 'at '+mtStepTxt(c, ml.ns) : 'next summer')+'.'; var d=md==='camp' ? pdDayTxt(c, ml.nc) : careerDateTxt(c, ml.nx); return 'You can meet again from '+d+'.'; }
+function lnmCoYes(){ var c=CAREER, S=MTS; if(!c || !S || S.kind!=='ln' || S.screen!=='res' || !S.result || S.result.kind!=='counter') return; var g=c.teams[S.key].gm; if(!g.co || !g.co.lm) return; var key=S.key; if(lnmYes(c, key, g.co.L)) lnmCallStart(); else { S.result={kind:'no', say:'The deal is off.', why:'The deal is off.', delta:0, respectBefore:S.respect, respectAfter:S.respect, next:''}; mtRender(); } careerSave(); }
+function lnmCoNo(){ var c=CAREER, S=MTS; if(!c || !S || S.kind!=='ln' || S.screen!=='res') return; var g=c.teams[S.key].gm; if(g.co && g.co.lm){ g.co=null; gmPush(c, S.key, true, 'No, thanks.'); } careerSave(); mtClose(); }
+function lnmYes(c, key, L){ var g=c.teams[key].gm; g.co=null; if(c.lnc || !lnCheck(c, key, L).ok){ gmPush(c, key, false, 'Sorry, the deal is off. '+(lnCheck(c, key, L).errs[0]||''), 'bad'); return false; }   // le oui (ou la contre-offre acceptee) : tout est reverifie, puis l'appel
+  c.lnc={k:key, L:L, my:c.my}; delete g.ml; gmPush(c, key, false, 'Deal. Call '+lnPl(c, key, L).name+' before he packs.', 'good'); return true; }
+function lnmRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var T=c.teams[S.key], E=careerEsc, h='', whenTxt=mtWhen(c, S), p=careerPlayerByUid(T, S.u)||careerPlayerByUid(c.teams[c.my], S.u), g=T.gm;
+  if(S.screen==='prep'){ var L=g.ml.L; h+='<div class="mttop"><span>'+whenTxt+' · Meeting</span><span>Prepare</span></div><h1>'+E(S.ag.name)+'</h1><p class="mtsub">'+E(T.full)+' · '+E(S.ag.nick)+' · Respect '+S.respect+'<br>You want <b>'+E(p.name)+'</b> on loan · You pay <b>'+Math.round(L.sh*100)+' %</b> · Fee <b>'+finFmt(L.fee||0)+'</b></p>'
+      +'<p class="mtsub">Meeting '+S.meeting+'. Money helps a little. A true fact helps more. A wrong one hurts.</p><div class="mth">FACTS · KEEP '+MT_X.keep+' OF '+S.facts.length+'</div>';
+    S.facts.forEach(function(f){ var on=S.kept.indexOf(f.id)>=0; h+='<button class="mtfact'+(on ? ' on' : '')+'" id="mtFact_'+f.id+'" data-fact="'+f.id+'" onclick="mtKeptTog(\''+f.id+'\')"><i class="dot"></i><span>'+f.html+'<span class="tag">'+f.tag+'</span></span></button>'; });
+    h+='<div class="mtcnt" id="mtCnt">'+S.kept.length+' of '+MT_X.keep+' kept</div><div class="mtbtns"><button class="mtbtn go mtwide" id="mtReady" onclick="mtMeet()">Ready for the meeting</button></div>'; }
+  else if(S.screen==='chat'){ h+='<div class="mttop"><span>OFFICE · Loan talk</span><span id="mtExl">Meeting '+S.meeting+' · Moment '+S.exch+'</span></div><div class="mtdeal"><span>Loan of <b>'+E(p.name)+'</b></span><span>You pay <b>'+Math.round(g.ml ? g.ml.L.sh*100 : 0)+' %</b></span></div>'
+      +'<div class="mtag">'+mtRing(S.respect, 'big', mtFaceHtml(S.ag, S.face || (S.pat<=3 ? 'guard' : 'flat')))+'<span class="mtlvl">Respect '+S.respect+'</span><div class="mtname">'+E(S.ag.name)+'</div><div class="mttype">GM of '+E(T.city)+' · '+E(S.ag.nick)+'</div>'
+      +'<div class="mtmood '+S.mood+'">'+(S.mood==='angry' ? 'DONE TALKING' : 'POKER FACE')+'</div><div class="mtpat"><span class="sign" id="mtSign">'+E(lnmSign(S))+'</span></div></div>'
+      +'<div class="mtsay'+(S.phase==='react' ? ' react' : '')+'" id="mtSay">“'+E(S.phase==='react' ? S.reactText : S.line)+'”</div><div class="mttimer"><i id="mtBar"></i></div><div class="mttl"><span id="mtTlTxt"></span><span id="mtTlFeed"></span></div>'+lnmCross(S, S.node, S.factOk, 'You did not prepare the fact for this.'); }
+  else { var r=S.result, lab={yes:'HE SAID YES', counter:'HE WANTS MORE', no:'HE SAID NO', hung:'HE ENDED IT'}[r.kind], cls={yes:'ready', counter:'small', no:'stalled', hung:'insulted'}[r.kind];
+    h+='<div class="mttop"><span>OFFICE · After the meeting</span></div><div class="mtphone">'+mtRing(r.respectAfter, 'small', mtFaceHtml(S.ag, r.kind==='hung' ? 'angry' : (r.kind==='yes' ? 'happy' : (r.kind==='no' ? 'guard' : 'flat')), 'mtFace2'))+'<div class="mtname">'+E(S.ag.name)+'</div><div class="mtres '+cls+'" id="mtRes">'+lab+'</div><div class="mtsay">“'+E(r.say)+'”</div></div>';
+    if(r.next) h+='<div class="mtpanel" id="mtNext">'+E(r.next)+'</div>';
+    h+='<div class="mtpanel">Respect '+(r.delta>0 ? '<b class="up">+'+r.delta+'</b>' : (r.delta<0 ? '<b class="dn">'+r.delta+'</b>' : '<b>0</b>'))+' ('+r.respectBefore+' &rarr; '+r.respectAfter+').</div>';
+    var names={age:'His age', cap:'The salary', ice:'His ice time', them:'Their season', us:'Your season', role:'His role', div:'The division', past:'Your history'}, good=[], bad=[]; S.results.forEach(function(x){ if(x.tag==='good') good.push(names[x.arg]); else if(x.tag==='bad') bad.push(names[x.arg]+' was not true'); });
+    h+='<div class="mtpanel"><b class="up">What worked</b><div class="lrow">'+(good.length ? E(good.join(', ')) : 'Nothing this time.')+'</div><b class="dn" style="display:block;margin-top:8px">What hurt</b><div class="lrow">'+(bad.length ? E(bad.join(', ')) : 'Nothing this time.')+'</div></div>';
+    if(r.kind==='yes' && c.lnc) h+=lnmAskHtml(c)+'<div class="mtbtns col"><button class="mtbtn ok mtwide" id="lcCall" onclick="lnmCallStart()">Call him</button><button class="mtbtn mtwide" id="lcSkip" onclick="lnmCallSkipClick()">Skip the call</button></div>';
+    else if(r.kind==='counter') h+='<div class="mtbtns col"><button class="mtbtn ok mtwide" id="lnCoAccept" onclick="lnmCoYes()">Accept</button><button class="mtbtn mtwide" id="lnCoNo" onclick="lnmCoNo()">No</button></div>';
+    else h+='<div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; }
+  el.innerHTML=h; if(S.screen==='chat') mtTimerPaint(); var cd=document.getElementById('mtOverlay'); if(cd) cd.scrollTop=0; }
+function lnmSign(S){ if(S.hung) return 'He stands up. He opens the door for you.'; var i; for(i=0;i<GM_SIGNS.length;i++) if(S.pat<=GM_SIGNS[i][0]) return GM_SIGNS[i][1]; return ''; }
+function lnmCross(S, node, factOk, offTxt){ var h='<div class="mtcross" id="mtCross">'; ['C', 'N', 'P', '-'].forEach(function(k){ var off=(k==='C' && !factOk), a=node.a[k]; h+='<button class="mtb '+({C:'u', N:'l', P:'r', '-':'d'}[k])+(S.phase==='react' && k!==S.chosen && !off ? ' done' : '')+'" data-c="'+k+'" id="mtBub'+k+'"'+(off ? ' aria-disabled="true"' : '')+' onclick="mtChoose(\''+k+'\')"><span class="k">'+(k==='P' ? 'POSITIVE '+MT_ARROWS[k] : MT_ARROWS[k]+' '+MT_COLORS[k])+'</span>'+(off ? offTxt : '“'+careerEsc(lnmFill(S, a.t))+'”')+'</button>'; }); return h+'</div><div class="mthint">Tap a bubble, or use the arrow keys.</div>'; }
+// ----- l'appel au joueur : 3 echanges ; il arrive motive / calme / fache ; 4 accueils selon sa situation -----
+function lnmCase(c, key, p){ var down=lnDivOf(c, c.my)-lnDivOf(c, key), age=p.age||26, benched=lnmRole(c, key, p)==='bench';
+  if(down>0 && age>=LNM_X.vet) return 'vet'; if(age<=LNM_X.young && benched) return 'kid'; if(down>0 && !benched) return 'drop'; return 'up'; }
+var LN_TREE_CALL={
+ greet:{kid:"Coach? Is it true? I get to come to you?", drop:"...I heard. I did not see this coming.", vet:"So that is it. After all these years, I go down.", up:"Hey coach. What should I expect over there?"},
+ open:{C:{kid:"It is true. You will get real games. I want you here.", drop:"I know it is a shock. It would be for me too.", vet:"I will not pretend this is easy. You earned better than a phone call.", up:"Fair question. Let me tell you the truth, not the sales talk."},
+   N:"Welcome. We are happy to have you.", P:"You will love it here. Best room in the league!", '-':"You have no choice, so let us get to work."},
+ rC:{kid:"...Really? Thank you, coach.", drop:"...Thanks for saying that.", vet:"...I appreciate that.", up:"Okay. I am listening."}};
+function lnmCallNode(c, i){ var S=MTS, cs=S.cs, line=S.tok.line, top=S.top, p;
+  if(i===0){ var O=LN_TREE_CALL.open; return {title:'Hello', say:LN_TREE_CALL.greet[cs], a:{C:{t:O.C[cs], r:LN_TREE_CALL.rC[cs], s:2}, N:{t:O.N, r:"Thanks, coach.", s:0}, P:{t:O.P, r:"...Sure.", s:cs==='up' || cs==='kid' ? 0 : -1}, '-':{t:O['-'], r:"Wow. Okay.", s:-3}}}; }
+  if(i===1) return {title:'His role', say:"And what will I do there?", a:{C:{t:S.plays ? "The truth: you start on the "+line+"." : "The truth: you will have to earn your spot.", r:S.plays ? "Good. I can work with that." : "At least you are honest.", s:2}, N:{t:"We will see in practice.", r:"Okay.", s:0},
+     P:{t:"You will play. I promise you that.", r:"You mean it? Then I am in.", s:3, pr:1}, '-':{t:"Just be ready when I call.", r:"Right.", s:-2}}};
+  return {title:'Before he packs', say:"Anything else I should know?", a:{C:{t:top ? "We are "+S.tok.myrk+" in the division. We can go far, and you can help." : "We are building something. You will get real hockey here.", r:top ? "A real race. I like that." : "Okay. That is something.", s:top ? 2 : 1}, N:{t:"Any questions before you pack?", r:"No. I am good.", s:0},
+     P:{t:"This team is better than your old one.", r:"Those are my friends.", s:-1}, '-':{t:"Do not waste my time up here.", r:"...Understood.", s:-2}}}; }
+function lnmAskHtml(c){ var p=careerPlayerByUid(c.teams[c.lnc.k], c.lnc.L.u); if(!p) return ''; return '<div class="mtpanel" id="lcAsk"><b>'+careerEsc(c.teams[c.lnc.k].gm.n)+' said yes. Call '+careerEsc(p.name)+' before he packs.</b>'+(lnmClause(c, p) ? '<div class="lrow" id="lcClause">He has a no-trade clause. He decides.</div>' : '')+'</div>'; }
+function lnmCallOpen(){ var c=CAREER; if(!c || careerCoachOn(c) || !c.lnc || MTS) return; var p=careerPlayerByUid(c.teams[c.lnc.k], c.lnc.L.u); if(!p){ delete c.lnc; careerSave(); careerRender(); return; }
+  MTS={kind:'lc', screen:'ask', key:c.lnc.k, u:p.uid, results:[], colors:[]}; _show('mtOverlay'); mtRender(); }
+function lnmCallStart(){ var c=CAREER, S=MTS; if(!c || !c.lnc || !S || (S.kind!=='lc' && !(S.kind==='ln' && S.screen==='res'))) return; var key=c.lnc.k, p=careerPlayerByUid(c.teams[key], c.lnc.L.u); if(!p) return;
+  var mrk=gmRank(c, c.my), mygp=ofGpClubs(c)[c.my]||0, plays=lnPlays(c, c.my, p);
+  MTS={kind:'lc', screen:'chat', key:key, u:p.uid, cs:lnmCase(c, key, p), plays:plays, top:!sumWk(c) && mygp>=10 && mrk<=Math.floor(careerStandings(c, careerDivOf(c, c.my)).length/3), tok:{p:p.name, line:lnmLineTxt(c, p) || 'bench', myrk:careerOrd(mrk)},
+    ag:{face:{skin:GMM_SKINS[relHash('pf|'+p.uid)%GMM_SKINS.length], hair:GMM_HAIRS[relHash('ph|'+p.uid)%GMM_HAIRS.length], gl:0}}, results:[], colors:[], exch:0, score:0, promise:0, over:false, pat:10};
+  _show('mtOverlay'); lnmCallEnter(0); mtTimerStart(); }
+function lnmCallEnter(i){ var S=MTS; S.node=lnmCallNode(CAREER, i); S.step=i; S.exch++; S.mood='held'; S.factOk=true; S.line=S.node.say; S.phase='ask'; S.left=MT_X.timerMs; S.face=null; S.reactText=''; S.chosen=null; mtRender(); }
+function lnmCallAnswer(color){ var S=MTS, a=color ? S.node.a[color] : null, sc=a ? a.s : -1; S.score+=sc; if(a && a.pr) S.promise=1; S.results.push({color:color, p:sc}); S.chosen=color; S.reactText=a ? a.r : '...'; S.face=sc>0 ? 'happy' : (sc<0 ? 'upset' : 'flat'); S.next=S.step+1;
+  if(S.next>2){ S.over=true; S.result=lnmCallDone(CAREER, S.score>=LNM_X.call.good ? 'good' : (S.score>=LNM_X.call.ok ? 'ok' : 'bad'), S.promise); careerSave(); } S.phase='react'; S.left=MT_X.reactMs; mtRender(); }
+function lnmCallDone(c, q, promise){ var l=c.lnc; if(!l) return null; delete c.lnc; var key=l.k, L=l.L, T=c.teams[key], p=T && careerPlayerByUid(T, L.u), res={ok:false, q:q, delta:0, name:p ? p.name : ''};   // q : good | ok | bad | skip
+  if(!p || l.my!==c.my || careerCoachOn(c)) return res; var chk=lnCheck(c, key, L); if(!chk.ok){ gmPush(c, key, false, 'Sorry, the deal is off. '+chk.errs[0], 'bad'); return res; }
+  if(lnmClause(c, p) && (q==='bad' || q==='skip')){ finAgentMsg(c, q==='skip' ? 'Coach, you did not even call me. I stay where I am.' : 'Coach, I have a no-trade clause. I stay where I am.', p.uid); return res; }
+  var down=lnDivOf(c, c.my)-lnDivOf(c, key), cs=lnmCase(c, key, p), X=LNM_X.mor, d=X[q==='skip' ? 'bad' : q]+(cs==='kid' ? X.kid : Math.max(0, down)*X.drop);
+  var H=c.teams[key], sub=lnSubFor(c, key, p, L);   // il serait trop court : il signe son remplacant
+  lnDo(c, key, L); if(sub){ faJoin(c, H, sub, sub.pos==='G' ? (H.goalie ? 'goalie2' : 'goalie') : undefined); if(c.fo) delete c.fo[sub.uid]; if(careerDivOf(c, key)===careerDivOf(c, c.my)) trNewsPush(c, H.city+' signs '+sub.name+'.'); }
+  p.mor=Math.max(-100, Math.min(100, (p.mor||0)+d)); p.ln.am=d; if(promise) p.ln.pr=1;
+  gmPush(c, key, false, 'Deal! '+p.name+' plays for you until '+lnUnTxt(L.until)+'.', 'good'); if(c.teams[key].gm.fm) delete c.teams[key].gm.fm;
+  finAgentMsg(c, d>=10 ? 'I am on my way, coach. Let us do this.' : (d>-10 ? 'I am on my way.' : 'I will be there. Do not expect me to smile.'), p.uid);
+  res.ok=true; res.delta=d; return res; }
+function lnmArriveTxt(d){ return 'He arrives '+(d>=10 ? 'motivated' : (d>-10 ? 'calm' : 'angry'))+' ('+(d>0 ? '+' : '')+d+')'; }
+function lnmCallSkipClick(){ var c=CAREER; if(!c || !c.lnc) return; var r=lnmCallDone(c, 'skip', 0); careerSave(); if(MTS) { MTS={kind:'lc', screen:'res', result:r, ag:MTS.ag||{face:{skin:GMM_SKINS[0], hair:GMM_HAIRS[0], gl:0}}, results:[], colors:[]}; mtTimerStop(); mtRender(); } }
+function lnmCallFromPhone(){ if(MTS || !CAREER || !CAREER.lnc) return; if(CELL.on) cellClose(); lnmCallOpen(); lnmCallStart(); }
+function lnmCallSkipPhone(){ var c=CAREER; if(!c || !c.lnc) return; lnmCallDone(c, 'skip', 0); CELL.off=0; careerSave(); agRefresh(); }
+function lnmCallDue(c){ if(c.lnc) lnmCallDone(c, 'skip', 0); }   // le jour avance sans appel
+function lnmCallRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var E=careerEsc, h='';
+  if(S.screen==='ask'){ if(!c.lnc){ mtClose(); return; } h+='<div class="mttop"><span>OFFICE · Loan</span></div>'+lnmAskHtml(c)+'<div class="mtbtns col"><button class="mtbtn ok mtwide" id="lcCall" onclick="lnmCallStart()">Call him</button><button class="mtbtn mtwide" id="lcSkip" onclick="lnmCallSkipClick()">Skip the call</button></div>'; }
+  else if(S.screen==='chat'){ var p=careerPlayerByUid(c.teams[S.key], S.u)||careerPlayerByUid(c.teams[c.my], S.u), nm=p ? p.name : S.tok.p; h+='<div class="mttop"><span>PHONE · '+E(nm)+'</span><span id="mtExl">'+S.exch+' of 3</span></div>'
+      +'<div class="mtag">'+mtFaceHtml(S.ag, S.face || 'flat')+'<div class="mtname">'+E(nm)+'</div><div class="mttype">On the phone</div></div>'
+      +'<div class="mtsay'+(S.phase==='react' ? ' react' : '')+'" id="mtSay">“'+E(S.phase==='react' ? S.reactText : S.line)+'”</div><div class="mttimer"><i id="mtBar"></i></div><div class="mttl"><span id="mtTlTxt"></span><span id="mtTlFeed"></span></div>'+lnmCross(S, S.node, true, ''); }
+  else { var r=S.result||{ok:false, q:'skip', delta:0, name:''}; h+='<div class="mttop"><span>OFFICE · Loan</span></div><div class="mtphone"><div class="mtres '+(r.ok ? (r.delta>=10 ? 'ready' : (r.delta>-10 ? 'small' : 'insulted')) : 'insulted')+'" id="mtRes">'+(r.ok ? E(lnmArriveTxt(r.delta)) : 'HE IS NOT COMING')+'</div>'+(r.name ? '<div class="mtsay">'+E(r.name)+(r.ok ? ' is on your team.' : ' stays where he is.')+'</div>' : '')+'</div><div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; }
+  el.innerHTML=h; if(S.screen==='chat') mtTimerPaint(); var cd=document.getElementById('mtOverlay'); if(cd) cd.scrollTop=0; }
+// ----- chargement : une demande abimee est enlevee -----
+function lnmLOk(L){ return !!L && typeof L==='object' && L.dir==='in' && typeof L.u==='number' && (L.until==='half' || L.until==='end') && typeof L.sh==='number' && L.sh>=0 && L.sh<=1 && typeof (L.fee||0)==='number' && (L.fee||0)>=0 && isFinite(L.fee||0); }
+function lnmCheck(c){ if(!c || !c.teams) return c; Object.keys(c.teams).forEach(function(k){ var g=c.teams[k].gm, m=g && g.ml; if(!g || g.ml===undefined) return; if(!(m && typeof m==='object' && lnmLOk(m.L) && typeof m.u==='number' && m.u===m.L.u && typeof m.n==='number' && m.n>=0 && typeof m.my==='string' && typeof (m.pg||0)==='number')) delete g.ml; });
+  if(Array.isArray(c.mt)) c.mt=c.mt.filter(function(b){ return !(b && b.ln) || (!!c.teams[b.g] && !!(c.teams[b.g].gm && c.teams[b.g].gm.ml) && typeof b.d==='number'); });
+  if(c.lnc!==undefined){ var x=c.lnc; if(!(x && typeof x==='object' && c.teams[x.k] && x.my===c.my && lnmLOk(x.L) && careerPlayerByUid(c.teams[x.k], x.L.u))) delete c.lnc; }
+  return c; }
 // ===== v742 : LA CLAUSE DE RELEGATION (ses choix, docs/PROJECT-NOTES.md « Decision — v742 ») =====
 // p.ct.rl = la baisse (0,55 : D1 -> D2 ; 0,53 D2 -> D3 ; 0,64 D3 -> D4 = l'ecart des plafonds, fixee a la signature, suit le contrat) ; p.ct.sf = le salaire plein pendant qu'il est baisse.
 // A la fin de saison (careerNewSeason) : le club descend -> s x (1 - rl), sf garde le plein (une seule baisse) ; le club monte -> le plein revient. AVANT les verifications de plafond de la nouvelle saison.
@@ -22238,12 +22483,13 @@ function ofRowHtml(r, recv){   // une rangee : titre, lignes, bouton
 function ofGpClubs(c){ var cg={}; [1, 2, 3, 4].forEach(function(d){ careerStandings(c, d).forEach(function(r){ cg[r.key]=r.gp; }); }); return cg; }   // les matchs de saison reguliere de chaque club
 function lmList(c){   // le marche des prets : les joueurs des autres clubs qui jouent le moins (part des matchs de leur club), filtres OFR ; [] si la fenetre est fermee ou si personne n'a joue
   var out=[]; if(!c || careerCoachOn(c)) return out; var cg=ofGpClubs(c), any=false, k; for(k in cg) if(cg[k]>0) any=true;   // v893 : seulement les joueurs vraiment pretables (ecart, il jouerait, il n'est pas garde) ; la fenetre fermee : la liste reste (boutons gris)
-  var em=lnEmOpen(c, c.my), need=em ? lnEmNeed(c, c.my) : null;
+  var em=lnEmOpen(c, c.my), need=em ? lnEmNeed(c, c.my) : null, mt=!em && !window.lnMeetOff;   // v894 : la rencontre : on peut demander n'importe qui
   Object.keys(c.teams).sort().forEach(function(key){ if(key===c.my) return; var H=c.teams[key], d=careerDivOf(c, key); if(!lnGapOk(c, key, c.my) || (OFR.d && OFR.d!==d)) return; if(any && !(cg[key]>0)) return; if(lnOut(H).length>=LN_X.max) return;
     var pl=finPlayers(H), rt={}; pl.forEach(function(p){ rt[p.uid]=finRating(p); });
-    pl.forEach(function(p){ var pos=trPos(p); if(OFR.p ? OFR.p!==pos : pos==='G') return;   /* les gardiens reservistes (0 match) prenaient toute la liste : leur filtre a eux */ if(em && !need[pos]) return; if(p.ln || p.inj || (p.pm && p.pm.nt) || !lnPlays(c, c.my, p) || lnProtected(c, key, p) || trNtBlock(c, p, c.my) || !finSellable(H, p)) return; if(OFR.v && !vetOn(p)) return;   /* v825 : le filtre vient AVANT la limite de 40 rangees */
+    pl.forEach(function(p){ var pos=trPos(p); if(OFR.p ? OFR.p!==pos : pos==='G') return;   /* les gardiens reservistes (0 match) prenaient toute la liste : leur filtre a eux */ if(em && !need[pos]) return; if(p.ln || p.inj || (!mt && ((p.pm && p.pm.nt) || !lnPlays(c, c.my, p) || lnProtected(c, key, p) || trNtBlock(c, p, c.my))) || (!mt && !finSellable(H, p))) return; if(OFR.v && !vetOn(p)) return;   /* v825 : le filtre vient AVANT la limite de 40 rangees */
       var gp=(p.ss && p.ss.gp)||0; out.push({uid:p.uid, k:key, p:p, H:H, d:d, gp:gp, cg:cg[key], sh:cg[key]>0 ? gp/cg[key] : 0, ovr:rt[p.uid], pos:pos}); }); });
-  out.sort(function(a, b){ return (a.sh-b.sh) || (b.ovr-a.ovr) || (a.uid-b.uid); }); return out.slice(0, OF_X.rows); }
+  out.sort(function(a, b){ return (a.sh-b.sh) || (b.ovr-a.ovr) || (a.uid-b.uid); }); if(!mt) return out.slice(0, OF_X.rows);
+  var r=[], i; for(i=0;i<out.length && r.length<OF_X.rows;i++){ var e=out[i]; if(finSellable(e.H, e.p) || lnmUntouch(c, e.k, e.p) || lnSubFor(c, e.k, e.p, {sh:1})) r.push(e); } return r; }   // v894 : la verification longue (un remplacant pour son club) : seulement pour les rangees montrees
 function lmHtml(c){
   if(OFR.d && Math.abs(OFR.d-lnDivOf(c, c.my))>LN_X.divGap) OFR.d=0;
   var h='', em=lnEmOpen(c, c.my), open=lnWin(c) || em, fd=[0, 1, 2, 3, 4].filter(function(d){ return !d || Math.abs(d-lnDivOf(c, c.my))<=LN_X.divGap; }).map(function(d){ return '<button class="mbtn sm'+(OFR.d===d ? ' on' : '')+'" data-lmd="'+d+'" onclick="lmFilter(\'d\','+d+')">'+(d ? 'D'+d : 'All')+'</button>'; }).join(''),
@@ -23535,8 +23781,8 @@ function mtBlk(c, p){ var b=agBlock(c, p); if(!b || b.k!=='closed' || agMine(c, 
   if(p.ag && p.ag.n>=AG_X.max && !p.ag.bid) return {k:'week', t:'Call me next week.'}; if(relNotNow(c, 'ag:'+p.uid)) return {k:'rel', t:'Not now.'}; return null; }
 function mtToday(c){ c=c||CAREER; if(!c || !c.mt || !c.mt.length || c.job || careerCoachOn(c)) return null; var md=mtMode(c), i, l=c.mt;
   if(md==='camp'){ for(i=0;i<l.length;i++) if(l[i].cd===c.tc.d && l[i].y===c.season && agFind(c, l[i].u)) return l[i]; return null; }   // v841 : au camp : la rencontre du jour du camp
-  if(md!=='reg') return null; for(i=0;i<l.length;i++) if(l[i].d===c.date && (l[i].g ? gmmLive(c, l[i]) : agFind(c, l[i].u))) return l[i]; return null; }   // v847 : aussi les rencontres des DG (b.g)
-function mtLabel(c, b){ if(b.pl){ var pp=agFind(c, b.u); return 'Meeting · '+(pp ? pp.name : 'Player'); } if(b.g && c.teams[b.g]) return 'Meeting · GM '+c.teams[b.g].gm.n+' ('+c.teams[b.g].city+')'; var p=agFind(c, b.u), a=AGX[b.ag] || AGX[0]; return 'Meeting · '+a.name+(p ? ' ('+p.name+')' : ''); }
+  if(md!=='reg') return null; for(i=0;i<l.length;i++) if(l[i].d===c.date && (l[i].g ? (l[i].ln ? lnmLive(c, l[i]) : gmmLive(c, l[i])) : agFind(c, l[i].u))) return l[i]; return null; }   // v847 : aussi les rencontres des DG (b.g)
+function mtLabel(c, b){ if(b.pl){ var pp=agFind(c, b.u); return 'Meeting · '+(pp ? pp.name : 'Player'); } if(b.g && c.teams[b.g]) return 'Meeting · GM '+c.teams[b.g].gm.n+' ('+c.teams[b.g].city+')'+(b.ln ? ' · Loan' : ''); var p=agFind(c, b.u), a=AGX[b.ag] || AGX[0]; return 'Meeting · '+a.name+(p ? ' ('+p.name+')' : ''); }
 function mtFindDay(c, p, from){ var a=mtAgent(c, p), end=careerEndDate(c), n, l, i;
   if(mtMode(c)==='camp'){ for(n=from;n<TC_X.days;n++){ if(tcGameIdx(n)>=0) continue; l=c.mt||[]; for(i=0;i<l.length;i++) if(l[i].cd===n && l[i].y===c.season && AGX[l[i].ag] && AGX[l[i].ag].id===a.id) break; if(i<l.length) continue; return n; } return null; }   // v841 : au camp : un jour sans match, une rencontre par agent et par jour
   for(n=from;n<=end && n<=from+40;n++){ if(pracDayInfo(c, n)) continue; var b=mtOn(c, n); if(b && AGX[b.ag] && AGX[b.ag].id===a.id) continue; return n; } return null; }
@@ -23546,8 +23792,8 @@ function mtSet(){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=null ?
   else { mtAgent(c, p); (c.mt=c.mt||[]).push(camp ? {u:p.uid, ag:mtAgentN(p), cd:d, y:c.season, n:((mk && mk.n) || 0)+1} : {u:p.uid, ag:mtAgentN(p), d:d, n:((mk && mk.n) || 0)+1}); agPush(c, p, false, 'Meeting set: '+(camp ? pdDayTxt(c, d) : careerDateTxt(c, d))+' 10:00.'); }
   CELL.off=0; careerSave(); agRefresh(); }
 function mtNow(){ if(careerCoachOn()) return; var c=CAREER, p=c && AGS.u!=null ? agFind(c, AGS.u) : null; if(!p || AGS.scr!=='chat' || mtMode(c)!=='sum' || !mtHard(c, p) || mtBlk(c, p) || mtWait(c, p) || MTS) return; if(CELL.on) cellClose(); mtOpen(p.uid); }   // v841 : l'ete : « Meet now » du telephone : la rencontre s'ouvre tout de suite, sans reservation
-function mtDay(c){ mtCallDue(c); plqDay(c); if(!c.mt || !c.mt.length) return;   // chaque jour : un joueur parti ailleurs (signe, echange) : la rencontre tombe, son agent le dit ; un jour passe : elle tombe
-  c.mt=c.mt.filter(function(b){ if(b.g) return gmmDayKeep(c, b); if(b.pl) return plmDayKeep(c, b); if(b.cd!=null){ if(!(tcOn(c) && tcCampDay(c)!=null && b.y===c.season)) return false; } else if(b.d<c.date) return false; var p=agFind(c, b.u); if(p && (agMine(c, p) || faFind(c, p.uid))) return true;
+function mtDay(c){ mtCallDue(c); plqDay(c); lnmSweep(c); if(!c.mt || !c.mt.length) return;   // chaque jour : un joueur parti ailleurs (signe, echange) : la rencontre tombe, son agent le dit ; un jour passe : elle tombe
+  c.mt=c.mt.filter(function(b){ if(b.g) return b.ln ? lnmDayKeep(c, b) : gmmDayKeep(c, b); if(b.pl) return plmDayKeep(c, b); if(b.cd!=null){ if(!(tcOn(c) && tcCampDay(c)!=null && b.y===c.season)) return false; } else if(b.d<c.date) return false; var p=agFind(c, b.u); if(p && (agMine(c, p) || faFind(c, p.uid))) return true;
     var ks=Object.keys(c.teams), city='another club', i, T; for(i=0;i<ks.length;i++){ T=c.teams[ks[i]]; if(careerPlayerByUid(T, b.u)){ city=T.city; break; } }
     finAgentMsg(c, 'He signed with '+city+'.', b.u); return false; }); }
 
@@ -23626,7 +23872,7 @@ function mtPmKeys(c, p){ var o=[]; AG_PM.forEach(function(x){ if(!(p.ag && p.ag.
 function mtPmWants(p, k){ var pr=p.pri||CT_PRI; if(k==='ice') return pr.indexOf('ice')>=0 && pr.indexOf('ice')<3 ? 'ice' : null; if(k==='cup') return pr.indexOf('win')>=0 && pr.indexOf('win')<3 ? 'win' : null;
   var a=pr.indexOf('sec'), b=pr.indexOf('loyal'); return ((a>=0 && a<3) || (b>=0 && b<3)) ? ((a>=0 && a<3) ? 'sec' : 'loyal') : null; }
 function mtOpen(uid){ var c=CAREER, md=mtMode(c), b=null, p; if(!c || careerCoachOn(c)) return;
-  if(typeof uid!=='number'){ var b0=mtToday(c); if(b0 && b0.g) return gmmOpen(c, b0.g, b0); if(b0 && b0.pl) return plmOpen(c, b0); }   // v851 : la rencontre du jour est celle d'un joueur fâché   // v847 : la rencontre du jour est celle d'un DG
+  if(typeof uid!=='number'){ var b0=mtToday(c); if(b0 && b0.g) return b0.ln ? lnmOpen(c, b0.g, b0) : gmmOpen(c, b0.g, b0); if(b0 && b0.pl) return plmOpen(c, b0); }   // v851 : la rencontre du jour est celle d'un joueur fâché   // v847 : la rencontre du jour est celle d'un DG
   if(typeof uid==='number'){ p=agFind(c, uid); if(md!=='sum' || !p || !mtHard(c, p) || mtBlk(c, p) || mtWait(c, p)) return; }   // v841 : l'ete : tout de suite (uid), sans reservation
   else { b=mtToday(c); if(!b) return; p=agFind(c, b.u); if(!p) return; }
   var a=mtAgent(c, p), mk=(p.ag && p.ag.mk) || null, F=mtFacts(c, p), ask, offer;
@@ -23676,19 +23922,19 @@ function mtStepRule(S, node, color){   // un coup, pur
     out.secret=a.secret; out.give=a.give; out.liar=a.liar; out.offer=!!node.close; }
   out.pat=Math.max(0, Math.min(10, S.pat+out.p)); if(out.pat<=0){ out.next='END:hung'; out.hung=true; } return out; }
 function mtRng(){ return (typeof window.__rng==='function' ? window.__rng : Math.random)(); }
-function mtMeet(){ var S=MTS, c=CAREER; if(!S || S.screen!=='prep') return; if(S.kind==='gm') return gmmMeet(); if(S.kind==='pl') return plmMeet(); var p=agFind(c, S.u); if(!p) return;
+function mtMeet(){ var S=MTS, c=CAREER; if(!S || S.screen!=='prep') return; if(S.kind==='gm') return gmmMeet(); if(S.kind==='pl') return plmMeet(); if(S.kind==='ln') return lnmMeet(); var p=agFind(c, S.u); if(!p) return;
   S.offer={s:S.offer.s, y:S.maxY}; S.results=[]; S.route=[]; S.colors=[]; S.exch=0; S.over=false; S.hung=false; S.fear=0; S.honor=0; S.result=null; S.lastNumber=null; S.giveSeen=false; S.afterGive=null;
   S.pat=mtPatStart(S); S.slip=null; S.priKnown=false; S.factN=0; S.contest=null; S.calc=mtCalc(S.ag) ? mtCalcBuild(c, p, S.ask.s) : null;
   if(S.meeting===1){ var st=mtAgSt(c, S.ag), sec=MT_SECRETS[S.ag.id]||[]; for(var i=0;i<sec.length;i++) if(st.k.indexOf(sec[i].id)<0){ S.slip=sec[i]; break; } }
   var ak=S.last==='hung' ? 'insulted' : (S.last==='ready' ? 'big' : S.last); S.againIdx=S.meeting>1 ? (S.againUsed[ak]||0) : 0; if(S.meeting>1) S.againUsed[ak]=S.againIdx+1;
   S.opener=mtOpener(S); S.screen='chat'; mtEnter('open'); mtTimerStart(); }
-function mtEnter(id){ var S=MTS; if(S.kind==='gm') return gmmEnter(id); if(S.kind==='pl') return plmEnter(id); S.nodeId=id; S.node=mtTrueOffer(S, id, mtLiarOffer(S, id, mtNodeById(S, id))); S.exch++; if(id==='claim' && S.claim && !S.claimDone){ S.claimDone=1; S.ask.s=mtR(S.ask.s*(1+MT_X.step)); }   /* v843 : la revendication du Bluffeur : sa demande monte d'un pas */
+function mtEnter(id){ var S=MTS; if(S.kind==='gm') return gmmEnter(id); if(S.kind==='pl') return plmEnter(id); if(S.kind==='ln') return lnmEnter(id); if(S.kind==='lc') return lnmCallEnter(id); S.nodeId=id; S.node=mtTrueOffer(S, id, mtLiarOffer(S, id, mtNodeById(S, id))); S.exch++; if(id==='claim' && S.claim && !S.claimDone){ S.claimDone=1; S.ask.s=mtR(S.ask.s*(1+MT_X.step)); }   /* v843 : la revendication du Bluffeur : sa demande monte d'un pas */
   S.contest=null; S.mood='held'; var need=S.node.a.C.need; S.factOk=!need || S.kept.indexOf(need)>=0;
   var sid=(id==='claim' && !S.claim) ? 'claimNo' : id, says=(id!=='open') && MT_SAYS[S.ag.id] && MT_SAYS[S.ag.id][sid]; S.line=mtFill(S, says ? says[Math.min(S.meeting-1, says.length-1)] : ((id==='claim' && !S.claim && S.node.sayNo) ? S.node.sayNo : (S.node.say || '')));
   S.route.push(S.node.title); S.phase='ask'; S.left=MT_X.timerMs; S.face=null; S.reactText=''; S.chosen=null; mtRender(); }
 function mtChoose(color){ var S=MTS; if(!S || S.screen!=='chat' || S.phase!=='ask' || !MT_COLORS[color]) return; if(color==='C' && !S.factOk) return; mtAnswer(color); }
 function mtSilence(){ var S=MTS; if(!S || S.screen!=='chat' || S.phase!=='ask') return; mtAnswer(null); }
-function mtAnswer(color, ov){ if(MTS && MTS.kind==='gm') return gmmAnswer(color); if(MTS && MTS.kind==='pl') return plmAnswer(color); var S=MTS, c=CAREER, p=agFind(c, S.u), o=ov || mtStepRule(S, S.node, color), R=MT_REACT[S.ag.id] || MT_REACT.vic;
+function mtAnswer(color, ov){ if(MTS && MTS.kind==='gm') return gmmAnswer(color); if(MTS && MTS.kind==='pl') return plmAnswer(color); if(MTS && MTS.kind==='ln') return lnmAnswer(color); if(MTS && MTS.kind==='lc') return lnmCallAnswer(color); var S=MTS, c=CAREER, p=agFind(c, S.u), o=ov || mtStepRule(S, S.node, color), R=MT_REACT[S.ag.id] || MT_REACT.vic;
   if(o.secret && o.tag==='learn'){ var st=mtAgSt(c, S.ag); if(st.k.indexOf(o.secret)<0) st.k.push(o.secret); }
   var askB=S.ask.s; if(o.give && p){ S.gave[o.give]=1; var pw=mtPromW(c, S.ag); S.ask.s=mtR(S.ask.s*(1-Math.min(0.9, mtGiveBonus(c, p, o.give)*pw))); if(o.give==='cup' && !agCupOk(c, c.my)) o.r+=' ...He does not believe the cup.'; if(!pw) o.r+=" ...A promise from you? I don't count those any more."; }
   if(o.tag==='learnpri') S.priKnown=true;
@@ -23764,7 +24010,7 @@ function gmmPkgTxt(c, S){ var A=c.teams[c.my], n=(S.give||[]).map(function(u){ i
 function gmmNames(c, key, tg){ var B=c.teams[key], n=tg.map(function(u){ if(pkIs(u)) return pkSh(c, u); var p=careerPlayerByUid(B, u); return p ? gmmLn(p.name) : '?'; }); return n.length>1 ? n.slice(0, -1).join(', ')+' and '+n[n.length-1] : n[0]; }
 function gmmLive(c, b){ var g=c.teams[b.g] && c.teams[b.g].gm; return !!(g && g.mk && faOpen(c)); }
 function gmmFindDay(c, key, from){ var end=careerEndDate(c), de=gmoDlEnd(c), n, l, i; for(n=from;n<=end && n<=from+40;n++){ if(de!=null && n>=de) return null; if(pracDayInfo(c, n)) continue; l=c.mt||[]; for(i=0;i<l.length;i++) if(l[i].g===key && l[i].d===n) break; if(i<l.length) continue; return n; } return null; }
-function gmmBook(c, key){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].g===key) return l[i]; return null; }
+function gmmBook(c, key){ var l=c.mt||[], i; for(i=0;i<l.length;i++) if(l[i].g===key && !l[i].ln) return l[i]; return null; }
 function gmmWait(c, key){ var mk=c.teams[key].gm.mk; if(mtMode(c)!=='sum' || !mk || mk.sy!==c.season || mk.ns==null || mtStep(c)>=mk.ns) return null; return mtStepTxt(c, mk.ns) || 'next summer'; }   // l'ete : « Meet again: round 3 (11:00) » tant que son pas n'est pas la
 function gmmDayKeep(c, b){ if(b.d<c.date) return false; var T=c.teams[b.g], g=T && T.gm, mk=g && g.mk; if(!mk) return false;   // chaque jour : la rencontre tombe si la date limite est passee ou si ses joueurs sont partis
   if(!faOpen(c)){ gmPush(c, b.g, false, 'The trade deadline has passed. No meeting.', 'bad'); delete g.mk; return false; }
@@ -24330,29 +24576,30 @@ function gmmNewOff(S, color){ return Math.min(S.ask, S.off+(GMM_X.lastMove[color
 function gmmStar(c, key, L){ var top=L.st[L.st.length-1].S.give, base=L.st[0].S.give, A=c.teams[c.my], best=null, bv=-1; top.forEach(function(u){ if(base.indexOf(u)>=0) return; var p=careerPlayerByUid(A, u), v=p ? trValue(c, key, p) : 0; if(v>bv){ bv=v; best=p; } });
   if(!best){ var pl=top.map(function(u){ return careerPlayerByUid(A, u); }).filter(Boolean).sort(function(a, b){ return trValue(c, key, b)-trValue(c, key, a); }); best=pl[0]; } if(!best){ var pk0=top.filter(pkIs)[0]; if(pk0) return 'your '+pkSh(c, pk0)+' pick'; } return best ? gmmLn(best.name) : 'one more player'; }
 function gmmOpen(c, key, b){ if(!c || careerCoachOn(c) || MTS) return; var md=mtMode(c), T=c.teams[key], g=T && T.gm, mk=g && g.mk; if(!mk || !faOpen(c) || (md!=='reg' && md!=='sum')) return;
-  var tg=mk.tg.filter(function(u){ var p=trA(c, key, u); return p && !p.ln; }); if(!tg.length){ gmPush(c, key, false, 'It is too late. Those players are gone. No meeting.', 'bad'); delete g.mk; c.mt=(c.mt||[]).filter(function(x){ return x.g!==key; }); careerSave(); return; } mk.tg=tg;
-  var L=gmmLadder(c, key, tg, mk.gv||[]); if(!L){ gmPush(c, key, false, 'I cannot see a deal with what you have. No meeting.', 'bad'); delete g.mk; c.mt=(c.mt||[]).filter(function(x){ return x.g!==key; }); careerSave(); return; }
+  var tg=mk.tg.filter(function(u){ var p=trA(c, key, u); return p && !p.ln; }); if(!tg.length){ gmPush(c, key, false, 'It is too late. Those players are gone. No meeting.', 'bad'); delete g.mk; c.mt=(c.mt||[]).filter(function(x){ return !(x.g===key && !x.ln); }); careerSave(); return; } mk.tg=tg;
+  var L=gmmLadder(c, key, tg, mk.gv||[]); if(!L){ gmPush(c, key, false, 'I cannot see a deal with what you have. No meeting.', 'bad'); delete g.mk; c.mt=(c.mt||[]).filter(function(x){ return !(x.g===key && !x.ln); }); careerSave(); return; }
   var n=L.st.length, ask=Math.min(n-1, mk.ask!=null ? mk.ask : n-1), off=Math.min(ask, mk.off||0), F=gmmFacts(c, key, tg, L), v=gmmVoice(key); F.tok.star=gmmStar(c, key, L); F.tok.him2=F.tok.him; F.tok.s=tg.length>1 ? '' : 's'; if(tg.length>1) F.tok.s='';
   MTS={kind:'gm', sty:gmmStyKey(g.st), cs:F.cs||null, weak:F.weak, wk:(mk.wk||[]).slice(), screen:'prep', mode:md, key:key, u:null, ag:gmmAg(c, key), b:b||null, L:L, ask:ask, off:off, askStart:ask, facts:F.facts, tok:F.tok, press:F.press, pressed:!!mk.pr, kept:[], gives:[], gave:{}, meeting:(mk.n||0)+1, last:mk.last||null, voice:v, speed:GMM_X.speed,
     respect:g.r!=null ? g.r : MT_X.respectStart, againUsed:JSON.parse(JSON.stringify(mk.au||{})), results:[], colors:[], tg:tg, nt:[], ts:gmTaste(c, key), tsKnown:gmtKnown(c, key), tsN:g.tn||0};
   _show('mtOverlay'); mtRender(); }
-function gmmOpenToday(){ var c=CAREER, b=mtToday(c); if(b && b.g) gmmOpen(c, b.g, b); }
+function gmmOpenToday(){ var c=CAREER, b=mtToday(c); if(b && b.g && !b.ln) gmmOpen(c, b.g, b); }
 function gmmNow(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || !gmtOn(c, key) || mtMode(c)!=='sum' || !c.teams[key].gm.mk || gmmWait(c, key) || MTS) return; if(CELL.on) cellClose(); gmmOpen(c, key, null); }   // l'ete : « Meet now » : tout de suite, sans reservation
 function gmmStart(c, key, tg, gv, cash){ var L=gmmLadder(c, key, tg, gv); if(!L) return false; var g=c.teams[key].gm, pr=trSums(c, {b:key, give:gv, get:tg, cash:cash||0}).recv, off=0, i; for(i=0;i<L.st.length;i++) if(L.st[i].recv<=pr+1e-9) off=i;
-  g.mk={tg:tg.slice(), gv:gv.slice(), n:0, last:null, nx:c.date+1, au:{}, ask:L.st.length-1, off:off, sy:c.season}; c.mt=(c.mt||[]).filter(function(b){ return b.g!==key; }); return true; }
+  g.mk={tg:tg.slice(), gv:gv.slice(), n:0, last:null, nx:c.date+1, au:{}, ask:L.st.length-1, off:off, sy:c.season}; c.mt=(c.mt||[]).filter(function(b){ return !(b.g===key && !b.ln); }); return true; }
 function gmmSetDay(c, key){ var g=c.teams[key].gm, mk=g.mk; if(mtMode(c)==='sum'){ gmPush(c, key, false, 'Come by when you want. We are in the summer: no calendar.'); return true; }
   var d=gmmFindDay(c, key, Math.max(c.date+1, mk.nx||0)); if(d==null){ gmPush(c, key, false, 'No day is left this season.'); return false; }
   (c.mt=c.mt||[]).push({g:key, d:d, n:(mk.n||0)+1}); gmPush(c, key, false, 'Meeting set: '+careerDateTxt(c, d)+' 10:00.'); return true; }
 function gmmSet(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='trade' || !GMS.tr || !GMS.tr.get.length || !gmtOn(c, key) || gmBlock(c, key)) return;
   var tg=GMS.tr.get.slice(), gv=GMS.tr.give.slice(), cash=GMS.tr.cash||0; gmPush(c, key, true, 'Can we meet about '+gmmNames(c, key, tg)+'?');
-  if(!gmmStart(c, key, tg, gv, cash)) gmPush(c, key, false, 'I cannot see a deal with what you have. Ask for someone else.', 'bad');
+  if(lnmPending(c, key)) gmPush(c, key, false, 'One meeting at a time. We already have one coming.');   // v894
+  else if(!gmmStart(c, key, tg, gv, cash)) gmPush(c, key, false, 'I cannot see a deal with what you have. Ask for someone else.', 'bad');
   else if(!gmmSetDay(c, key)) delete c.teams[key].gm.mk;
   GMS.scr='chat'; GMS.tr=null; CELL.off=0; careerSave(); agRefresh(); }
-function gmmSetOffer(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat' || !c.gmo || !c.gmo[key] || c.gmo[key].k || !gmtOn(c, key)) return; var o=c.gmo[key], g=c.teams[key].gm;   // son offre devient une rencontre : ses joueurs que tu recevrais, tes joueurs proposes
+function gmmSetOffer(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat' || !c.gmo || !c.gmo[key] || c.gmo[key].k || !gmtOn(c, key)) return; if(lnmPending(c, key)){ gmPush(c, key, false, 'One meeting at a time. We already have one coming.'); careerSave(); agRefresh(); return; } var o=c.gmo[key], g=c.teams[key].gm;   // son offre devient une rencontre : ses joueurs que tu recevrais, tes joueurs proposes
   gmPush(c, key, true, 'Can we meet about '+gmmNames(c, key, o.get)+'?'); delete c.gmo[key];
   if(!gmmStart(c, key, (o.get||[]).slice(), (o.give||[]).slice(), o.cash||0)) gmPush(c, key, false, 'On second thought, my offer is off.', 'bad'); else if(!gmmSetDay(c, key)) delete g.mk;
   CELL.off=0; careerSave(); agRefresh(); }
-function gmmSetAgain(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat' || !gmtOn(c, key) || !c.teams[key].gm.mk || gmmBook(c, key) || mtMode(c)!=='reg') return; gmPush(c, key, true, 'Can we meet again?'); if(!gmmSetDay(c, key)) delete c.teams[key].gm.mk; CELL.off=0; careerSave(); agRefresh(); }
+function gmmSetAgain(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat' || !gmtOn(c, key) || !c.teams[key].gm.mk || gmmBook(c, key) || lnmPending(c, key) || mtMode(c)!=='reg') return; gmPush(c, key, true, 'Can we meet again?'); if(!gmmSetDay(c, key)) delete c.teams[key].gm.mk; CELL.off=0; careerSave(); agRefresh(); }
 function gmmBtns(c, key){ if(!gmtOn(c, key)) return []; var g=c.teams[key].gm, mk=g.mk, md=mtMode(c); if(!mk) return []; var B=[];
   if(md==='sum'){ var wt=gmmWait(c, key); if(wt) B.push({t:'Meet again: '+wt, f:function(){}, dis:1, id:'gmMeeting'}); else B.push({t:'Meet now', f:gmmNow, g:1, id:'gmMeetNow'}); return B; }
   var bk=gmmBook(c, key); if(bk) B.push({t:'Meeting: '+careerDateTxt(c, bk.d)+' 10:00', f:function(){}, dis:1, id:'gmMeeting'}); else B.push({t:'Set a meeting', f:gmmSetAgain, g:1, id:'gmMeetAgain'}); return B; }
@@ -24403,7 +24650,7 @@ function gmmConclude(kind){ var S=MTS, c=CAREER, T=c.teams[S.key], g=T.gm, mk=g.
   g.tn=(g.tn||0)+1; var learnT=!!S.ts && !S.tsKnown && g.tn>=GMT_X.know;   // v865
   g.r=after; g.w=(g.w||0)+1; g.kn=(g.kn||0)+1; if(g.kn===TR_X.know) gmPush(c, S.key, false, GM_HINT[g.st]);   // une rencontre compte comme une proposition de la semaine (et pour apprendre son caractere)
   if(S.sty==='tough') mk.wk=S.wk.slice(); mk.n=S.meeting; mk.last=kind; mk.ask=S.ask; mk.off=S.off; mk.au=S.againUsed; mk.nx=nx; mk.sy=c.season; if(S.pressed) mk.pr=1; if(md==='sum'){ stp=mtStep(c)+(ang ? 3 : 1); mk.ns=stp; }
-  c.mt=(c.mt||[]).filter(function(b){ return b.g!==S.key; });
+  c.mt=(c.mt||[]).filter(function(b){ return !(b.g===S.key && !b.ln); });
   if(kind!=='ready' && md!=='sum'){ day=gmmFindDay(c, S.key, nx); if(day!=null) c.mt.push({g:S.key, d:day, n:S.meeting+1}); }
   S.result={kind:kind, hung:kind==='hung', delta:after-before, respectBefore:before, respectAfter:after, oldAsk:oldAsk, oldOffer:oldOffer, newAsk:S.ask, offer:S.off, gap:S.ask-S.off, nx:nx, day:day, step:stp, learnT:learnT}; S.respect=after;
   gmPush(c, S.key, false, 'Meeting '+S.meeting+': '+gmmV(S).res[kind==='hung' ? 'hung' : kind].label.toLowerCase().replace(/^\w/, function(m){ return m.toUpperCase(); })+'. '+(kind==='ready' ? 'Ready to trade: '+gmmPkgTxt(c, S.L.st[S.ask].S)+'.' : (mtNextLbl(c, S.result) ? 'Next meeting: '+mtNextLbl(c, S.result)+'.' : mtNoneTxt(S.mode))), kind==='ready' ? 'good' : (ang ? 'bad' : null));
@@ -24411,7 +24658,7 @@ function gmmConclude(kind){ var S=MTS, c=CAREER, T=c.teams[S.key], g=T.gm, mk=g.
 function gmmNot(){ var c=CAREER, S=MTS; if(S && S.kind==='gm' && S.result && S.result.kind==='ready'){ gmPush(c, S.key, false, 'I am ready to trade: '+trText(c, S.L.st[S.ask].S)+'. '+(S.mode==='sum' ? 'Meet me again when you want to.' : 'Set a meeting when you want to.')); careerSave(); } mtClose(); }
 function gmmSign(){ var S=MTS, c=CAREER; if(!S || S.kind!=='gm' || S.screen!=='res' || !S.result || S.result.kind!=='ready' || S.signed) return; var key=S.key, T=c.teams[key], P=S.L.st[S.ask].S, X={b:key, give:P.give.slice(), get:P.get.slice(), cash:P.cash, mx:P.mx}, chk=trCheck(c, X);
   if(!chk.ok){ S.refuse=chk.errs[0]; mtRender(); return; }
-  var g=T.gm; delete g.mk; c.mt=(c.mt||[]).filter(function(b){ return b.g!==key; }); S.signed=1; gmRun(c, key, X, 'neutral', true); careerSave(); mtClose(); }
+  var g=T.gm; delete g.mk; c.mt=(c.mt||[]).filter(function(b){ return !(b.g===key && !b.ln); }); S.signed=1; gmRun(c, key, X, 'neutral', true); careerSave(); mtClose(); }
 // ----- l'ecran -----
 function gmmLadHtml(S, ask, off){ var E=careerEsc, h='<div class="mtlad" id="mtLad"><b>The ladder</b>', i; for(i=S.L.st.length-1;i>=0;i--){ var tg=(i===ask ? '<b class="dn">HIM</b>' : '')+(i===off ? (i===ask ? ' + ' : '')+'<b class="up">YOU</b>' : '');
     h+='<div class="lad'+(i<=ask && i>=off ? ' in' : '')+(i===ask ? ' hi' : '')+'" data-step="'+(i+1)+'"><span>'+(i+1)+'. '+E(S.L.st[i].txt)+'</span><span>'+tg+'</span></div>'; } return h+'</div>'; }
@@ -25079,7 +25326,7 @@ function mtContestHtml(S){ var E=careerEsc, C=S.contest, h='<div class="mtcon" i
   else { var L=S.calc.lines.filter(function(l){ return l.id===C.line; })[0]; h+='<div class="mth">'+E(L.name.toUpperCase())+' · WHICH FACT?</div>'+S.facts.filter(function(f){ return S.kept.indexOf(f.id)>=0; }).map(function(f){ return '<button data-cf="'+f.id+'" onclick="mtContestFact(\''+f.id+'\')">'+f.html+'</button>'; }).join(''); }
   if(C.msg) h+='<div class="mtmsg" id="mtContestMsg">'+E(C.msg)+'</div>';
   return h+'<button class="back" id="mtContestX" onclick="mtContestCancel()">Back to the answers</button></div>'; }
-function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; if(S.kind==='gm') return gmmRender(); if(S.kind==='pl') return plmRender(); var p=agFind(c, S.u), E=careerEsc, h='', whenTxt=mtWhen(c, S);
+function mtRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; if(S.kind==='gm') return gmmRender(); if(S.kind==='pl') return plmRender(); if(S.kind==='ln') return lnmRender(); if(S.kind==='lc') return lnmCallRender(); var p=agFind(c, S.u), E=careerEsc, h='', whenTxt=mtWhen(c, S);
   if(!p){ el.innerHTML='<div class="mtpanel">He is not here any more.</div><div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; return; }
   if(S.screen==='prep'){ var mk=p.ag && p.ag.mk, ctTxt=agMine(c, p) ? (p.ct && p.ct.y===1 ? 'His contract ends this season' : 'Under contract for '+(p.ct ? p.ct.y : '?')+' more years') : 'Free agent';
     h+='<div class="mttop"><span>'+whenTxt+' · Meeting</span><span>Prepare</span></div><h1>'+E(p.name)+'</h1><p class="mtsub">Agent: '+E(S.ag.name)+' · '+E(S.ag.nick)+(S.liar ? ' · LIAR' : '')+' · Respect '+S.respect+'<br>He asks <b>'+finFmt(S.ask.s)+' × '+S.ask.y+'</b> · '+ctTxt+'</p>'
@@ -25266,11 +25513,11 @@ function gmBtns(c, key){ if(careerCoachOn(c)) return []; var g=c.teams[key].gm, 
     if(gmtOn(c, key)){ var B6=[{t:'Set a meeting', f:gmmSetOffer, g:1, id:'gmMeetSet', row:0}, {t:'Analysis', f:gmAnalysis, id:'gmAnalysis', row:0, bl:1}]; if(o.un==null) B6.push({t:'I will get back to you', f:gmLater, id:'gmLater', row:1}); B6.push({t:'No, thanks', f:gmNo, id:'gmNo', row:2}); return B6; }   // v847 : un DG Fair : « Set a meeting » remplace Accept / Change the trade
     var okA=trCheck(c, {b:key, give:(o.give||[]).slice(), get:(o.get||[]).slice(), cash:o.cash||0}).ok, B5=[{t:'Accept', f:gmAccept, g:1, id:'gmAccept', row:0, dis:!okA}, {t:'Analysis', f:gmAnalysis, id:'gmAnalysis', row:0, bl:1}];   // v824 : Accept | Analysis / I will get back to you / Change the trade | No, thanks
     if(o.un==null) B5.push({t:'I will get back to you', f:gmLater, id:'gmLater', row:1}); B5.push({t:'Change the trade', f:gmChange, id:'gmChange', row:2}, {t:'No, thanks', f:gmNo, id:'gmNo', row:2}); return B5; }
-  if(m==='counter'){ if(g.co.k==='loan') return [{t:'Accept: '+lnCoTxt({k:g.co.ck, L:g.co.L}), f:gmAccept, g:1, id:'gmAccept'}, {t:'Change the loan', f:gmChange, id:'gmChange'}, {t:'Hang up', f:gmBack, id:'gmHang'}];
+  if(m==='counter'){ if(g.co.k==='loan') return g.co.lm ? [{t:'Accept: '+lnCoTxt({k:g.co.ck, L:g.co.L}), f:gmAccept, g:1, id:'gmAccept'}, {t:'No, thanks', f:gmNoCo, id:'gmNo'}] : [{t:'Accept: '+lnCoTxt({k:g.co.ck, L:g.co.L}), f:gmAccept, g:1, id:'gmAccept'}, {t:'Change the loan', f:gmChange, id:'gmChange'}, {t:'Hang up', f:gmBack, id:'gmHang'}];
     return [{t:'Accept: '+trText(c, {b:key, give:g.co.give, get:g.co.get, cash:g.co.cash}), f:gmAccept, g:1, id:'gmAccept'}, {t:'Change the trade', f:gmChange, id:'gmChange'}, {t:'Hang up', f:gmBack, id:'gmHang'}]; }
   if(m==='favor') return [{t:'Sure, I\'ll book it ('+finFmt(-GM_FAV[g.fv.f].c*1000)+')', f:gmFavYes, g:1, id:'gmFavYes'}, {t:'Sorry, I can\'t', f:gmFavNo, id:'gmFavNo'}];
-  if(m==='make') return gmRecallBtns(c, key).concat(gmmBtns(c, key), [{t:'Make a proposal ▸', f:gmMake, g:1, id:'gmMake'}, {t:'Offer a loan', f:function(){ gmLoan('out'); }, id:'gmLoan', dis:!lnTalkFor(c, key, 'out')}, {t:'Ask for a loan', f:gmAskLoan, id:'gmAskLoan', dis:!lnTalkFor(c, key, 'in')}]);
-  var B0=gmRecallBtns(c, key).concat(gmmBtns(c, key)); if(lnMay(c, key, 'out')) B0.push({t:'Offer a loan', f:function(){ gmLoan('out'); }, id:'gmLoan'}); if(lnMay(c, key, 'in')) B0.push({t:'Ask for a loan', f:gmAskLoan, id:'gmAskLoan'}); return B0; }
+  if(m==='make') return gmRecallBtns(c, key).concat(lnmBtns(c, key), gmmBtns(c, key), [{t:'Make a proposal ▸', f:gmMake, g:1, id:'gmMake'}, {t:'Offer a loan', f:function(){ gmLoan('out'); }, id:'gmLoan', dis:!lnTalkFor(c, key, 'out')}, {t:'Ask for a loan', f:gmAskLoan, id:'gmAskLoan', dis:!lnTalkFor(c, key, 'in')}]);
+  var B0=gmRecallBtns(c, key).concat(lnmBtns(c, key), gmmBtns(c, key)); if(lnMay(c, key, 'out')) B0.push({t:'Offer a loan', f:function(){ gmLoan('out'); }, id:'gmLoan'}); if(lnMay(c, key, 'in')) B0.push({t:'Ask for a loan', f:gmAskLoan, id:'gmAskLoan'}); return B0; }
 function gmBtnGo(i){ var c=CAREER; if(!c || !GMS.k) return; var B=gmBtns(c, GMS.k); if(B[i] && !B[i].dis) B[i].f(); }
 function gmOpen(key){ var c=CAREER; if(!c || !c.teams[key]) return; GMS.k=key; GMS.scr='chat'; GMS.tr=null; GMS.ln=null; GMS.off=0; CELL.off=0; gmIntro(c, key); cellReadNow(c); agRefresh(); }
 function gmBack(){ if(GMS.scr==='pick') GMS.scr=GMS.side==='loan' ? 'loan' : 'trade'; else if(GMS.scr==='loan'){ GMS.scr='chat'; GMS.ln=null; } else if(GMS.scr==='trade'){ GMS.scr='chat'; GMS.tr=null; } else if(GMS.scr==='ana'){ GMS.scr='chat'; } else if(GMS.scr==='chat'){ GMS.scr='list'; GMS.k=null; CELL.off=0; } agRefresh(); }   // d'un ecran en arriere : liste d'un effectif -> proposition -> conversation -> liste
@@ -25284,9 +25531,9 @@ function gmPickSide(side){ return side==='loan' ? (GMS.ln && GMS.ln.dir==='in' ?
 function pkPickList(c, side){ var who=side==='get' ? GMS.k : c.my, sel=GMS.tr[side], y=0, out=[]; pkList(c, who).forEach(function(u){ if(sel.indexOf(u)>=0) return; var k=pkOf(u); out.push({p:{uid:u}, pk:k, nt:false, rt:k.r, hd:k.y!==y ? pkYr(k.y)+' DRAFT' : '', t:careerOrd(k.r)+' round', s:pkSub(c, u, who), oth:k.o!==who}); y=k.y; }); return out; }   // v866 : la liste des choix, par annee
 function gmPickList(c, side){ if(GMS.pk && side!=='loan') return pkPickList(c, side); var sd=gmPickSide(side), T=c.teams[sd==='get' ? GMS.k : c.my], sel=side==='loan' ? (GMS.ln.u!=null ? [GMS.ln.u] : []) : GMS.tr[side];   // l'effectif (meilleurs en haut) sans ceux deja choisis ; No trade : grise
   return finPlayers(T).filter(function(p){ return sel.indexOf(p.uid)<0; }).sort(function(a, b){ return (finRating(b)-finRating(a)) || (a.uid-b.uid); }).map(function(p){ var full=sd==='give' && !!(p.pm && p.pm.nt), nt=full || !!trNtBlock(c, p, sd==='give' ? GMS.k : c.my), loan=!!p.ln, bad=loan || (side==='loan' && (!!p.inj || !!(full)));   // v741 : aussi grise si sa clause « No trade to » bloque ce club ; v742 : un prete ne s'echange pas, ne se re-prete pas
-    var key=(side==='loan' && GMS.ln.dir==='in' && lnProtected(c, GMS.k, p)), no='';   // un des meilleurs du DG : il ne le prete pas
-    if(side==='loan' && !key){ var tk=GMS.ln.dir==='in' ? c.my : GMS.k; if(!lnGapOk(c, c.my, GMS.k)) no='Too far: division'; else if(!loan && !lnPlays(c, tk, p)) no='Would not play'; else if(GMS.ln.until==='em' && (finIsG(p) || !lnEmNeed(c, tk)[p.pos])) no='Not the position'; }
-    return {p:p, nt:nt || bad || key || !!no, rt:finRating(p), t:p.name+' · '+finPosTxt(T, p)+' '+finRating(p), s:'age '+(p.age||'?')+' · '+finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(chOn(p) ? ' · 🏆 Champion' : '')+(vetOn(p) ? ' · 🎓 Good veteran' : '')+capTxt(p)+(loan ? ' · On loan' : '')+(p.inj ? ' · Injured' : '')+(full ? ' · No trade' : '')+(key ? ' · Key player' : '')+(no ? ' · '+no : '')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : '')}; }); }
+    var mt=side==='loan' && lnmOn(c, Object.assign({}, GMS.ln, {u:p.uid})), key=(side==='loan' && !mt && GMS.ln.dir==='in' && lnProtected(c, GMS.k, p)), no='';   /* v894 : la rencontre : rien n'est annonce */   // un des meilleurs du DG : il ne le prete pas
+    if(side==='loan' && !key){ var tk=GMS.ln.dir==='in' ? c.my : GMS.k; if(!lnGapOk(c, c.my, GMS.k)) no='Too far: division'; else if(!loan && !mt && !lnPlays(c, tk, p)) no='Would not play'; else if(GMS.ln.until==='em' && (finIsG(p) || !lnEmNeed(c, tk)[p.pos])) no='Not the position'; }
+    return {p:p, nt:(mt ? false : nt) || bad || key || !!no, rt:finRating(p), t:p.name+' · '+finPosTxt(T, p)+' '+finRating(p), s:'age '+(p.age||'?')+' · '+finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(chOn(p) ? ' · 🏆 Champion' : '')+(vetOn(p) ? ' · 🎓 Good veteran' : '')+capTxt(p)+(loan ? ' · On loan' : '')+(p.inj ? ' · Injured' : '')+(full ? ' · No trade' : '')+(key ? ' · Key player' : '')+(no ? ' · '+no : '')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : '')}; }); }
 function gmPick(uid){ var c=CAREER; if(!c || GMS.scr!=='pick') return; if(GMS.side==='loan'){ var e0=GMS.ln ? gmPickList(c, 'loan').filter(function(q){ return q.p.uid===uid; })[0] : null; if(!e0 || e0.nt) return; GMS.ln.u=uid; GMS.scr='loan'; agRefresh(); return; }
   if(!GMS.tr) return; var e=gmPickList(c, GMS.side).filter(function(q){ return q.p.uid===uid; })[0]; if(!e || e.nt || GMS.tr[GMS.side].length>=TR_X.max) return; GMS.tr[GMS.side].push(uid); GMS.scr='trade'; agRefresh(); }
 function gmDrop(uid){ if(GMS.scr!=='trade' || !GMS.tr) return; ['get', 'give'].forEach(function(s){ GMS.tr[s]=GMS.tr[s].filter(function(u){ return u!==uid; }); }); agRefresh(); }
@@ -25326,13 +25573,15 @@ function gmRun(c, key, S, tone, noCount){ var g=c.teams[key].gm;   // v847 : l'e
   return r; }
 function gmAccept(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat') return; var g=c.teams[key].gm, o=c.gmo && c.gmo[key], S;   // l'offre du DG, ou sa contre-offre
   if(o && o.k==='loan'){ delete c.gmo[key]; gmPush(c, key, true, 'OK.'); lnApply(c, key, o.L); CELL.off=0; careerSave(); agRefresh(); return; }   // v742 : son offre de pret (« Coach, I can loan you ... »)
+  if(!o && g.co && g.co.k==='loan' && g.co.lm){ var Lm=g.co.L; gmPush(c, key, true, 'OK.'); lnmYes(c, key, Lm); CELL.off=0; careerSave(); agRefresh(); return; }   // v894 : la contre-offre de la rencontre : puis l'appel
   if(!o && g.co && g.co.k==='loan'){ var Lc=g.co.L; g.co=null; gmPush(c, key, true, 'OK.'); lnApply(c, key, Lc); CELL.off=0; careerSave(); agRefresh(); return; }   // sa contre-offre de pret
   if(o) S={b:key, give:o.give.slice(), get:o.get.slice(), cash:o.cash}; else if(g.co) S={b:key, give:g.co.give.slice(), get:g.co.get.slice(), cash:g.co.cash}; else return;
   if(o) delete c.gmo[key]; g.co=null; gmPush(c, key, true, 'OK.'); gmDeal(c, key, S); CELL.off=0; careerSave(); agRefresh(); }
 function gmChange(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat') return; var g=c.teams[key].gm, o=c.gmo && c.gmo[key];   // son offre (retiree) ou sa contre-offre (gardee) : l'ecran de la proposition, rempli
-  if(o && o.k==='loan'){ GMS.ln=Object.assign({}, o.L); delete c.gmo[key]; GMS.scr='loan'; agRefresh(); return; }   // v742 : l'ecran du pret, rempli
-  if(!o && g.co && g.co.k==='loan'){ GMS.ln=Object.assign({}, g.co.L); GMS.scr='loan'; agRefresh(); return; }
+  if(o && o.k==='loan'){ GMS.ln=Object.assign({of:o.L.u}, o.L); delete c.gmo[key]; GMS.scr='loan'; agRefresh(); return; }   // v742 : l'ecran du pret, rempli
+  if(!o && g.co && g.co.k==='loan'){ GMS.ln=Object.assign({of:g.co.L.u}, g.co.L); GMS.scr='loan'; agRefresh(); return; }
   if(o){ GMS.tr={get:o.get.slice(), give:o.give.slice(), cash:o.cash}; delete c.gmo[key]; } else if(g.co) GMS.tr={get:g.co.get.slice(), give:g.co.give.slice(), cash:g.co.cash}; else return; GMS.scr='trade'; agRefresh(); }
+function gmNoCo(){ var c=CAREER, key=GMS.k; if(careerCoachOn() || !c || !key || GMS.scr!=='chat') return; var g=c.teams[key].gm; if(!g.co || !g.co.lm) return; g.co=null; gmPush(c, key, true, 'No, thanks.'); CELL.off=0; careerSave(); agRefresh(); }
 function gmNo(){ if(careerCoachOn()) return; var c=CAREER, key=GMS.k; if(!c || !key || GMS.scr!=='chat' || !(c.gmo && c.gmo[key])) return; var o=c.gmo[key]; if(!o.k) c.teams[key].gm.lt={get:(o.get||[]).slice(), give:(o.give||[]).slice(), cash:o.cash||0}; delete c.gmo[key]; gmPush(c, key, true, 'No, thanks.'); gmPush(c, key, false, 'OK, maybe next time.'); CELL.off=0; careerSave(); agRefresh(); }
 // ===== v824 : L'OFFRE COMPLETE DU DG (apercu v824-apercu.jpg) : la carte doree sous son texto court, Analysis, « I will get back to you » =====
 // c.gmo[club] = {give, get, cash, d} ; tenue : + un = son dernier jour (INCLUS : « You have until Mon Dec 28 » = encore bonne ce lundi-la, partie le mardi) ; l'offre normale, elle, part quand le lundi arrive. Une offre sans `un` (vieille sauvegarde) = le prochain lundi.
@@ -25442,7 +25691,7 @@ function gmsPanelHtml(c){   // sans 3D : la meme chose en HTML (vrais clics : da
       +'<div>'+(K0.in_ ? 'You pay his salary' : 'They pay his salary')+'</div><div class="agyrs">'+LN_X.shares.map(function(s2){ var pc=Math.round(s2*100); return '<button class="mbtn sm'+(Math.abs(L0.sh-s2)<1e-9 ? ' on' : '')+'" data-lnsh="'+pc+'" onclick="lnShare('+pc+')">'+pc+'%</button>'; }).join('')+'</div>'
       +'<small id="lnPay">'+E(K0.pay)+'</small><div class="agsal"><span>Loan fee<small id="lnMaxT"> max '+finFmt(lnMax(c, c.my, key))+'</small></span><button class="mbtn sm" data-lnf="m" onclick="lnFee(-1)">−</button><b id="lnFee">'+finFmt(L0.fee)+'</b><button class="mbtn sm" data-lnf="p" onclick="lnFee(1)">+</button></div>'
       +'<small id="lnNote">'+E(K0.note)+'</small>'+((K0.p && K0.err) ? '<small id="lnErr" class="bad">'+E(K0.err)+'</small>' : '')+'</div></div>'
-      +'<div class="agbtns"><button class="mbtn play" id="lnSend"'+(K0.ok ? '' : ' disabled')+' onclick="lnSend()">Send the loan</button><button class="mbtn" id="lnHang" onclick="gmBack()">Hang up</button></div>'; return h; }
+      +'<div class="agbtns"><button class="mbtn play" id="lnSend"'+(K0.ok ? '' : ' disabled')+' onclick="lnSend()">'+(K0.meet ? 'Set a meeting' : 'Send the loan')+'</button><button class="mbtn" id="lnHang" onclick="gmBack()">Hang up</button></div>'; return h; }
   if(s==='pick' && (GMS.tr || GMS.ln)){ var L=gmPickList(c, GMS.side), psd=gmPickSide(GMS.side); h=hd(GMS.pk ? (psd==='get' ? 'Their picks' : 'Your picks') : psd==='get' ? 'Their players' : 'Your players', (psd==='get' ? T : c.teams[c.my]).full, false)+'<div class="celllist" id="cellList">';
     L.forEach(function(e){ if(e.hd) h+='<div class="aghead">'+e.hd+'</div>'; h+='<div class="agrow'+(e.nt ? ' dim' : '')+(e.pk ? ' pk' : '')+'" data-trp="'+e.p.uid+'" data-rt="'+e.rt+'"'+(e.nt ? '' : (e.pk ? ' onclick="gmPick(this.dataset.trp)"' : ' onclick="gmPick('+e.p.uid+')"'))+'><span class="agdot"></span><span class="agtx"><b>'+E(e.t)+'</b><small>'+E(e.s)+'</small></span></div>'; }); return h+'</div>'; }
   if(s==='trade' && GMS.tr){ var K=gmCard(c), row=function(T2, p){ if(p.pk) return '<div class="trrow pk" data-tr="'+p.uid+'"><span class="agtx"><b>'+E(pkNm(c, p.uid, T2===T ? key : c.my).replace(/ \(.*\)$/, ''))+'</b><small>'+E(pkSub(c, p.uid, T2===T ? key : c.my))+'</small></span><button class="mbtn sm" data-trx="'+p.uid+'" onclick="gmDrop(this.dataset.trx)">✕</button></div>'; return '<div class="trrow" data-tr="'+p.uid+'"><span class="agtx"><b>'+E(p.name+' · '+finPosTxt(T2, p)+' '+finRating(p))+'</b><small>'+E(finFmt(finSalary(p))+' · '+agPlural(p.ct ? p.ct.y : 1, 'yr')+(p.ct && p.ct.nt && p.ct.nt.length ? ' · '+ctNtTxt(p.ct.nt) : ''))+'</small></span><button class="mbtn sm" data-trx="'+p.uid+'" onclick="gmDrop('+p.uid+')">✕</button></div>'; };
@@ -25489,7 +25738,7 @@ function cellDrawGms(x, c){
     x.textAlign='left'; x.fillStyle='#8fa0b5'; x.font='bold 21px '+OFF_SANS; cellWrap(x, K1.note, 440, 3).forEach(function(l, k){ x.fillText(l, 40, yl+22+k*26, 440); }); yl+=84;
     if(K1.p && K1.err){ x.fillStyle='#e0453a'; x.font='bold 22px '+OFF_SANS; cellWrap(x, K1.err, 440, 2).forEach(function(l, k){ x.fillText(l, 40, yl+22+k*28, 440); }); yl+=60; }
     x.strokeStyle='#3a4658'; x.lineWidth=3; x.beginPath(); if(x.roundRect) x.roundRect(20, 164, 480, yl-156, 14); else x.rect(20, 164, 480, yl-156); x.stroke();
-    var bs1={x:20, y:900, w:480, h:84}, bh1={x:20, y:996, w:480, h:84}; cellBtn(x, bs1, 'Send the loan', K1.ok ? '#2a6df0' : '#3a4350', K1.ok ? '#7fb0ff' : '#4a5566'); if(K1.ok) Z.push({B:bs1, f:lnSend}); cellBtn(x, bh1, 'Hang up', '#232b38', '#3a4658'); Z.push({B:bh1, f:gmBack}); return; }
+    var bs1={x:20, y:900, w:480, h:84}, bh1={x:20, y:996, w:480, h:84}; cellBtn(x, bs1, K1.meet ? 'Set a meeting' : 'Send the loan', K1.ok ? '#2a6df0' : '#3a4350', K1.ok ? '#7fb0ff' : '#4a5566'); if(K1.ok) Z.push({B:bs1, f:lnSend}); cellBtn(x, bh1, 'Hang up', '#232b38', '#3a4658'); Z.push({B:bh1, f:gmBack}); return; }
   if(s==='pick' && (GMS.tr || GMS.ln)){ var side=gmPickSide(GMS.side), TT=side==='get' ? T : c.teams[c.my], L=gmPickList(c, GMS.side), n2=L.length, off2=Math.max(0, Math.min(GMS.po, n2-1)), y2=AU.top, last2=off2-1, j; GMS.po=off2;
     cellAgHead(x, c, Z, GMS.pk ? (side==='get' ? 'Their picks' : 'Your picks') : (side==='get' ? 'Their players' : 'Your players'), TT.full, false);
     for(j=off2;j<n2;j++){ var hh=(L[j].hd || (L[j].pk && j===off2)) ? AU.hdr : 0; if(y2+hh+AU.row>AU.bot && j>off2) break; if(hh) L[j].hy=y2; L[j].y=y2+hh; y2+=hh+AU.row; last2=j; }
@@ -25542,6 +25791,7 @@ function offHub(c){   // la vue de la porte : la bulle du coach, la barre de bou
     document.getElementById('offBar').innerHTML='<button class="mbtn play half" id="offSeeHim" onclick="offWaitSee()">'+(wq.length===1 ? 'See him' : 'See them')+'</button><button class="mbtn sm" id="offPlayAnyway" onclick="offWaitPlay()">Play anyway</button>';
     return; }
   var nOf=ofCount(c);   // v818 : la pastille de Offers : les offres recues encore valides
+  if(c.lnc){ var lq=careerPlayerByUid(c.teams[c.lnc.k], c.lnc.L.u); if(lq) play='<button class="mbtn play" id="offLnCall" onclick="lnmCallOpen()">📞 Call '+careerEsc(offSurname(lq.name))+'</button>'+play; }   // v894
   document.getElementById('offBar').innerHTML=play+OFF_BTNS.map(function(b, i){ if(b[2]==='offers' && careerCoachOn(c)) return '';   /* v818 : Coach only : tes DG et agents, c'est ton DG */ return (b[1]==='coat' ? (careerGmOn(c) ? '<button class="mbtn sm" id="offCoach" onclick="ctOpen()">💬 Coach</button>' : '')+(careerCoachOn(c) ? '<button class="mbtn sm" id="offGm" onclick="gtOpen()">💬 GM</button>' : '')+hcBtn(c, 'offHire')+'<button class="mbtn sm" id="offPractice" onclick="pracOpen()">🏋️ Practice</button><button class="mbtn sm" id="offStrats" onclick="stratOpen()">📋 Strategies</button>' : '')+'<button class="mbtn sm" data-off="'+b[1]+'"'+(b[1]==='lines' && gold ? ' data-n="'+gold+'"' : '')+(b[2]==='offers' ? ' id="offOffers"'+(nOf ? ' data-n="'+nOf+'"' : '') : '')+(b[2]==='myplayers' ? ' id="offMyPlayers"'+(capDot(c) ? ' data-dot="1"' : '') : '')+' onclick="offBtn('+i+')">'+b[0]+'</button>'; }).join(''); }
 function offNote(text){   // une phrase du coach devant l'objet, et ‹ Back
   document.getElementById('offSay').innerHTML='<div class="who">COACH</div>'+text;
@@ -25682,6 +25932,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     if(c.last){ var L=c.last; h+='<div class="clast">Last game: <b>'+(L.gf>L.ga?'Win':(L.gf<L.ga?'Loss':'Draw'))+' '+L.gf+'–'+L.ga+(L.ot?(L.so?' (SO)':' (OT)'):'')+'</b> vs '+careerEsc(c.teams[L.opp].nick)+'</div>'; }
     if(CAREER_MSG) h+='<div class="cmsg">'+CAREER_MSG+'</div>';
     h+=finCapBanner(c);   // v738 : au-dessus du plafond : « Over the cap: release a player »
+    if(c.lnc){ var lq2=careerPlayerByUid(c.teams[c.lnc.k], c.lnc.L.u); if(lq2) h+='<button class="mbtn play" id="careerLnCall" onclick="lnmCallOpen()">📞 Call '+careerEsc(lq2.name)+'</button>'; }
     var g=careerMyGame(c);
     if(c.phase==='regular' && g){ var op=g.home===c.my?g.away:g.home;   // v708 : la date du jour au lieu du numero de ronde
       h+='<div class="cnext">'+careerDateTxt(c, c.date)+' — '+(g.cup ? careerEsc(cupTitle(g.cup))+' — ' : '')+(g.home===c.my?'vs':'at')+' <b>'+careerEsc(c.teams[op].full)+'</b></div><button class="mbtn play" id="careerPlay" onclick="careerPlayClick()">'+careerPlayLbl()+'</button>'; }
@@ -26066,7 +26317,7 @@ function careerCheck(c, keep13){   // une carriere bien formee, ou null (un fich
   if(!c || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, CAREER_V].indexOf(c.v)<0 || !c.teams || !c.divs || !c.schedule || !c.teams[c.my]) return null;
   var _ok48=true, _ok40=true; for(var d=1;d<=4;d++){ if(!c.divs[d] || !c.schedule[d]) return null; if(c.divs[d].length!==CAREER_SIZES[d]) _ok48=false; if(c.divs[d].length!==CAREER_SIZES_V707[d]) _ok40=false; }
   if(!_ok48 && !_ok40) return null;   // v858 : 12 clubs par division, ou les 40 clubs d'avant (8 en D3 et D4)
-  return irCheck(wvCheck(sumCheck(mnCheck(drCheck(careerLbs(careerUpgrade(c, keep13)))))));   // v797 : c.wv (le ballottage) abime est enleve   // v794 : c.sum abime est enleve   // v793 : T.minors, c.mnq, c.mnr abimes sont enleves ; v484 : une carriere v483 recoit age et plafonds ; v656 : son poids ; v792 : c.dr et les droits abimes sont enleves
+  return lnmCheck(irCheck(wvCheck(sumCheck(mnCheck(drCheck(careerLbs(careerUpgrade(c, keep13))))))));   // v797 : c.wv (le ballottage) abime est enleve   // v794 : c.sum abime est enleve   // v793 : T.minors, c.mnq, c.mnr abimes sont enleves ; v484 : une carriere v483 recoit age et plafonds ; v656 : son poids ; v792 : c.dr et les droits abimes sont enleves
 }
 // v707 (rien ne doit se perdre) : la carriere a 24 equipes et 3 divisions ne peut pas continuer. Quand le jeu la trouve (navigateur ou compte),
 // il en garde une copie brute AVANT toute autre ecriture : navigateur hjCareer-old-v706, compte data/users/<id>/career-old-v706 (une copie deja la
@@ -26155,7 +26406,7 @@ function sumFaSign(c, R){ var n=0; Object.keys(c.teams).sort().forEach(function(
     if(!best) return; var o={k:k, s:Math.max(FIN_SAL.min, Math.round(finAsk(best)/10000)*10000), y:agYearsWanted(best)}; if(agAiCan(c, k, best, o)){ sumSign(c, best, o, []); n++; } }); return n; }
 function sumTradeWeek(c, R){ Object.keys(c.teams).forEach(function(k){ var T=c.teams[k]; if(T.gm){ T.gm.w=0; T.gm.co=null; } if(T.mt<0) T.mt=Math.min(0, T.mt+1); }); gmoMonday(c, true); trFavorWeek(c); if(!faOpen(c)) return;   // v824 : une semaine d'ete = 7 jours pour les offres tenues ; le lundi de l'ete : comme trWeek, mais ~1 echange sur 2 entre clubs de l'ordi ; un DG t'ecrit (~40 %)
   trWith(function(){ if(R()<SUM_X.aiTrade) trAiTrade(c, R); trOffer(c, R, false); }); }
-function sumWeekRun(c){ var st=sumEnsure(c); if(st.ph!=='wk') return; wvDayPass(c);   /* v797 : l'ete : la semaine suivante, le ballottage est regle */ var R=careerRng((c.seed||20261008)+9450+(c.season||1)*131+(st.w||0)*7);   // une semaine d'ete passe : demande -10 %, l'ordi signe, les echanges, les mineures
+function sumWeekRun(c){ var st=sumEnsure(c); if(st.ph!=='wk') return; lnmCallDue(c); wvDayPass(c);   /* v797 : l'ete : la semaine suivante, le ballottage est regle */ var R=careerRng((c.seed||20261008)+9450+(c.season||1)*131+(st.w||0)*7);   // une semaine d'ete passe : demande -10 %, l'ordi signe, les echanges, les mineures
   (c.fa||[]).forEach(function(p){ p.sf=(p.sf||1)*(1-SUM_X.wd); }); finPlayers(c.teams[c.my]).concat(c.fa||[]).forEach(function(p){ if(p.ag){ p.ag.n=0; p.ag.co=null; p.ag.bid=0; } });
   sumFaSign(c, R); sumTradeWeek(c, R); lnSummer(c); finFamWeek(c, R); drWeek(c); mnWeek(c);
   st.w++; if(st.w>SUM_X.weeks) st.ph='end'; mtCallDue(c); }
@@ -26296,7 +26547,7 @@ function tcPracticeNotes(c){ var tc=c.tc, t=TC_X.tests[tc.np % TC_X.tests.length
   tcMembers(c).forEach(function(p){ if(p.inj) return; o[p.uid]=Math.round(tcAvg(p, t))+tcRnd(); }); tc.pr.push({d:tc.d, t:t, o:o}); tc.np++; return {t:t, o:o}; }
 function tcEvening(c){ var tc=c.tc, T=c.teams[c.my], ex=[]; (tc.xg || []).forEach(function(u){ var p=tcFind(c, u); if(p && T.skaters.indexOf(p)<0 && p!==T.goalie && p!==T.goalie2) ex.push(p); });
   careerDayEndTeam(T, ex); }   // le soir : MON club seulement (les blessures perdent un jour, l'energie et le plafond remontent) ; c.date, le classement, l'argent ne bougent pas
-function tcAdvance(c){ var tc=c.tc; tc.d++; tc.inv=false; TC_UI.sel=null; if(tc.d>=TC_X.days) tcEndCamp(c); mtCallDue(c); }
+function tcAdvance(c){ lnmCallDue(c); var tc=c.tc; tc.d++; tc.inv=false; TC_UI.sel=null; if(tc.d>=TC_X.days) tcEndCamp(c); mtCallDue(c); }
 function tcDayRun(c){ var tc=c && c.tc; if(!tc || tc.ph!=='camp' || tc.d==null || tcGameIdx(tc.d)>=0 || mtToday(c)) return false;   /* v841 : un jour de rencontre : le camp n'avance pas */ var T=c.teams[c.my], d=tc.d, rec=null;
   if(careerGmOn(c)) tc.pp[d]={k:'P', b:['i', 'i']};   // GM only : ton coach pratique tous les jours libres (individuel x2), sans plan
   var e=careerPdOf(c, d); if(e && e.k==='P') rec=tcPracticeNotes(c);
