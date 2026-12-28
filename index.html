@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v896</title>
+<title>Deck 3D v897</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1791,7 +1791,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v896';
+var GAME_VERSION='v897';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -8723,6 +8723,39 @@ function aiHitRisk(car, c, r){
     var pr=checkProb(d, car, {posted:true}); if(pr>worst) worst=pr; }   // le pire cas : il arrive poste (le % affiche de l ordre Body check)
   car.c=rc; car.r=rr; return Math.round(worst*100);
 }
+// v897 L'ORDI VOIT LA PRESSION : porteur presse = il compare ses sorties (passe rapide, patiner vers l'espace, proteger). Il ne lit que ce qui se voit
+// (positions, elan, mesures) : jamais S.defCommit, S.hiddenDef ni S.defOrders. force = le bouton principal (part des tours presses ou il lit ; 0 = comme avant).
+var AI_PRESS={force:1, near:2, risk:0.45, min:0.10, prog:2.0, pass:1.0, recv:0.5, pmin:75, skate:0.9, protect:0.33, lane:0.25, back:1, entry:55, zo:1, minRead:0.3};   // zo : un adversaire colle (1 case) -> pas de Get out (il le frappe avant de sortir)
+var AI_PRESS_W=[1, 1, 0.80, 0.50, 0.25, 0.10];   // la menace d'un adversaire qui doit patiner 0, 1, 2... cases
+function aiPressOpps(car){ return S.pieces.filter(function(d){ return d.onIce && d.type==='sk' && d.team!==car.team && !isDown(d); }); }
+function aiPressThreat(car, c, r){   // 0..1 : la menace d'une case pour ce patineur (tous les adversaires qui peuvent y arriver, les proches pesent plus)
+  var rc=car.c, rr=car.r, safe=1; car.c=c; car.r=r;
+  aiPressOpps(car).forEach(function(d){ var n=Math.max(0, cheb(d, car)-1); if(n>moveBudget(d) || n>=AI_PRESS_W.length) return; safe*=1-0.8*checkProb(d, car, {posted:true})*AI_PRESS_W[n]; });
+  car.c=rc; car.r=rr; return 1-safe; }
+function aiPressed(car, at){ var opps=aiPressOpps(car); for(var i=0;i<opps.length;i++){ if(cheb(opps[i], at)<=AI_PRESS.near) return true; } return aiPressThreat(car, at.c, at.r)>=AI_PRESS.risk; }
+function aiPressNoOut(car){ return AI_PRESS.force>0 && !!car && aiPressOpps(car).some(function(d){ return cheb(d, car)<=AI_PRESS.zo; }); }   // v897 : colle de trop pres pour la sortie de zone
+function aiPressGlued(car, at){ return aiPressOpps(car).some(function(d){ return cheb(d, at)<=1; }); }
+// fonction PURE (aucune piece deplacee, aucun hasard) : {kind:'pass'|'skate'|'protect', score, mate, cell} ou null (personne ne le presse, ou rien d'assez bon)
+function aiPressAct(car, at, ctx){
+  if(!car || car.type!=='sk' || S.tut || S.so || !aiPressed(car, at)) return null;
+  var team=car.team, nc=goalCol(team), own=ownGoalCol(team), glued=aiPressGlued(car, at), best=null;
+  var keep=function(o){ if(!best || o.score>best.score) best=o; };
+  var gain=function(q){ return (Math.abs(at.c-nc)-Math.abs(q.c-nc))/10; };
+  ctx.mates.forEach(function(m){   // 1. passe rapide a un coequipier libre (jamais hors-jeu)
+    if(m.id===car.id || isDown(m) || ctx.held[m.id]) return; var mg=ctx.pos(m); if(aiPassOffside(at, mg, team) || aiPressGlued(car, mg)) return;
+    var po=ctx.odds(car, at, m, mg); if(!(po>=AI_PASS_MIN) || po<AI_PRESS.pmin) return;
+    keep({kind:'pass', mate:m, score:AI_PRESS.pass*(po/100)*(1-AI_PRESS.recv*aiPressThreat(m, mg.c, mg.r))+AI_PRESS.prog*gain(mg)}); });
+  var opps=aiPressOpps(car);
+  ctx.cells.forEach(function(o){   // 2. patiner vers l'espace (pas colle a sa bande, pas devant son filet)
+    if((o.r<=0 || o.r>=ROWS-1) && !(at.r<=0 || at.r>=ROWS-1)) return;
+    if(Math.abs(o.c-own)<=2 && Math.abs(o.r-CTR_R)<=2) return;
+    var g=gain(o); if(g<-AI_PRESS.back/10) return;
+    var crowd=lineCells(at.c, at.r, o.c, o.r).some(function(x){ return opps.some(function(d){ return cheb(d, x)<=1 && cheb(d, at)>1; }); });   // il passerait colle a un autre adversaire
+    keep({kind:'skate', cell:o, score:AI_PRESS.skate*(1-aiPressThreat(car, o.c, o.r))+AI_PRESS.prog*g-(crowd ? AI_PRESS.lane : 0)}); });
+  if(glued) keep({kind:'protect', score:AI_PRESS.protect});   // 3. colle : proteger
+  if(!best || best.score<(ctx.min!=null ? ctx.min : AI_PRESS.min)) return null;
+  return best;
+}
 function aiBuildPlan(){ return injHidden(aiBuildPlanCg); }   // v888
 function aiBuildPlanCg(){   // v874 : en glisse continue, l'ordi planifie depuis l'etat PROJETE de ses patineurs (son propre plan), jamais depuis le plan cache de l'autre equipe
   if(!contOn()) return aiBuildPlan0();
@@ -8733,7 +8766,7 @@ function cgAiStep(plan){   // a chaque etape de sa boucle : ses patineurs sont a
   cgSim(plan, 0, AI_TEAM); S.puckOwner=sv.own; S.puckLoose=sv.loose; }
 function aiBuildPlan0(){
   var plan=[], gh={}, owner=S.puckOwner; S._aiEntry=null;
-  var _aiSt=aiAtkStrat(AI_TEAM); if(_aiSt) return [_aiSt];   // v763 : umbrella 1-3-1 en avantage / Get out sous pression : UNE action, les 5 y vont
+  var _aiSt=aiAtkStrat(AI_TEAM); if(_aiSt && !(_aiSt.kind==='zoneout' && aiPressNoOut(byId(owner)))) return [_aiSt];   // v763 : umbrella 1-3-1 en avantage / Get out sous pression : UNE action, les 5 y vont
   var nc = goalCol(AI_TEAM);
   function gp(p){ if(S._cgAi) return {c:p.c, r:p.r}; var g=gh[p.id]; return g?{c:g.c,r:g.r}:{c:p.c,r:p.r}; }   // v874 : en glisse continue, la case projetee ; gh ne sert plus qu'a « deja utilise »
   function mateOffside(exceptId){ var arr=onIceSkaters(AI_TEAM); for(var i=0;i<arr.length;i++){ if(arr[i].id!==exceptId && inOffZone(AI_TEAM, gp(arr[i]).c)) return true; } return false; }   // v436 : un coequipier (position prevue) deja dans la zone
@@ -8744,7 +8777,10 @@ function aiBuildPlan0(){
     return false;
   }
   function aiPlanMove(q, a){ var s={kind:'move', id:q.id, toC:a.c, toR:a.r}; if(a.path){ s.path=a.path.slice(); s.n=a.path.length; } plan.push(s); gh[q.id]={c:a.c, r:a.r}; }   // v654
-  function movesFrom(p, wide){   // v654 : wide = ce qu'il veut, sans la regle de pas (il anticipe : aiAim trouve le chemin)
+  var mvMemo={};   // v897 : les cases atteignables coutent cher et la lecture de pression les redemande : memes pieces (meme tour de boucle, meme case) = meme reponse
+  function movesFrom(p, wide){
+    var at0=gp(p), mk=p.id+'|'+(wide?1:0)+'|'+plan.length+'|'+at0.c+','+at0.r; return (mvMemo[mk] || (mvMemo[mk]=movesFrom0(p, wide))).slice(); }
+  function movesFrom0(p, wide){   // v654 : wide = ce qu'il veut, sans la regle de pas (il anticipe : aiAim trouve le chemin)
     var st=gp(p), out=[], seen={}; seen[st.c+','+st.r]=1; var front=[{c:st.c,r:st.r}];
     var _sm=moveBudget(p);   // v381 : l'IA planifie avec la portee d'elan (plus de coups annules a l'execution)
     function reachable(x,y){
@@ -8811,6 +8847,36 @@ function aiBuildPlan0(){
     return out;
   }
 
+  // v897 : joue la sortie choisie par aiPressAct : 'next' (le plan continue), 'end' (il protege), null (le plan d'avant).
+  // Deux temps : passOnly (avant le drop / le flip) = la passe sure ; apres le flip : patiner vers l'espace ; apres la deke et la lecture d'entree : proteger.
+  function pressStep(car, cg, mode){   // mode : 'pass' | 'skate' | 'all'   // entryFirst : une bonne entree passe avant
+    if(AI_PRESS.force<=0 || S.tut || S.so || !aiPressed(car, cg)) return null;
+    var bl=(AI_TEAM==='A')?BLUE_A:BLUE_B, toBlue=(AI_TEAM==='A')?(bl-cg.c):(cg.c-bl);
+    var reading=!inOffZone(AI_TEAM,cg.c) && !ownZone(AI_TEAM,cg.c) && toBlue>=1 && toBlue<=moveBudget(car) && !mateOffside(car.id);
+    if(mode==='pass' && reading){
+      var en=entryRead(car, cg); if((en.carry && en.carry.pct>=AI_PRESS.entry) || en.pass){ entryFirst=true; return null; } }   // la lecture d'entree est meilleure : elle entre avec la rondelle
+    var mates=onIceSkaters(AI_TEAM), held={}; plan.forEach(function(x){ if(x.kind==='pass' || x.kind==='saucer') held[x.id]=1; });   // jamais de va-et-vient dans le meme plan
+    if(mode==='skate' && reading && toBlue<=1) return null;   // sur la ligne bleue : la lecture d'entree (porter, degager) d'abord
+    var cells=(mode==='pass' || gh[car.id]) ? [] : movesFrom(car);
+    if(reading) cells=cells.filter(function(o){ return Math.abs(o.c-nc)<=Math.abs(cg.c-nc); });   // il a une lecture d'entree (porter, degager) : jamais reculer a sa place
+    if(!inOffZone(AI_TEAM,cg.c) && mateOffside(car.id)) cells=cells.filter(function(o){ return !inOffZone(AI_TEAM,o.c); });
+    var pick=aiPressAct(car, cg, {mates:mates, cells:cells, held:held, pos:gp, odds:oddsAt, min:reading ? AI_PRESS.minRead : null});   // avec une lecture d'entree (degager...) : un petit pas de cote ne la remplace pas
+    if(!pick || (mode==='pass' && pick.kind!=='pass') || (mode==='skate' && pick.kind==='protect') || (AI_PRESS.force<1 && Math.random()>=AI_PRESS.force)) return null;
+    if(pick.kind==='pass'){ plan.push(aiPassAct(car, pick.mate)); owner=pick.mate.id; return 'next'; }
+    if(pick.kind==='skate'){ plan.push({kind:'move', id:car.id, toC:pick.cell.c, toR:pick.cell.r}); gh[car.id]={c:pick.cell.c, r:pick.cell.r}; return 'next'; }
+    plan.push({kind:'protect', id:car.id});
+    if(plan.length<PLAN_N){ var off=pressOffer(car, cg); if(off){ plan.push({kind:'move', id:off.id, toC:off.c, toR:off.r}); gh[off.id]={c:off.c, r:off.r}; } }   // un coequipier s'offre
+    return 'end'; }
+  function pressOffer(car, cg){   // personne de libre : un coequipier va chercher un espace ou la passe serait bonne au tour suivant
+    var list=[], best=null, bs=0;
+    onIceSkaters(AI_TEAM).forEach(function(m){ if(m.id===car.id || usedInPlan(m.id) || isDown(m)) return;
+      var from=gp(m); movesFrom(m).forEach(function(o){ if(!aiOnsideMove(from, o, cg.c) || cheb(o, cg)>8) return;
+        list.push({m:m, o:o, v:1-aiPressThreat(m, o.c, o.r)+AI_PRESS.prog*(Math.abs(cg.c-nc)-Math.abs(o.c-nc))/10}); }); });
+    list.sort(function(a, b){ return b.v-a.v; }).slice(0, 2).forEach(function(e){   // le % de passe coute cher : seulement les 2 meilleurs espaces
+      var po=oddsAt(car, cg, e.m, e.o); if(po==null || po<AI_PASS_MIN) return; var sc=(po/100)*e.v; if(sc>bs){ bs=sc; best={id:e.m.id, c:e.o.c, r:e.o.r}; } });
+    return best; }
+
+  var entryFirst=false;
   for(var step=0; step<PLAN_N; step++){
     if(S._cgAi) cgAiStep(plan);   // v874
     var car=owner?byId(owner):null; if(!car) break;
@@ -8872,6 +8938,10 @@ function aiBuildPlan0(){
     car.c=realC; car.r=realR;
     if(sc && sc.p>=0.16){ plan.push({kind:'shoot', id:car.id}); break; }
 
+    entryFirst=false;
+    // v897 : presse, hors de la zone offensive (en zone : seulement colle, plus bas, sans tir qui vaut la peine) : sa sortie d'abord
+    if(!inOffZone(AI_TEAM, cg.c)){ var _pr1=pressStep(car, cg, 'pass'); if(_pr1==='next') continue; }
+
     // v684 : bloque devant, un coequipier 1-2 cases derriere : il laisse la rondelle (passe en retrait, le trailer) ; compte 1 action
     var _dpa=aiDropAct(car, cg, gp);
     if(_dpa){ plan.push(_dpa); owner=_dpa.target; continue; }
@@ -8925,6 +8995,8 @@ function aiBuildPlan0(){
       }
     }
 
+    if(!entryFirst && (!inOffZone(AI_TEAM, cg.c) || aiPressGlued(car, cg))){ var _pr2=pressStep(car, cg, 'skate'); if(_pr2==='next') continue; }   // v897 : hors zone presse, ou colle en zone : patiner vers l'espace (avant la deke)
+
     // 2b-bis. DEKE : un defenseur est DIRECTEMENT dans le couloir vers le filet -> le deborder (cote faible)
     // plutot que de contourner large, si les chances sont correctes. C'est ainsi que l'IA bat un joueur 1c1.
     var _dk=null, _dkOdds=0;
@@ -8949,7 +9021,7 @@ function aiBuildPlan0(){
       if(hasDeke(car,'spin') && spinReady(car, _d, cg, Math.max(car.mom||0, car.speed||0))){ var _sl2=spinLand(car, _d, cg.c, cg.r), _spo=feintOdds('spin',car,_d); if(_sl2 && _spo>_dkOdds){ _dkOdds=_spo; _dk={target:_d.id, land:{c:_sl2.c, r:_sl2.r}, side:_sl2.side, feint:'spin'}; } }   // v448 : lancee seulement ; il contourne le D
       if(hasDeke(car,'fakeshot') && feintCtx(car,_d).facing){ var _fso=feintOdds('fakeshot',car,_d); if(_fso>_dkOdds){ _dkOdds=_fso; _dk={target:_d.id, feint:'fakeshot'}; } }   // Task 6 : fake shot, exige un D de face, pas de case d'atterrissage
     }
-    if(_dk && _dkOdds>=0.45){ plan.push({kind:'dangle', id:car.id, target:_dk.target, land:_dk.land, side:_dk.side, feint:_dk.feint||null}); gh[car.id]=_dk.land; continue; }
+    if(_dk && _dkOdds>=0.45 && !entryFirst){ plan.push({kind:'dangle', id:car.id, target:_dk.target, land:_dk.land, side:_dk.side, feint:_dk.feint||null}); gh[car.id]=_dk.land; continue; }
 
     // 2c-bis. v444 LECTURE D ENTREE (remplace le dump-in etroit « defenseur pile sur la bleue ») : porteur en zone
     // neutre, bleue a sa portee, aucun coequipier dans la zone (sinon il attend la remise en jeu, v436)
@@ -8966,6 +9038,8 @@ function aiBuildPlan0(){
         if(_ed.chaser && _ed.cc){ plan.push({kind:'move', id:_ed.chaser, toC:_ed.cc.c, toR:_ed.cc.r}); gh[_ed.chaser]={c:_ed.cc.c,r:_ed.cc.r}; }   // le poursuivant part dans le meme plan
         break; }
     }
+
+    if(!inOffZone(AI_TEAM, cg.c) || aiPressGlued(car, cg)){ var _pr3=pressStep(car, cg, 'all'); if(_pr3==='end') break; if(_pr3==='next') continue; }   // v897 : ni deke ni lecture d'entree : patiner ou proteger
 
     // 3. avancer le porteur vers le filet
     var _cw=!gh[car.id] && aiAnticipates(car);   // v654 : il anticipe (son maniement)
