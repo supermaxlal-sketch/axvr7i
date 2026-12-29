@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v903</title>
+<title>Deck 3D v904</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1795,7 +1795,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v903';
+var GAME_VERSION='v904';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -6756,7 +6756,6 @@ function findBattlePair(L){
     if(dropFrom(p)) continue;   // v684 : le passeur ne reprend pas sa rondelle laissee
     if(Math.max(Math.abs(p.c-L.c), Math.abs(p.r-L.r)) > 1) continue;
     if(stxNoTurn(p, L)) continue;   // v876 : pas de demi-tour gratuit
-    if(pokeBars(p, L)) continue;   // v889
     if(!looseCan(p, L)) continue;   // v667 : il ne peut pas y aller (vitesse, direction)
     var sc=battleScore(p,L);
     if(p.team==='A'){ if(sc>sa){ sa=sc; bestA=p; } }
@@ -6769,7 +6768,6 @@ function dropFrom(p){ var d=dropMark(); return !!(d && d.from===p.id && d.seq===
 var BATTLE_SEQ=0;
 var BATTLE_ROUNDS=1;   // 1 choc et BANG, resolution : batailles rapides et intenses
 function canReachLoose(p, L){ if(isDown(p)) return false; if(dropFrom(p)) return false;   /* v684 : le passeur de la rondelle laissee */ if(S._bothDown && S._bothDown.indexOf(p.id)>=0) return false;   /* v657 : au sol */
-  if(pokeBars(p, L)) return false;   /* v889 : poke par-derriere : le pokeur ne passe pas a travers / autour du porteur */
   // v398 (choix du concepteur) : RAMASSAGE AUTOMATIQUE seulement si COLLE (1 case). Plus loin, il faut une
   // action pour aller la chercher (vraie course) -- l'elan ne permet plus d'aspirer une rondelle a 2-5 cases.
   if(Math.max(Math.abs(p.c-L.c), Math.abs(p.r-L.r))>1) return false;
@@ -6877,7 +6875,7 @@ function looseRace(L, first, onDone){   // rend true si la course est partie (S.
     if(!p.onIce || p.type!=='sk' || isDown(p) || dropFrom(p) || battleHolds(p) || (S._bothDown && S._bothDown.indexOf(p.id)>=0)) continue;
     if(first && p.id===S._looseLoser) continue;   // celui qui vient de la perdre ne se la re-sert pas au premier instant (comme avant)
     if(stxNoTurn(p, L)) continue;   // v876 : un receveur lance ne fait pas demi-tour pour une rondelle derriere lui
-    var d=Math.max(Math.abs(p.c-L.c), Math.abs(p.r-L.r)); if(d<1 || d>pokeRaceMax(L) || pokeBars(p, L)) continue;   /* v889 */
+    var d=Math.max(Math.abs(p.c-L.c), Math.abs(p.r-L.r)); if(d<1 || d>pokeRaceMax(L)) continue;   /* v889 ; v904 : apres un poke par-derriere tout le monde court, le pokeur aussi */
     if(!raceCan(p, L, L)) continue;   // la regle de pas (inTry), cases de freinage exclues : une rondelle juste devant lui, il la prend en passant (comme la bataille et le ramassage seul)
     var pb=pathBlocked(p, L.c, L.r); if(pb.spot.c!==L.c || pb.spot.r!==L.r) continue;
     cands.push({p:p, eta:looseEta(p, L)}); }
@@ -11477,10 +11475,6 @@ function pokeAhead(car, cc, cr, d, fdc){
   return true; }
 function pokeFlying(){ var F=S._pokeFly; return !!(F && F.L===S.puckLoose); }
 function pokeWait(fn){ if(!pokeFlying()) return false; S._pokeFly.then=fn; S.animating=true; render(); return true; }
-// l'adversaire DERRIERE le porteur depossede ne passe ni a travers lui ni autour pour une rondelle devant : ecarte tant que le porteur est au moins aussi pres
-function pokeBars(p, L){ var m=S._pokeMark; if(!m || m.L!==S.puckLoose || !L || L.c!==m.L.c || L.r!==m.L.r) return false;
-  var car=byId(m.id); if(!car || !car.onIce || isDown(car) || p.team===car.team || (p.c-car.c)*m.f>=0 || (L.c-car.c)*m.f<=0) return false;
-  return Math.max(Math.abs(car.c-L.c), Math.abs(car.r-L.r)) <= Math.max(Math.abs(p.c-L.c), Math.abs(p.r-L.r)); }
 function pokeRaceMax(L){ var m=S._pokeMark; return (m && m.L===S.puckLoose && L && L.c===m.L.c && L.r===m.L.r) ? POKE_AHEAD.race : LR_X.max; }
 // cette course est plus longue qu'UNE action : la regle de pas (inTry) ne juge que le depart (vitesse, direction), sur les 2 premieres cases vers t
 function raceCan(p, t, L){ if(pokeRaceMax(L)===LR_X.max || looseCan(p, t)) return looseCan(p, t);
