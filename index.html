@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v902</title>
+<title>Deck 3D v903</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1460,7 +1460,7 @@ body:not(.vrink) .thumbx{display:none !important;}
     <div class="body">
       <p><b>New here?</b> Open the menu and play the <b>Tutorial</b>: short lessons, one idea at a time.</p>
       <p><b>A turn:</b> both teams plan up to <b>3 actions</b> in secret, one per player. Then the plans are revealed step by step: their move 1, your action 1, and so on.</p>
-      <p><b>Speed:</b> skaters do not stop at the end of a plan. A player with speed keeps gliding while the others act, and slows down little by little. <b>Brake</b> stops him: it is his action and it costs endurance. <b>Hold your finger</b> on a square to choose <b>Sprint</b>, <b>Slow down</b> or <b>Stop</b> there. A tired skater starts slower and recovers slower; in the red he has one <b>Last effort</b>, then he is exhausted until he rests.</p>
+      <p><b>Speed:</b> skaters do not stop at the end of a plan. A player with speed keeps gliding while the others act, and slows down little by little. <b>Brake</b> stops him: it is his action and it costs endurance. A skater who glides into the boards, or up to an offside blue line, brakes by himself and pays endurance for it. <b>Hold your finger</b> on a square to choose <b>Sprint</b>, <b>Slow down</b> or <b>Stop</b> there. A tired skater starts slower and recovers slower; in the red he has one <b>Last effort</b>, then he is exhausted until he rests.</p>
       <p><b>Length:</b> 3 periods of 3:00. Each plan uses 4 seconds of the clock. Tied after the 3rd: one sudden-death overtime, 3-on-3, then a shootout (Champions Cup: 5-on-5 until a goal).</p>
     </div>
   </details>
@@ -1795,7 +1795,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v902';
+var GAME_VERSION='v903';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -2389,6 +2389,7 @@ function resolveSeq(seq){
   if(a.kind==='brake'){   // v874 : BRAKE = 1 geste (en glisse continue) : il s'arrete sur sa case, ou plus loin s'il manque d'endurance
     var _dfB=resolveSeqDefStep(seq); if(_dfB==='takeover') return;
     cgBrake(p); p._cgDone={sid:seq.id, k:seq.rank};
+    var _wfb=wallFell(); if(_wfb){ killSeq(seq); S.currentSeq=null; fallLoose(_wfb); return; }
     S.animating=true; render();
     setTimeout(function(){ S.animating=false; render();
       if(seq!==S.currentSeq) return;
@@ -2557,6 +2558,7 @@ function liveCellFree(p, k, f){   // v800 : la k-ieme case devant lui (dans sa d
   return {c:tc, r:tr}; }
 function liveStart(){   // un plan / une embuscade s'ouvre : qui glissera (jusqu'a 2 cases), qui derive a l'ecran, qui fait de petits pas
   boardsStopAll();   // v831 : un plan / une embuscade s'ouvre (Stop comme Live) : qui est a la bande, face a elle, a freine
+  var _wfl=wallFell(); if(_wfl){ S.liveDrift=null; fallLoose(_wfl); return; }
   S.liveDrift=null; S._liveSl3d=null; S._liveMoved=false;
   if(!liveGlideOK()) return;
   if(contOn()){ liveCgStart(); return; }   // v877 : la glisse continue : la meme glisse que celle d'apres le GO
@@ -2613,6 +2615,8 @@ function liveCgAdvance(){   // chaque dixieme
   if(CAREER_MATCH && CAREER_LOG) T.ids.forEach(function(id){ var p=byId(id), o=b[id], n=Math.max(Math.abs(p.c-o[0]), Math.abs(p.r-o[1])); if(n>0){ var cs=careerStatOf(id); if(cs){ cs.cells+=n; careerCost(id, n/CAREER_EN.cells); } } });   // v881 : en carriere, les cases glissees pendant la reflexion Live coutent l'energie de carriere (aucun evenement skate ne les compte : Stop les compte a la fin du plan) ; une seule fois
   T.ids.forEach(function(id){ var p=byId(id), o=b[id]; if(p.c!==o[0] || p.r!==o[1]) moved.push(p); if((p.c!==o[0] || p.r!==o[1]) && boardsStop(p)) p._cg=null;   /* v884 : il arrive a la bande : il freine tout de suite (v831), comme avant -- la glisse continue l'arretait seulement a sa case suivante */ if((p.mom||0)!==o[2]) changed=true; if(!p._cg){ stopped=true; liveCgIdle(id); } });
   if(moved.length || changed || stopped) S._liveMoved=true;
+  var _wf=(got && got.fell) ? got.p : wallFell();
+  if(_wf){ S.planning=false; S.atkPlan=[]; S.ghost={}; S.defCommit=null; S.planClock=null; S.aiPlan=null; S.bonus=null; S.liveDrift=null; S._liveSl3d=null; clearSel(); renderPlanBar(); renderDefBar(); fallLoose(_wf); return; }
   if(got && S.puckOwner===got.p.id){ S.planning=false; S.atkPlan=[]; S.ghost={}; S.defCommit=null; S.planClock=null; S.aiPlan=null; S.bonus=null; S.liveDrift=null; S._liveSl3d=null; clearSel(); renderPlanBar(); renderDefBar(); glidePickupTakeover({p:got.p, ot:got.ot||null}); return; }   // il ramasse la rondelle libre : la suite d'avant
   for(var i=0;i<moved.length;i++) if(S.liveDrift && S.liveDrift[moved[i].id]) liveFollow(moved[i]);
   if(moved.length || stopped) liveCgProject();
@@ -5654,7 +5658,7 @@ var HARD={pay:0.5, cap:3, len:3, save:2, gain:2, over:1, see:[[50, 0.6], [75, 0.
 function inIceAhead(a){ var n=0, x=a.x+a.v.dc, y=a.y+a.v.dr; while(n<a.m && onIce(x,y)){ n++; x+=a.v.dc; y+=a.v.dr; } return n; }   // les cases de glace droit devant lui (on n'a pas besoin de compter plus que a.m)
 // ===== v900 : LE SPRINT (brief v900) : une case de portee de plus, tout le trajet 15 % plus vite, paye en endurance. Glisse continue seulement (contOn) ; jamais gardien, a reculons, virage force, tutoriel,
 // fusillade, a terre, dans le rouge. L'etat du trajet porte le drapeau (a.spr / st.spr ; p._spr pendant le rang ou il se joue). Constantes ici, nulle part ailleurs.
-var SPR={vit:1.15, portee:1, depart:3, lance:1.5, elan:3, poke:0.05, aiMin:50, aiBig:35, chaser:3};   // depart / lance : unites de souffle (souUnit) si son elan au depart est < elan / >= elan ; chaser : un poursuivant a 3 cases ou moins
+var SPR={vit:1.15, portee:1, depart:3, lance:1.5, elan:3, pk:[[50, 0.10], [60, 0.08], [75, 0.05], [90, 0.02]], aiMin:50, aiBig:35, chaser:3};   // depart / lance : unites de souffle (souUnit) si son elan au depart est < elan / >= elan ; chaser : un poursuivant a 3 cases ou moins
 function sprOK(p, en){ return !!p && p.type==='sk' && !!p.onIce && contOn() && !S.tut && !S.so && !isDown(p) && !(souOn(p) && S.souX && S.souX[p.id]); }   // v902 : dans le rouge = le dernier effort ; epuise : aucun sprint
 // v901 : SLOW DOWN / STOP (le doigt tenu) : a l'arrivee, l'elan v devient round(v x SLOWD.k) (ou 0), au prix du frein ; endurance trop basse : il garde plus d'elan.
 var SLOWD={k:0.5};   // la moitie : choix du concepteur (2026-12-29)
@@ -5726,6 +5730,84 @@ function aiSprintDef(){   // le repli de l'ordi : un defenseur battu sprinte ent
     var res=aiSprint(d, {k:'back', c:m.toC, r:m.toR, car:car, taken:taken}, false);
     if(res){ taken[res.c+','+res.r]=1; m.toC=res.c; m.toR=res.r; m.path=res.path; m.spr=true; delete m.role; delete m.aimRole; } }
 }
+// ===== v903 : L'ORDI RALENTIT (SLOW DOWN / STOP sur ses deplacements deja choisis ; mecanique et couts v901). aiSlow est la SEULE decision. Elle lit le jeu
+// visible et le plan de SON equipe, jamais le plan, les choix ni les ordres caches de l'autre. Quatre cas : bande, ligne bleue, devant le filet, laisser passer.
+function aiSlowOK(p){ return !!p && (p.team===AI_TEAM || !!S.autoSim) && p.type==='sk' && !!p.onIce && contOn() && !S.tut && !S.so && !isDown(p); }
+function aiGlide(p, w, t){   // depuis sa case, a la vitesse w, pendant t temps : la ou sa glisse le mene, et ce qu'elle rencontre (bande, bleue) ; un joueur l'arrete
+  var f=cgDir(p), n=(w>0 && (f.dc||f.dr)) ? Math.floor(glabGlideAt(w, 2, t).d+CG_EPS) : 0, o={c:p.c, r:p.r, boards:false, blue:false};
+  for(var k=0;k<n;k++){ var x=o.c+f.dc, y=o.r+f.dr; if(!onIce(x,y)){ o.boards=true; break; } var z=pieceAt(x,y); if(z && z!==p) break;
+    var cl=clampGlideOffside(p, {c:x, r:y}); if(cl.c!==x || cl.r!==y){ o.blue=true; break; } o.c=x; o.r=y; }
+  return o; }
+function aiBetween(a, d, net){   // d est entre a et le filet (colonne net) : plus pres du filet et a 1 case au plus de la ligne a -> filet
+  if(Math.abs(d.c-net)>=Math.abs(a.c-net)) return false; return Math.abs(d.r-(a.r+(CTR_R-a.r)*(a.c-d.c)/(a.c-net)))<=1; }
+function aiPassBy(p, v, t){   // d) laisser passer : rend ok(w) = « en gardant w, un defenseur en course d'interception le depasse, et l'ecart ou l'angle est meilleur »
+  var net=goalCol(p.team), A0=aiGlide(p, v, t), opps=S.pieces.filter(function(z){ return z.onIce && z.type==='sk' && z.team!==p.team && !isDown(z); });
+  var path=inLineCells(p.c, p.r, A0.c, A0.r, false).concat([{c:p.c, r:p.r}]);
+  var E=opps.map(function(z){ var f=cgDir(z), m=Math.round(z.mom||0), n=(m>0 && (f.dc||f.dr)) ? Math.floor(glabGlideAt(m, 2, t).d+CG_EPS) : 0, c=z.c, r=z.r, near=false;
+    for(var k=0;k<n && onIce(c+f.dc, r+f.dr);k++){ c+=f.dc; r+=f.dr; if(path.some(function(q){ return cheb(q, {c:c, r:r})<=1; })) near=true; }
+    var toward=f.dc*(p.c-z.c)+f.dr*(p.r-z.r)>0 || f.dc*(A0.c-z.c)+f.dr*(A0.r-z.r)>0;
+    return {c:c, r:r, f:f, rush:near && toward}; });
+  return function(w){ var A1=aiGlide(p, w, t);
+    if(E.some(function(d){ return aiBetween(A1, d, net) && !aiBetween(A0, d, net); })) return false;
+    return E.some(function(d){ return d.rush && d.f.dc*(d.c-A1.c)+d.f.dr*(d.r-A1.r)>0 && (cheb(A1, d)>cheb(A0, d) || (aiBetween(A0, d, net) && !aiBetween(A1, d, net))); }); }; }
+// p est sur sa case d'ARRIVEE, avec son elan d'arrivee. o = {t : temps de glisse des rangs suivants (1 au moins), stop : un STOP est permis}. Rend null ou {m:'slow'|'stop', why}.
+function aiStopSim(p, mode, t){   // ralentir (mode) ou non, puis sa glisse de t temps : endurance depensee en tout, le premier arret automatique, et s'il n'a pas pu le payer
+  var sv=cgSaveAll(), sh=S._shorts, r={spent:0, kind:null, fail:false};
+  try{ var e0=souOf(p); if(mode) arrBrake(p, mode, true); S._shorts=[];
+    cgGlide([p.id], t, {quiet:true}); boardsStop(p, true);
+    r.spent=e0-souOf(p); r.kind=S._shorts.length ? S._shorts[0].kind : null;
+    r.fail=S._shorts.some(function(x){ return x.kind==='boards' ? x.w>=BOARDS_FALL : x.w>0; });
+  } finally { cgRestoreAll(sv); S._shorts=sh; }
+  return r; }
+function aiSlow(p, o){
+  if(!aiSlowOK(p)) return null; var v=Math.round(p.mom||0); if(v<=0) return null;
+  var w0=cgBrakeW(p, v), ws=Math.max(Math.round(v*SLOWD.k), w0), t=Math.max(1, o.t||0), got=[];
+  function pick(why, bad, force){ if(ws<v && !bad(ws)) return {m:'slow', why:why}; if(o.stop && w0<ws && !bad(w0)) return {m:'stop', why:why}; return (force && ws<v) ? {m:'slow', why:why} : null; }   // le plus petit moyen
+  function add(x){ if(x) got.push(x); }   // deux problemes a la fois : le moyen qui les regle tous (STOP l'emporte)
+  function best(){ for(var i=0;i<got.length;i++) if(got[i].m==='stop') return got[i]; return got[0] || null; }
+  var none=aiStopSim(p, null, t);   // a) et b) : seulement si ca sert (l'arret automatique se paie)
+  function serve(){   // (i) sinon il ne pourrait pas payer ; (ii) ralentir coute strictement moins au total. STOP seulement pour (i)
+    var sl=ws<v ? aiStopSim(p, 'slow', t) : null;
+    if(none.fail){ if(sl && !sl.fail) return {m:'slow', why:none.kind}; if(o.stop && w0<ws && !aiStopSim(p, 'stop', t).fail) return {m:'stop', why:none.kind}; return null; }
+    return (sl && !sl.fail && sl.spent<none.spent-1e-9) ? {m:'slow', why:none.kind} : null; }
+  if(none.kind==='boards') add(serve());   // a) la bande : meme dans le rouge
+  if(souOn(p) && (souOf(p)<SOU.red || (S.souX && S.souX[p.id]))) return best();
+  var own=S.puckOwner ? byId(S.puckOwner) : null; if(!own || own.team!==p.team) return best();   // b, c, d : en attaque
+  if(none.kind==='blue' && !inOffZone(p.team, p.c)) add(serve());   // b) la ligne bleue
+  var nt=netCellFor(p.team), d=dir(p.team), slot=function(q){ return inOffZone(p.team, q.c) && cheb(q, nt)<=3 && (q.c-nt.c)*d<=0; };
+  var out=function(w){ return !slot(aiGlide(p, w, t)); };
+  if(slot(p) && out(v)) add(pick('net', out, true));   // c) devant le filet
+  if(own!==p) return best();
+  var ok=aiPassBy(p, v, t); add(pick('pass', function(w){ return !ok(w); }));   // d) laisser passer
+  return best();
+}
+function aiSlowPlan(plan){   // l'attaque de l'ordi : ses patinages deja choisis (ni tir, ni passe, ni cible ne changent)
+  if(!contOn() || !plan || plan.some(function(x){ return x && (x.kind==='strat' || x.kind==='zoneout' || x.kind==='chg' || x.sp); })) return plan;
+  var keep=PLAN_N-((S._chgAi && S._chgAi[AI_TEAM]) || 0);
+  for(var i=0;i<plan.length;i++){ var a=plan[i]; if(!a || a.kind!=='move' || a.spr || a.arr) continue; var p=byId(a.id); if(!aiSlowOK(p)) continue;
+    var later=plan.slice(i+1), nx=later[0], res=null, sv=cgSaveAll();
+    var free=plan.filter(function(x){ return x && !x.att; }).length<keep && !later.some(function(x){ return x.id===a.id; }) && !(nx && nx.target===a.id && (nx.stride || nx.routeK));
+    var t=later.reduce(function(s, x){ return s+cgDur(x); }, 0);
+    try{ cgSim(plan.slice(0, i), 0, p.team);
+      var len=a.path ? a.path.length : cheb(p, {c:a.toC, r:a.toR});
+      if(len>0){ cgSimMove(p, Object.assign({}, a)); res=aiSlow(p, {t:t, stop:free && len<=PLAY_SKATE_MAX}); } }
+    finally{ cgRestoreAll(sv); }
+    if(!res) continue;
+    if(res.m==='slow') plan[i]=Object.assign({}, a, {arr:'slow', slow:res.why});
+    else { plan.splice(i+1, 0, {kind:'brake', id:a.id, stop:true, slow:res.why}); i++; }   // STOP = patiner puis BRAKE, comme l'humain
+  }
+  return plan; }
+function aiSlowDef(){   // l'embuscade de l'ordi : STOP = arr:'stop' sur le choix, comme l'embuscade de l'humain (aucun geste de plus)
+  if(!contOn()) return; var h=S.hiddenDef||[], prev=[];
+  for(var i=0;i<h.length;i++){ if(!h[i]) continue; var list=[h[i]].concat(mateChain(h[i]));
+    for(var j=0;j<list.length;j++){ var m=list[j], p=byId(m.defId); if(!p || m.toC==null) continue;
+      if(!m.spr && !m.arr && aiSlowOK(p)){ var res=null, sv=cgSaveAll();
+        try{ cgSim(prev, 0, p.team); if(m.brake) cgBrake(p, {quiet:true});
+          var len=m.path ? m.path.length : cheb(p, {c:m.toC, r:m.toR});
+          if(len>0){ cgSimMove(p, {kind:'move', id:p.id, toC:m.toC, toR:m.toR, path:m.path, n:m.path ? m.path.length : 0}); res=aiSlow(p, {t:PLAN_N-1-i, stop:len<=PLAY_SKATE_MAX}); } }
+        finally{ cgRestoreAll(sv); }
+        if(res){ m.arr=res.m; m.slow=res.why; } }
+      prev.push({kind:'move', id:m.defId, toC:m.toC, toR:m.toR, dur:1, path:m.path, spr:m.spr, arr:m.arr}); } } }
 // v880 : LA SEULE fonction qui sait ou le virage force est permis. v883 (son choix : « on peut faire des virages force partout sur la glace ») : PARTOUT -- des qu'il CHOISIT (case orange, trace dessine, visee de l'ordi).
 // a.auto : un patinage que le jeu calcule seul (miroir, contournement, strategie, course a la rondelle, case sans trajet) garde la regle d'avant (la bande seulement) : il ne paie jamais un virage que personne n'a demande.
 function hardBoards(a){ return inIceAhead(a)<a.m; }   // la bande est vraiment proche (les mots « boards » en dependent)
@@ -5801,7 +5883,7 @@ function inWalk(p, fc, fr, path, st, shut){   // v883 : shut = calcule par le je
     if(why) break; }
   var stop=(why==='turn' || why==='wide');
   return {n:k, sp:a.sp, tags:a.tags, man:a.man, why:why, need:stop?a.m:0, stop:stop, gentle:!a.man, back:a.back, short:inShort(a), cost:inCost(a),
-    endMom:a.n?inEndMom(a):a.s, endVel:a.v||v0, endRun:a.sc, crash:inCrash(a), hard:a.hf, hs:a.hs, hpay:a.hpay, hsh:a.hsh, hout:a.hout, hbd:a.hbd};
+    endMom:a.n?inEndMom(a):a.s, wallV:wallV(a), endVel:a.v||v0, endRun:a.sc, crash:inCrash(a), hard:a.hf, hs:a.hs, hpay:a.hpay, hsh:a.hsh, hout:a.hout, hbd:a.hbd};
 }
 function inLine(p, dc, dr, st){ var a=inState(p, st, 0, 0); while(!inPush(a, p, dc, dr)){} return a.n; }
 // les cases d'une arrivee sans trajet : la diagonale d'abord, ou le droit d'abord
@@ -6118,7 +6200,8 @@ function glide(p){
   var _gd=Math.ceil(p.mom/2);   // v384 : on glisse de la MOITIE de son elan (arrondi au-dessus)
   var tgtC=Math.max(0,Math.min(COLS-1, p.c+f.dc*_gd)), tgtR=Math.max(0,Math.min(ROWS-1, p.r+f.dr*_gd));
   var spot=pathBlocked(p, tgtC, tgtR).spot;      // dernier point degage avant obstacle/bord
-  spot=clampGlideOffside(p, spot);
+  var _free=spot; spot=clampGlideOffside(p, spot);
+  if(contOn() && !S.tut && (spot.c!==_free.c || spot.r!==_free.r)){ if(autoStop(p, p.mom, 'blue')>0) spot=_free; else p.mom=0; }   // v903 : l'arret a la bleue se paie
   // v382 : une rondelle LIBRE sur le trajet de glisse. Vers l'avant, il la ramasse et s'arrete dessus ;
   // a reculons (elle est derriere lui, meme regle que pickupAlongPath), il s'arrete juste avant -- plus
   // jamais un joueur plante SUR la rondelle sans l'avoir (il bloquait la case pour tout le monde).
@@ -6129,7 +6212,9 @@ function glide(p){
     for(var k=1;k<=n;k++){ var x=p.c+sx*k, y=p.r+sy*k;
       if(x===L.c && y===L.r){ var _hold=battleHolds(p); spot = (back||_hold) ? {c:x-sx, r:y-sy} : {c:x, r:y}; got=!back && !_hold; break; } }   // v497 : bataille -> il s'arrete juste avant
   }
-  var _gw=!onIce(spot.c+f.dc, spot.r+f.dr) && (p.mom||0)>=BOARDS_FALL;   // v669 : la glisse finit dans la bande a pleine vitesse -- il s'ecrase (il ne prend pas la rondelle)
+  var _wm=p.mom||0, _atW=!onIce(spot.c+f.dc, spot.r+f.dr);
+  if(_atW && _wm>0 && contOn() && !S.tut){ _wm=autoStop(p, _wm, 'boards'); p.mom=0; }   // v903 : il paie son arret ; trop fatigue, il frappe avec ce qu'il garde
+  var _gw=_atW && _wm>=BOARDS_FALL;   // v669 : la glisse finit dans la bande a pleine vitesse -- il s'ecrase (il ne prend pas la rondelle)
   if(_gw && got){ got=false; }
   if(spot.c!==p.c || spot.r!==p.r){ var oc=p.c, orr=p.r; p.c=spot.c; p.r=spot.r; addSlide(p.id, oc-p.c, orr-p.r); p._run=3; }   /* v653 : la glisse, c'est tout droit */
   if(_gw){ boardsFall(p, true); if(S.puckLoose && S.puckLoose.c===p.c && S.puckLoose.r===p.r) placeLooseNear(p.c, p.r); return null; }
@@ -6163,11 +6248,28 @@ function glideEnd(p){   // ou sa glisse finirait (meme calcul que glide, sans ri
 // depart libre dans toutes les directions, comme un joueur arrete). Un joueur qui glisse le long de la bande (la case suivante est sur la glace) garde sa vitesse.
 // Appele a l'ouverture d'un echange / d'un plan / d'une embuscade, apres chaque case de la glisse Live et apres les glisses de fin de plan ; jamais DANS un plan
 // (boardsCheck, v669, ne change pas : la chute a la bande a pleine vitesse).
-function boardsStop(p){
+// v903 (choix du concepteur : « l'arret a la bande et a la bleue n'est plus gratuit, pour personne ») : en glisse continue, qui glisse jusqu'a la bande (ou jusqu'a la bleue
+// qu'il franchirait hors-jeu) freine tout seul et paie cgBrakeCost de sa vitesse (endurance seulement). Rend la vitesse qu'il GARDE faute d'endurance (0 = arrete). Tutoriel et
+// fusillade : gratuit comme avant. S._shorts (si pose) : la liste des arrets, pour la prevision (l'indice, l'ordi).
+function autoStop(p, v, kind, quiet){
+  v=Math.round(v||0); if(v<=0 || !contOn() || S.tut) return 0;
+  var w=cgBrakeW(p, v), pay=cgBrakeCost(p, v)-cgBrakeCost(p, w);
+  if(souOn(p) && pay>0){ p._souForced=true; souSet(p, souOf(p)-pay); }
+  if(S._shorts) S._shorts.push({id:p.id, kind:kind, w:w, pay:souOn(p) ? pay : 0});
+  if(!quiet && souOn(p) && pay>0){ pushLog('<b>'+p.name+'</b> brakes at the '+(kind==='blue' ? 'blue line' : 'boards')+'.'); matchEv('brake', {id:p.id}); brakeSfx(); }
+  return w; }
+function brakeSfx(){ var n=Date.now(); if(S._brakeAt && n-S._brakeAt<300) return; S._brakeAt=n; sfx('brake'); }   // pas de son en rafale
+function autoBoards(p, v, quiet, wait){   // trop fatigue pour s'arreter : il frappe la bande avec ce qu'il garde (v669 : chute a 4 et plus ; sous 4, contre la bande sans chute)
+  var w=autoStop(p, v, 'boards', quiet); if(w>=BOARDS_FALL && !quiet && boardsFall(p, wait)) S._fellPuck=p; return w; }
+function wallFell(){ var p=S._fellPuck; S._fellPuck=null; return (p && !S.puckOwner && S.puckLoose) ? p : null; }   // le porteur vient de perdre la rondelle a la bande
+function fallLoose(p){ S.animating=true; render(); setTimeout(function(){ S.animating=false; looseBall(p.team==='A'?'B':'A'); }, 700); }
+function wallV(a){ return (a && a.n && inWall(a)) ? Math.min(a.cap, a.s, a.spr ? Math.min(a.n, a.r0) : a.n) : 0; }   // la vitesse avec laquelle il arrive a la bande en patinant
+function wallPay(p){ if((p.mom||0)>0 || !p._inA || p._detourLoss) return; var v=wallV(p._inA); if(v>0) autoStop(p, v, 'boards'); }   // son patinage finit a la bande : il paie cet arret
+function boardsStop(p, quiet){
   if(!p || p.type!=='sk' || !p.onIce || !((p.mom||0)>0)) return false;
   var f=(p.vel && (p.vel.dc||p.vel.dr)) ? p.vel : facingOf(p); if(!f || (!f.dc && !f.dr)) return false;
   if(onIce(p.c+f.dc, p.r+f.dr)) return false;
-  p.mom=0; p.speed=0; return true; }
+  var v=p.mom; autoBoards(p, v, quiet); p.mom=0; p.speed=0; return true; }
 function boardsStopAll(){ for(var i=0;i<S.pieces.length;i++) boardsStop(S.pieces[i]); }
 function aiBrake(p){   // l'IA freine : sa glisse l'ecraserait dans la bande, ou l'eloignerait de la rondelle
   if(!p || p.team===HUMAN_TEAM || S.tut) return false;
@@ -6200,16 +6302,18 @@ function resolveGlide(){
   var got=null;
   for(var i=0;i<S.pieces.length;i++){ var p=S.pieces[i];
     if(!p.onIce || p.type!=='sk') continue;
-    if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkateP(p, _m0, p.mom); S._souPlan=true; arrBrake(p, p._arr); }   // v384 : depuis l'elan garde (angle) ; v716 : l'effort du souffle
+    if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkateP(p, _m0, p.mom); wallPay(p); S._souPlan=true; arrBrake(p, p._arr); }   // v384 : depuis l'elan garde (angle) ; v716 : l'effort du souffle
     else if((p.mom||0)>0){ var g=glideOrBrake(p); if(g && !got) got=g; }   // v384 : frottement -2 ; v672 : ou il freine
     p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._spr=false; p._dep=null; p._arr=null; p._inKeep=0; p._detourLoss=0; p._xcLoss=0;
   }
   boardsStopAll();   // v831 : arrive a la bande, il a freine
+  var _wf=wallFell(); if(_wf && !got) got={p:_wf, fell:true};
   return got;
 }
 // v382 : ramassage PAR GLISSE -> possession (ou hors-jeu si la rondelle etait marquee), comme un ramassage au pas
 function glidePickupTakeover(g){
   if(!g) return false;
+  if(g.fell){ fallLoose(g.p); return true; }   // v903 : trop fatigue pour s'arreter, le porteur est tombe a la bande
   if(g.ot){ triggerOffside(g.ot, g.p.r); return true; }
   pushLog('<b>'+g.p.name+'</b> glides onto the loose puck and takes it.');
   gainPuck(g.p.team);
@@ -6221,7 +6325,7 @@ function glidePickupTakeover(g){
 function seqStepMomentum(){
   for(var i=0;i<S.pieces.length;i++){ var p=S.pieces[i];
     if(!p.onIce || p.type!=='sk') continue;
-    if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkateP(p, _m0, p.mom); arrBrake(p, p._arr); p._skatedLastStep=true; p._skatedInPlan=true; }   // v716 : l'effort du souffle   // v384 : depuis l'elan garde (angle) ; v393 : a patine pendant ce plan
+    if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkateP(p, _m0, p.mom); wallPay(p); arrBrake(p, p._arr); p._skatedLastStep=true; p._skatedInPlan=true; }   // v716 : l'effort du souffle   // v384 : depuis l'elan garde (angle) ; v393 : a patine pendant ce plan
     else p._skatedLastStep=false;
     p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._spr=false; p._dep=null; p._arr=null; p._inKeep=0; p._detourLoss=0; p._xcLoss=0;
   }
@@ -6231,7 +6335,7 @@ function seqStepMomentum(){
 function flushPlanMomentum(){
   for(var i=0;i<S.pieces.length;i++){ var p=S.pieces[i];
     if(!p.onIce || p.type!=='sk') continue;
-    if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkateP(p, _m0, p.mom); arrBrake(p, p._arr); }   // v716
+    if(p._skatedThisAction){ var _m0=p.mom||0; p.mom=skatedMom(p); souSkateP(p, _m0, p.mom); wallPay(p); arrBrake(p, p._arr); }   // v716
     else if(brakeOn(p.id) && !p._skatedInPlan && (p.mom||0)>0 && !S.planning && !S.defCommit) doBrake(p);   // v672 : le plan coupe avant sa fin -- son frein compte quand meme
     p._skatedThisAction=false; p._skatedDist=0; p._inA=null; p._spr=false; p._dep=null; p._arr=null; p._inKeep=0; p._detourLoss=0; p._xcLoss=0; p._skatedLastStep=false; p._skatedInPlan=false;
   }
@@ -6249,6 +6353,7 @@ function seqEndGlide(){
   }
   S.brakes={};   // v672 : un frein ne vaut que pour ce plan
   boardsStopAll();   // v831 : arrive a la bande, il a freine
+  var _wf=wallFell(); if(_wf && !got) got={p:_wf, fell:true};
   souPlanEnd();   // v716 : la fin du plan : qui n'a pas force reprend son souffle
   return got;
 }
@@ -6332,13 +6437,17 @@ function cgGlide(ids, dt, o){
   if(!L.length) return null;
   L.sort(function(a, b){ return (b.id===S.puckOwner ? 1 : 0)-(a.id===S.puckOwner ? 1 : 0); });   // le porteur d'abord
   var T=L.map(function(p){ var g=cgSt(p), tg=(o.tgt && o.tgt[p.id]!=null) ? Math.max(g.t, o.tgt[p.id]) : g.t+dt, a=glabGlideAt(g.m0, 2, g.t), b=glabGlideAt(g.m0, 2, tg), vo=o.quiet ? null : cgOff(p);   // v877 : tgt = le t voulu de chacun (la reflexion Live : calcule depuis son debut) ; from = ou il est VU (Live)
-    return {p:p, f:cgDir(p), n:Math.floor(b.d+CG_EPS)-Math.floor(a.d+CG_EPS), m:b.m, t:tg, did:0, stop:false, from:{c:p.c+(vo?vo.dc:0), r:p.r+(vo?vo.dr:0)}, g:g, m0:g.m}; });
+    return {p:p, f:cgDir(p), n:Math.floor(b.d+CG_EPS)-Math.floor(a.d+CG_EPS), a0:Math.floor(a.d+CG_EPS), m:b.m, t:tg, did:0, stop:false, from:{c:p.c+(vo?vo.dc:0), r:p.r+(vo?vo.dr:0)}, g:g, m0:g.m}; });
   var got=null, moved=true;
   while(moved){ moved=false;   // case par case, tous ensemble : celui qui suit un coequipier qui glisse n'est pas bloque par sa vieille case
     for(var i=0;i<T.length;i++){ var e=T[i]; if(e.stop || e.did>=e.n) continue; var p=e.p, nx={c:p.c+e.f.dc, r:p.r+e.f.dr};
-      if(!onIce(nx.c, nx.r)){ e.stop=true; continue; }   // la bande : il s'arrete la (jamais de chute)
+      if(!onIce(nx.c, nx.r)){ e.stop=true; e.wall=cgSpeedAt(e.g.m0, e.a0+e.did, e.g.t); continue; }   // la bande : il freine (v903 : il paie ; trop fatigue, il la frappe)
       var bq=pieceAt(nx.c, nx.r); if(bq){ if(!T.some(function(z){ return z.p===bq && !z.stop && z.did<z.n; })) e.stop=true; continue; }   // un joueur : il s'arrete la (jamais de contact) ; s'il glisse encore lui aussi, on attend qu'il avance (l'ordre des joueurs ne compte pas)
-      var cl=clampGlideOffside(p, nx); if(cl.c!==nx.c || cl.r!==nx.r){ e.stop=true; continue; }   // la bleue : il s'arrete avant
+      var cl=e.free ? nx : clampGlideOffside(p, nx); if(cl.c!==nx.c || cl.r!==nx.r){   // la bleue : il freine avant (v903 : il paie)
+        var kw=autoStop(p, cgSpeedAt(e.g.m0, e.a0+e.did, e.g.t), 'blue', o.quiet);
+        if(!kw){ e.stop=true; continue; }
+        e.free=true; e.g=p._cg={m0:kw, t:0, c0:p.c, r0:p.r, dc:e.f.dc, dr:e.f.dr, c:p.c, r:p.r, m:kw};   // trop fatigue : il continue avec ce qu'il garde et entre dans la zone
+        e.n=e.did+Math.max(1, Math.floor(glabGlideAt(kw, 2, dt).d+CG_EPS)); e.t=dt; e.m=glabGlideAt(kw, 2, dt).m; e.cross=S.puckOwner===p.id; }
       var Lp=S.puckLoose;
       if(Lp && !S.puckOwner && Lp.c===nx.c && Lp.r===nx.r){   // la meme regle que glide() : devant et pas de bataille = il la prend et s'arrete dessus ; sinon il s'arrete juste avant
         var back=(e.f.dc!==0 && e.f.dc===-facingOf(p).dc);
@@ -6351,8 +6460,14 @@ function cgGlide(ids, dt, o){
     if(e.did>0){ p._run=3; p._back=false; p._vo=null; }
     if(st){ p.mom=0; p.speed=0; p._cg=null; }   // arrete : l'elan est perdu
     else { var mr=Math.round(e.m); p.mom=mr; e.g.t=e.t; e.g.m=mr; e.g.c=p.c; e.g.r=p.r; }   // v877 : l'elan reste un ENTIER (arrondi de la vitesse exacte ; Stop : deja entier, rien ne change) ; la vitesse exacte = glabGlideAt(m0, 2, t)
-    if(e.did>0 && !o.quiet && !o.live) cgSlideShow(p, e.from, dt, e.did, e.m0, st ? 0 : e.m, st ? null : cgOff(p)); });
+    if(e.did>0 && !o.quiet && !o.live) cgSlideShow(p, e.from, dt, e.did, e.m0, st ? 0 : e.m, st ? null : cgOff(p));
+    if(e.wall!=null) autoBoards(p, e.wall, o.quiet, true);
+    if(e.cross && !o.quiet && !got && S.puckOwner===p.id && inOffZone(p.team, p.c) && teammateInOffZone(p.team, p.id)) got={p:p, ot:p.team}; });   // le porteur entre avec un coequipier deja dedans : la regle du hors-jeu porte
+  if(!o.quiet){ var fp=wallFell(); if(fp && !got) got={p:fp, fell:true}; }
   return got; }
+function cgSpeedAt(m0, D, tMin){   // sa vitesse exacte quand il a parcouru D cases de sa glisse (au plus tot a tMin), arrondie a l'appel
+  var t=0, d=0, k=m0; while(D>0 && k>0){ var st=Math.ceil(k/2); if(d+st>=D){ t+=(D-d)/st; break; } d+=st; t+=1; k=Math.max(0, k-2); }
+  return glabGlideAt(m0, 2, Math.max(t, tMin)).m; }
 // ---- le frein : 1 geste ; arret sur sa case ; cout en endurance (Conditioning 70 : 1:2, 2:6, 3:14, 4:26, 5:40), proportionnel au carre de la vitesse ----
 function cgBrakeCost(q, v){ var u=souUnit(q)/souUnit({forme:70}); return Math.round(1.6*v*v)*u; }
 function cgBrakeW(q, v){   // la plus petite vitesse w qu'il garde si l'endurance ne suffit pas (w=0 : arret complet)
@@ -6395,6 +6510,7 @@ function cgSimMove(p, a, to){   // le patinage prevu : il est a sa case, son ela
     if(w.hard && souOn(p)){ var _hp=Math.min(w.hpay, souOf(p)); if(_hp>0){ p._souForced=true; souSet(p, souOf(p)-_hp); } } }   // v880 : le virage force paie (comme inHardPay_now)
   p.c=tc; p.r=tr; p.mom=mom; p.vel=vel; p._run=run; p._back=back; p._cg=null;
   if(w0 && w0.hard){ if(w0.hs>m0) souSkate(p, m0, w0.hs); } else souSkate(p, m0, mom);
+  if(w0 && w0.n && !mom && w0.wallV>0) autoStop(p, w0.wallV, 'boards', true);   // v903 : l'arrivee a la bande se paie
   if(!to && a.arr && w0 && w0.n) arrBrake(p, a.arr, true); }   // v901
 // v889 (match SEA : PE freine, patine une case, puis GLISSE pendant que BO patine ; la passe visait sa case) : la CIBLE d'une passe a venir du plan, sans geste a elle avant cette passe,
 // s'arrete sur sa case (elan 0, sans cout) si son elan est de CG_HOLD ou moins ; au-dessus elle glisse comme avant. MEME fonction pour la projection (cgSim) et la resolution (cgRankStart), les deux equipes.
@@ -6409,7 +6525,7 @@ function cgHolds(list, k, p){   // list : le plan (ou seq.atk) ; k : le rang qui
   return false; }
 function cgHold(list, k, ids){ return ids.filter(function(id){ var p=byId(id); if(!cgHolds(list, k, p)) return true; p.mom=0; p.speed=0; p._cg=null; return false; }); }   // rend ceux qui glissent
 function cgSim(plan, extra, team){
-  var ms=onIceSkaters(team), ids=[], cmd={};
+  var ms=onIceSkaters(team), ids=[], cmd={}, from=ms.map(function(p){ return [p.c, p.r]; });
   for(var i=0;i<ms.length;i++){ ids.push(ms[i].id); } for(var j=0;j<plan.length;j++){ if(plan[j] && plan[j].id) cmd[plan[j].id]=true; }
   for(var k=0;k<plan.length;k++){ var a=plan[k]; if(!a || !a.id) continue; var p=byId(a.id); if(!p || !p.onIce || p.type!=='sk') continue;
     var ex={}, mv=null;
@@ -6421,7 +6537,9 @@ function cgSim(plan, extra, team){
     else if(a.kind==='brake'){ cgBrake(p, {quiet:true}); if(a.then && !isDown(p)){ cgSimMove(p, null, a.then); arrBrake(p, a.arr, true); } }
     else if(a.kind==='pass' || a.kind==='bank' || a.kind==='cycle'){ S.puckOwner=a.target; }
     else if(a.kind==='shoot' || a.kind==='wrap' || a.kind==='saucer' || a.kind==='drop' || a.kind==='flip' || a.kind==='dump'){ S.puckOwner=null; } }
-  if(extra>0) cgGlide(ids, extra, {quiet:true}); }
+  if(extra>0) cgGlide(ids, extra, {quiet:true});
+  // v903 : comme boardsStopAll a la fin du plan : qui a ete porte contre la bande paie cet arret aussi en prevision. L'ENDURANCE seulement : son elan reste (il peut encore recevoir une action)
+  if(contOn()) ms.forEach(function(p, i){ if(p.c===from[i][0] && p.r===from[i][1]) return; var m=p.mom, v=p.speed; boardsStop(p, true); p.mom=m; p.speed=v; }); }
 function cgSkipPlan(plan){ for(var i=0;i<plan.length;i++){ var k=plan[i] && plan[i].kind; if(k==='strat' || k==='zoneout' || k==='chg' || (plan[i] && plan[i].sp)) return true; } return false; }
 function cgProject(plan, extra, team){   // {id:{c,r,mom,vel,run,back}} de mes patineurs apres le plan (+ extra temps de glisse) ; null si le plan n'est pas projetable (strategies, changements)
   team=team||HUMAN_TEAM; if(!contOn() || !plan || cgSkipPlan(plan)) return null;
@@ -7444,6 +7562,15 @@ function mirrorReach(mp, dc, dr){
   return null;
 }
 function planHasId(id){ if(!S.atkPlan) return false; for(var i=0;i<S.atkPlan.length;i++){ if(S.atkPlan[i] && S.atkPlan[i].id===id) return true; } return false; }
+// v903 : ce que l'arret a la bande / a la bleue coutera au deplacement choisi (la projection existante, glissee jusqu'a la fin du plan) ; le concepteur : le cout chaque fois.
+// pre = le texte deja du a ce choix (sprint, slow down, virage). Rend le texte (ou '') : la defense l'ecrit aussi dans la barre.
+function stopHint(id, plan, extra, pre){
+  var sh=S._shorts; S._shorts=[]; var list;
+  try{ cgProject(plan, extra); list=S._shorts; } finally { S._shorts=sh; }
+  list=list.filter(function(z){ return z.id===id; }); var x=list.filter(function(z){ return z.w>0; })[0], t='';
+  if(x) t='Too tired to stop: '+(x.kind==='blue' ? 'offside.' : 'he will hit the boards.');
+  else { var pay=Math.round(list.reduce(function(a, z){ return a+z.pay; }, 0)); if(pay>0) t='Brakes at the '+(list[0].kind==='blue' ? 'blue line' : 'boards')+': \u2212'+pay+' endurance.'; }
+  if(t) setHint((pre ? pre+' ' : '')+t); return t; }
 function planPush(a){
   if(!S.planning) return;
   if(spInPlan()) return;   // v823 : le set play complete le plan (il se joue tout seul)
@@ -7485,6 +7612,7 @@ function planPush(a){
     setHint((a._hard && a.kind==='move' ? hardTouchText(a._hard)+' ' : (_sprT ? _sprT+' ' : ''))+'Plan complete — resolving...');
     setTimeout(function(){ if(S.planning && planCount()>=planLimit() && !planWaitsForPlay()) resolvePlan(); }, 350);
   }
+  if((a.kind==='move' || a.kind==='brake') && S.planning) stopHint(a.id, S.atkPlan, Math.max(1, PLAN_N-planCount()), a._hard && a.kind==='move' ? hardTouchText(a._hard) : _sprT);   // v903
 }
 // v407 : un joueur SELECTIONNE qui n'a encore rien planifie -> Undo annule la selection (on peut en choisir un autre)
 function freshSel(){ return !!(S.sel && !planHasId(S.sel)); }
@@ -7760,6 +7888,7 @@ function startExchange(){
   if(S.faceoff && !S.tut) return;   // v706 : une mise au jeu est en cours (entracte compris) : c'est elle qui relance l'echange, pas un gainPuck en retard
   if(periodClockOut()){ endPeriod(); return; }   // v442 : 0:00 au tableau -> plus de nouvelle possession
   boardsStopAll();   // v831 : le plan de l'ordi se construit avec des patineurs qui ont freine a la bande
+  var _wfs=wallFell(); if(_wfs){ fallLoose(_wfs); return; }
   if(S.puckOwner) matchSave('x');   // v499 : moment calme -- la reprise rejoue ce debut d'echange
   var _pow=S.puckOwner?byId(S.puckOwner):null; if(_pow && penStop(_pow.team)) return;   // v445 : l equipe fautive a la rondelle -> sifflet
   if(S.injQ && S.injQ.length){ if(S._injBusy || injHalt()) return; }   // v888
@@ -8490,7 +8619,8 @@ function defCommitCell(c,r){ var dc=S.defCommit; if(!dc||!dc.selDef) return; var
   if(_hm && dc.picks[dc.lastIdx]) dc.picks[dc.lastIdx].path=_hm.path.slice();
   var _sc=0; if(_sm && dc.picks[dc.lastIdx]){ var _pk9=dc.picks[dc.lastIdx], _dp9=byId(dc.selDef); _pk9.path=_sm.path.slice(); _pk9.n=_sm.path.length; _pk9.spr=true; var _ds9=cgDefStart(_dp9); _pk9.le=sprLast(_dp9, _ds9.en); _sc=sprCost(_dp9, _ds9.mom!=null ? _ds9.mom : _dp9.mom, _ds9.en); if(dc.pendingMove){ dc.pendingMove.sprC=Math.round(_sc); dc.pendingMove.le=_pk9.le; } }
   var _mh=null; for(var _hi=0;_hi<S.moves.length;_hi++){ if(S.moves[_hi].c===c && S.moves[_hi].r===r && S.moves[_hi].hard){ _mh=S.moves[_hi].hard; break; } }   // v880
-  S.moves=[]; render(); renderDefBar(); if(_mh) setHint(hardTouchText(_mh)); else if(_sc) setHint(sprText(_sc, dc.picks[dc.lastIdx].le)); }
+  var _hid=dc.selDef; S.moves=[]; render(); renderDefBar(); if(_mh) setHint(hardTouchText(_mh)); else if(_sc) setHint(sprText(_sc, dc.picks[dc.lastIdx].le));
+  var _st=stopHint(_hid, cgDefPlan(dc), Math.max(1, PLAN_N-defCount(dc)), _mh ? hardTouchText(_mh) : (_sc ? sprText(_sc, dc.picks[dc.lastIdx].le) : '')); if(dc.pendingMove){ dc.pendingMove.stopT=_st; if(_st) renderDefBar(); } }   // v903
 function finalizeDefPick(order){
   var dc=S.defCommit; if(!dc||!dc.selDef||!dc.pendingMove) return;
   if((order==='poke' || order==='lift') && brkNo(byId(dc.selDef))) return;   // v736 : sans baton, ni poke ni stick lift
@@ -8809,7 +8939,7 @@ function placeDefChoice(el){   // au-dessus de la case (en dessous s'il n'y a pa
 function renderDefBar(){ var db=document.getElementById('defbar'); if(!db) return; renderThumbBar(); renderDefChoice(); var dc=S.defCommit; if(!dc || S.autoSim){ db.style.display='none'; db.innerHTML=''; return; }   /* v705 : periode simulee -- pas de barre d'embuscade */ var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length);
   var _op=defOrderPcts(); var _ckS=((_op&&_op.check!=null)?' '+_op.check+'%':'')+((_op&&_op.pen)?' \u00B7 pen '+_op.pen+'%':''), _bkS=(_op&&_op.block!=null)?' '+_op.block+'%':'', _pkS=(_op&&_op.poke!=null)?' '+_op.poke+'%':'', _lfS=(_op&&_op.lift!=null)?' '+_op.lift+'%'+((_op.lift>0&&_op.liftPen)?' · pen '+_op.liftPen+'%':''):'', _sbS=_op?' '+_op.sblock+'%':'';
   var html='<span class="perklbl">Ambush</span><b style="color:#fff">'+defCount(dc)+'/'+maxn+'</b>'; if(dc.selDef && dc.pendingMove && dc.extend && defBubblesOn()){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or pick '+(isVRink()?'below':'on the ice')+'</span>'; }
-  else if(dc.selDef && dc.pendingMove && defBubblesOn() && !dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+(dc.pendingMove.sprC!=null ? (dc.pendingMove.le ? ' gives a last effort: \u2212' : ' sprints: \u2212')+dc.pendingMove.sprC+' endurance' : ' slides — pick '+(isVRink()?'below':'on the ice'))+'</span>'; }
+  else if(dc.selDef && dc.pendingMove && defBubblesOn() && !dc.extend){ html+='<span style="color:#9fb6cd">'+(dc.pendingMove.stopT ? (dc.pendingMove.sprC!=null ? (dc.pendingMove.le ? 'Last effort' : 'Sprint')+' \u2212'+dc.pendingMove.sprC+' \u00b7 ' : '')+dc.pendingMove.stopT : byId(dc.selDef).name+(dc.pendingMove.sprC!=null ? (dc.pendingMove.le ? ' gives a last effort: \u2212' : ' sprints: \u2212')+dc.pendingMove.sprC+' endurance' : ' slides — pick '+(isVRink()?'below':'on the ice')))+'</span>'; }
   else if(dc.selDef && dc.pendingMove && dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — stay here</button>'; }
   else if(dc.selDef && dc.pendingMove){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — and then?</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — just move</button>'+(dc.pendingMove.path?'':'<button class="perkbtn" onclick="finalizeDefPick(null)">+1 more square</button>')+'<button class="perkbtn ordC" onclick="finalizeDefPick(String.fromCharCode(99,104,101,99,107))">+ Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="finalizeDefPick(String.fromCharCode(98,108,111,99,107))">+ Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(112,111,107,101))">+ Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(108,105,102,116))">+ Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="finalizeDefPick(String.fromCharCode(115,98,108,111,99,107))">+ Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':''); }
   else { html+= dc.selDef ? ('<span style="color:#9fb6cd">'+byId(dc.selDef).name+' : tap a square (slide) or post him in place (tap him again to pivot) :</span><button class="perkbtn ordC" onclick="defOrderPick(String.fromCharCode(99,104,101,99,107))">Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="defOrderPick(String.fromCharCode(98,108,111,99,107))">Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(112,111,107,101))">Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(108,105,102,116))">Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(115,98,108,111,99,107))">Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':'')+(protOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(112,114,111,116,110,101,116))">Protect net</button>':'')+(brakeOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="toggleBrake(S.defCommit.selDef)">⏹ Brake</button>':'')) : (dc.strat && stratById(dc.strat) ? '<span style="color:#9fb6cd">'+tbEsc(stratById(dc.strat).name)+': your players head to their spots.</span>' : '<span style="color:#9fb6cd">tap a player to set the ambush</span>'+stratRowHtml('def')); }   /* v622 ; v700 : Forecheck */   /* v622 */ if(dc.picks.length>0 || (dc.selDef && !dc.pendingMove)) html+='<button class="perkbtn cancel" onclick="undoDefPick()">Undo</button>';   /* v407 : annule aussi un defenseur choisi */ if(defCount(dc)>=maxn || S.tut) html+='<button class="perkbtn" onclick="confirmDefCommit(true)">Confirm</button>';   /* v451 : en lecon, toujours */ db.innerHTML=brkDefHtml(html, dc.selDef); db.style.display='flex'; orbitDefFlag(); if(S.tut) tutDecorateButtons();   /* v736 : sans baton : ni Poke ni Stick lift */ if(isVRink() && dc.selDef) setTimeout(showDefOrders, 0); }   /* v474 */
@@ -8905,7 +9035,7 @@ function aiPressAct(car, at, ctx){
   if(!best || best.score<(ctx.min!=null ? ctx.min : AI_PRESS.min)) return null;
   return best;
 }
-function aiBuildPlan(){ return injHidden(function(){ return aiSprintPlan(aiBuildPlanCg()); }); }   // v888 ; v900 : le porteur peut sprinter
+function aiBuildPlan(){ return injHidden(function(){ return aiSlowPlan(aiSprintPlan(aiBuildPlanCg())); }); }   // v888 ; v900 : le porteur peut sprinter
 function aiBuildPlanCg(){   // v874 : en glisse continue, l'ordi planifie depuis l'etat PROJETE de ses patineurs (son propre plan), jamais depuis le plan cache de l'autre equipe
   if(!contOn()) return aiBuildPlan0();
   var sv=cgSaveAll(); S._cgAi={sv:sv};
@@ -9296,7 +9426,7 @@ function aiScrambleMove(){
   if(bo){ doMove(b,bo.c,bo.r); } else { passTurn(); }
 }
 function mostDangerousAttacker(atkTeam){ var nc=goalCol(atkTeam), best=null, bd=99, arr=onIceSkaters(atkTeam); for(var i=0;i<arr.length;i++){ var a=arr[i]; if(a.id===S.puckOwner) continue; if(!inOffZone(atkTeam,a.c)) continue; var d=Math.abs(a.c-nc); if(d<bd){ bd=d; best=a; } } return best; }
-function commitHiddenDefense(){ injHidden(function(){ commitHiddenDefense0(); aiSprintDef(); brkAiDef(); }); }   // v736 : l'IA sans baton : ni poke ni stick lift, vers son banc s'il est pres
+function commitHiddenDefense(){ injHidden(function(){ commitHiddenDefense0(); aiSprintDef(); brkAiDef(); aiSlowDef(); }); }   // v736 : l'IA sans baton : ni poke ni stick lift, vers son banc s'il est pres
 function commitHiddenDefense0(){
   S.hiddenDef=[]; S.defRevealIdx=0; S._stratAiDef=false;
   if(S.tut && !tutAiDefense()) return;   // v455 : sauf si la lecon laisse jouer la vraie defense ('ai')   // v451 : lecon -- defense IA ecrite d'avance
@@ -10798,6 +10928,11 @@ function pokeGeom(p, car){
   var behind = (Math.sign(p.c-car.c)===-cdir && dr===ss) ? 0.10 : 0;      // de derriere, cote rondelle : il souleve le baton
   return {side:side, stick:stick, behind:behind};
 }
+// v903 : la rondelle plus exposee en sprint, selon le maniement (SPR.pk, lineaire entre les points ; sans note : 50, comme pokeProb)
+function sprPoke(car){ var h=(car && typeof car.maniement==='number') ? car.maniement : 50, T=SPR.pk, i;
+  if(h<=T[0][0]) return T[0][1];
+  for(i=1;i<T.length;i++) if(h<=T[i][0]) return T[i-1][1]+(T[i][1]-T[i-1][1])*(h-T[i-1][0])/(T[i][0]-T[i-1][0]);
+  return T[T.length-1][1]; }
 function pokeProb(p, car){
   var _d=pokeDirMod(p,car); if(_d.autoFail) return 0;   // v459 (ecart 4) : echec automatique = 0 % affiche et joue
   if(foStrip(p, car)) return 1;                        // v467 : centre de mise au jeu -- poke voulu du centre adverse : a coup sur
@@ -10808,7 +10943,7 @@ function pokeProb(p, car){
   var pr = 0.30 + 0.006*(def-han) + g.side + g.stick + g.behind + steps/6;
   if(carrierBacking(car)) pr += 0.30;   // v552 : il recule -- +30 % (et sa vitesse ne le protege plus : carSpeedGuard)
   pr += MOM_BONUS*momK(p.team) + MOR_BONUS*morK(p) + stPts(p, 'poke') + stHand(car) + stratBonK(p);   /* v820 : sa strategie */
-  if(car._spr) pr+=SPR.poke;   // v900 : le porteur qui sprinte controle moins bien la rondelle   /* v559 : son etat, celui du porteur */ // v554 : le momentum ; v555 : son moral
+  if(car._spr) pr+=sprPoke(car);   // v900/v903 : le porteur qui sprinte controle moins bien la rondelle (selon son maniement)   /* v559 : son etat, celui du porteur */ // v554 : le momentum ; v555 : son moral
   return Math.max(0.05, Math.min(0.85, pr))*souMul(p);   // v716 : le souffle
 }
 function pokeOdds(p,car){ return pokeProb(p,car)*6; }   // compat : ancien « seuil /6 » (affichage pctFromThr) = chance x 6
@@ -14226,12 +14361,13 @@ function moveHoldFire(k){
     if(k==='sprint'){ pk.spr=true; pk.le=!!o.le; if(dc.pendingMove) dc.pendingMove.le=!!o.le; if(o.act.path){ pk.path=o.act.path.slice(); pk.n=pk.path.length; } if(dc.pendingMove) dc.pendingMove.sprC=Math.round(o.cost); }
     else pk.arr=k;
     if(dc.pendingMove) dc.pendingMove.path=true;
-    renderDefBar(); setHint(k==='sprint' ? sprText(o.cost, o.le) : o.word+': \u2212'+Math.round(o.cost)+' endurance.'); renderOrbit(); return; }
+    renderDefBar(); var _pre=k==='sprint' ? sprText(o.cost, o.le) : o.word+': \u2212'+Math.round(o.cost)+' endurance.'; setHint(_pre); var _st=stopHint(p.id, cgDefPlan(dc), Math.max(1, PLAN_N-defCount(dc)), _pre); if(dc.pendingMove){ dc.pendingMove.stopT=_st; renderDefBar(); } renderOrbit(); return; }
   var n0=(S.atkPlan||[]).length;
   if(k!=='stop') S._holdAct=S.planning ? (k==='sprint' ? (o.act.path ? {spr:true, path:o.act.path} : {spr:true}) : {arr:'slow'}) : {path:o.act.path, detour:o.act.detour, spr:!!o.act.spr, arr:o.act.arr};
   try{ doMove(p, h.c, h.r); } finally { S._holdAct=null; }
   if(k==='stop' && S.atkPlan.length>n0 && cgBrakeCan(p)) planPush({kind:'brake', id:p.id, stop:true});
   if(S.planning && k!=='sprint' && S.atkPlan.length>n0) setHint(o.word+': \u2212'+Math.round(o.cost)+' endurance.');
+  if(S.planning && S.atkPlan.length>n0) stopHint(p.id, S.atkPlan, Math.max(1, PLAN_N-planCount()), k==='sprint' ? sprText(o.cost, o.le) : o.word+': \u2212'+Math.round(o.cost)+' endurance.');   // v903
   renderOrbit(); }
 function renderMoveHold(bw, sub, hold){
   var key='M|'+sub.p.id+'|'+hold.c+','+hold.r+'|'+hold.opts.map(function(o){ return o.why+o.small+o.line; }).join('|');
