@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v897</title>
+<title>Deck 3D v898</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1791,7 +1791,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v897';
+var GAME_VERSION='v898';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -2800,7 +2800,7 @@ function applyPerks(arr){ for(var i=0;i<arr.length;i++){ if(arr[i].type==='sk'){
 // Cote globale /100 ponderee par poste (attaquant : tir/passe pesent plus ; defenseur : defense/physique).
 function overall(p){ return Math.round(overallRaw(p, p)); }
 function overallRaw(p, src){   // v718 : la cote non arrondie, avec les stats de src (le joueur lui-meme, ou son plafond p.cap)
-  var w = (p.pos==='D')
+  var w = ((p.pos0||p.pos)==='D')   // v898 : un pion hors poste (pos = place jouee, pos0 = naturel) garde sa cote
     ? {defense:.24, physique:.20, passe:.18, vitesse:.15, tir:.13, maniement:.10}
     : {tir:.22, passe:.20, vitesse:.18, maniement:.15, defense:.13, physique:.12};
   var s=0; for(var k in w){ s += (src[k]||0)*w[k]; }
@@ -12003,8 +12003,7 @@ function lnHome(){   // qui est local : carriere = le calendrier ; Play / Quick 
 // les unites : 3 trios (C AG AD) et 3 paires (DG DD). Mon club en carriere : mes lignes du bureau ; sinon (l'ordi, Play) le rang par cote, fixe pour le match.
 function lnRank(team){ S._lnU=S._lnU||{}; var c=S._lnU[team]; if(c) return c;
   var all=teamSkaters(team).filter(function(p){ return !p.vacant && !lnInj(p); }), F=all.filter(function(p){ return p.pos==='F'; }).sort(lnByOvr), D=all.filter(function(p){ return p.pos==='D'; }).sort(lnByOvr), f=[], d=[], ids=function(a){ return a.map(function(p){ return p.id; }); };
-  var Tc=lnCareerT(team), dfw=(Tc && CAREER_MATCH.roster && CAREER_MATCH.roster[team] && !(Tc.lines && team===HUMAN_TEAM)) ? lnDfwAi(Tc, CAREER_MATCH.roster[team]) : null;   // v856 : moins de 12 attaquants : des defenseurs en surplus jouent a l'avant (le 4e trio)
-  if(dfw){ var xd=D.filter(function(p){ return dfw[p.uid]; }); if(xd.length){ F=F.concat(xd); D=D.filter(function(p){ return !dfw[p.uid]; }); } }
+  F=F.filter(function(p){ return p.pos0!=='D'; }).concat(F.filter(function(p){ return p.pos0==='D'; }));   // v856 / v898 : moins de 12 attaquants : les defenseurs passes a l'avant apres les vrais attaquants (le 4e trio)
   var byLine=lnDefaultRoster();   // le roster d'origine (les 2 equipes de depart) : ses lignes 1-3 (celles qui y sont sur la glace au depart) ; sinon le rang par cote
   for(var i=0;i<4;i++){ var a=byLine ? F.filter(function(p){ return p.line===i+1; }) : F.slice(3*i, 3*i+3), b=i<3 ? (byLine ? D.filter(function(p){ return p.line===i+1; }) : D.slice(2*i, 2*i+2)) : []; f.push(a.length===3 ? ids(spotArrange(a, DRAFT_FSLOTS)) : null); if(i<3) d.push(b.length===2 ? ids(spotArrange(b, DRAFT_DSLOTS)) : null); }   // v855 : 4 trios (le 4e : les avants 10-12 par cote, ou line 4), 3 paires
   return (S._lnU[team]={F:f, D:d}); }
@@ -12192,11 +12191,11 @@ function lnO3(T){   // mes 3 (uid : F F D), effectifs ; T.lines.o3 (optionnel), 
   var L=T && T.lines; if(!L) return null;
   var get=function(u){ var p=u!=null ? careerPlayerByUid(T, u) : null; return (p && !p.inj && T.skaters.indexOf(p)>=0 && careerLuDressed(T, u)) ? p : null; };
   var byO=function(a, b){ return (overall(b)-overall(a)) || (a.uid-b.uid); }, base=L.o3;
-  if(!Array.isArray(base) || base.length!==3){ var s3=((L.s && L.s[3])||[]).map(get).filter(Boolean).sort(byO), f=s3.filter(function(p){ return p.pos==='F'; }), d=s3.filter(function(p){ return p.pos==='D'; });
+  if(!Array.isArray(base) || base.length!==3){ var s3=((L.s && L.s[3])||[]).map(get).filter(Boolean).sort(byO), f=s3.filter(function(p){ return lnPlayPos(T, p)==='F'; }), d=s3.filter(function(p){ return lnPlayPos(T, p)==='D'; });
     base=[f[0], f[1], d[0]].map(function(p){ return p ? p.uid : null; }); }
   var used={}, out=base.map(function(u){ var p=get(u); if(!p || used[p.uid]) return null; used[p.uid]=1; return p; });
   var dr=T.skaters.filter(function(p){ return !p.inj && careerLuDressed(T, p.uid); }).sort(byO);
-  return out.map(function(p, i){ if(p) return p.uid; var q=dr.filter(function(z){ return z.pos===OT3_POS[i] && !used[z.uid]; })[0] || dr.filter(function(z){ return !used[z.uid]; })[0]; if(q) used[q.uid]=1; return q ? q.uid : null; }); }
+  return out.map(function(p, i){ if(p) return p.uid; var q=dr.filter(function(z){ return lnPlayPos(T, z)===OT3_POS[i] && !used[z.uid]; })[0] || dr.filter(function(z){ return !used[z.uid]; })[0]; if(q) used[q.uid]=1; return q ? q.uid : null; }); }
 function ot3Start(){   // le debut de la prolongation (lnPeriodStart)
   S.otU={A:0, B:0}; S.ot3Mine=null; S.ot3Choose=true; S.ot3Slot=null;
   var T=lnCareerT(HUMAN_TEAM), o=(T && T.lines) ? lnO3(T) : null;
@@ -14870,17 +14869,19 @@ function careerSkin(arr){   // match de carriere : chaque joueur prend une place
       for(var i=0;i<slots.length;i++){ var q=slots[i], p=pl[i];
         if(!p){ q.vacant=true; q.onIce=false; q.name='—'; q.label='—'; q.uid=null; continue; }   // v489 : place vide -- un joueur du banc jouera 2 periodes
         q.name=p.name; q.label=p.label; q.tir=chIgScale(p.tir, p); q.passe=chIgScale(p.passe, p); q.vitesse=chIgScale(p.vitesse, p); q.physique=chIgScale(p.physique, p); q.defense=chIgScale(p.defense, p); q.maniement=chIgScale(p.maniement, p);   /* v744 : un arrivant (p.ig) joue a -5 % x p.ig, jamais en Play (play : pas de p.ig) */
-        if(!play && lnDfwOn(team, T, p)){ q.tir=Math.round(q.tir*LU_DFWD); q.passe=Math.round(q.passe*LU_DFWD); q.maniement=Math.round(q.maniement*LU_DFWD); }   /* v856 : un defenseur qui joue a l'avant : -10 % en attaque (tir, passe, maniement) */
         q.size=p.size; q.cm=p.cm; q.lb=playerLb(p); q.hand=p.hand; q.archetype=p.archetype; q.perk=p.perk||null; q.perk2=p.perk2||null; q.uid=p.uid; q.spot=spotOf(p); q.look=p.look; q.pressure=(typeof p.pressure==='number') ? p.pressure : pressureStat(p);   /* v646 */ q.forme=(typeof p.forme==='number') ? p.forme : condStat(p);   /* v716 */ q.reaction=(typeof p.reaction==='number') ? p.reaction : rxStart(p);   /* v790 */ delete q.acceleration100; deriveLegacy(q); } });
+    if(!play) arr.filter(function(q){ return q.team===team && q.type==='sk' && q.uid!=null && !q.vacant; }).forEach(function(q){ var p=careerPlayerByUid(T, q.uid), pp=p && lnMatchPos(team, T, p);   /* v898 : APRES le tri F / D (les pions sont pris par poste naturel) : pos = la place jouee, pos0 = le poste naturel, stats intactes */
+      if(pp && pp!==q.pos){ q.pos0=q.pos; q.pos=pp; } });
     var g=arr.filter(function(q){ return q.team===team && q.type==='g'; })[0], G=play ? playGoalieOf(T) : careerGoalieOf(T);   // v489 : le gardien partant
     if(!play && typeof S!=='undefined' && S && S.gkChg && S.gkChg[team]){ var _gg=careerPlayerByUid(T, S.gkChg[team].to); if(_gg) G=_gg; }   // v691 : un gardien change en match reste en place (les pions sont refaits a chaque mise au jeu)
     if(g) applyGoalie(g, G); });
 }
 function lnDfwAi(T, ros){ var out={}, sk=T.skaters.filter(function(p){ return ros.indexOf(p.uid)>=0; }), nF=sk.filter(function(p){ return p.pos==='F'; }).length; if(nF>=LU_MIN_F) return out;   // v856 : un club de l'ordi sans 12 attaquants habilles : ses defenseurs au-dela des 6 meilleurs (jamais une paire) jouent a l'avant
   sk.filter(function(p){ return p.pos==='D'; }).sort(function(a, b){ return (overall(b)-overall(a)) || (a.uid-b.uid); }).slice(LU_MIN_D, LU_MIN_D+LU_MIN_F-nF).forEach(function(p){ out[p.uid]=1; }); return out; }
-function lnDfwOn(team, T, p){ if(!p || p.pos!=='D' || !CAREER_MATCH) return false;   // v856 : ce defenseur joue-t-il a l'avant dans ce match ? mon club : sa place dans les lignes ; l'ordi : lnDfwAi
-  if(team===HUMAN_TEAM && T.lines) return lhDfwKeys(T).some(function(k){ return careerLuGet(T, k)===p.uid; });
-  var ros=CAREER_MATCH.roster && CAREER_MATCH.roster[team]; return !!ros && !!lnDfwAi(T, ros)[p.uid]; }
+// v898 : la POSITION JOUEE vient de la place dans les lignes (trios 1-3 : places 0-2 = F, 3-4 = D ; trio 4 = F), pas de p.pos ; hors des trios (extra, tribunes, Overtime seule) : le poste naturel. p.pos n'est jamais change.
+function lnPlayPos(T, p){ var L=T && T.lines; if(L && L.s && p.uid!=null){ for(var i=0;i<3;i++){ var k=L.s[i].indexOf(p.uid); if(k>=0) return k<3 ? 'F' : 'D'; } if(L.t4 && L.t4.indexOf(p.uid)>=0) return 'F'; } return p.pos; }
+function lnMatchPos(team, T, p){ if(team===HUMAN_TEAM && T.lines) return lnPlayPos(T, p);   // mon club : sa place ; l'ordi : son depannage (lnDfwAi)
+  var ros=CAREER_MATCH && CAREER_MATCH.roster && CAREER_MATCH.roster[team]; return (ros && p.pos==='D' && lnDfwAi(T, ros)[p.uid]) ? 'F' : p.pos; }
 function applyGoalie(g, G){ g.name=G.name; g.label=G.label; g.arret100=chIgScale(G.arret100, G); g.couverture100=chIgScale(G.couverture100, G);   /* v744 : l'integration d'un gardien arrive aussi */ g.size=G.size; g.cm=G.cm; g.lb=playerLb(G); g.hand=G.hand; g.uid=G.uid; g.look=G.look; deriveLegacy(g); }   // v691 : le pion gardien prend les stats, le nom et le look d'un gardien de carriere (debut de match ET changement de gardien)
 function paintTeamNames(){
   var a=document.querySelector('.jteam.A .nm'), b=document.querySelector('.jteam.B .nm'); if(a) a.textContent=TEAM_NAME.A.toUpperCase(); if(b) b.textContent=TEAM_NAME.B.toUpperCase();
@@ -15655,7 +15656,7 @@ function careerLinesBuild(T){   // la premiere fois : le choix d'aujourd'hui (ca
   var ok=T.skaters.filter(function(p){ return !p.inj; }), F=ok.filter(function(p){ return p.pos==='F'; }).sort(careerDressKey), D=ok.filter(function(p){ return p.pos==='D'; }).sort(careerDressKey);
   var s=[0,1,2].map(function(i){ return [F[3*i], F[3*i+1], F[3*i+2], D[2*i], D[2*i+1]].map(function(p){ return p ? p.uid : null; }); });
   var t4=[F[9], F[10], F[11]].map(function(p){ return p ? p.uid : null; }), left=ok.filter(function(p){ return s.every(function(a){ return a.indexOf(p.uid)<0; }) && t4.indexOf(p.uid)<0; }).sort(careerDressKey);   // v854 : le 4e trio = les 3 attaquants suivants, les 2 extras = les 2 meilleurs qui restent
-  T.lines={names:LINE_DEF.slice(), s:s.concat([s[0].slice()]), t4:t4, x:left[0] ? left[0].uid : null, x2:left[1] ? left[1].uid : null};
+  T.lines={names:LINE_DEF.slice(), s:s.concat([s[0].slice()]), t4:t4, x:left[0] ? left[0].uid : null, x2:left[1] ? left[1].uid : null, dfa:[]};
   if(T.sp){ T.lines.sp=T.sp; delete T.sp; lnSpFix(T); } else lnSpInit(T); }   // v749 : les lignes speciales (celles de la migration, sinon le coach les remplit) ; v854 : la migration prenait 18 habilles, les lignes en habillent peut-etre moins (un club court d'avants) : un non-habille en sort
 function careerLinesEnsure(T){ if(!T.lines) careerLinesBuild(T); else { if(!T.lines.t4) careerLinesMig(T); if(!T.lines.sp) lnSpInit(T); } }
 // v775 : GM ONLY (c.role === 'gm') -- ton coach (T.coach, le coach de l'ordi de ton club) fait les lignes (la regle du coach : les plus frais, puis les meilleurs, les speciales par sa regle) et les pratiques
@@ -15669,7 +15670,7 @@ function careerGmPrep(c, vs){   // le coach range les lignes avant le match (ou 
   ctApply(c, T); }   // v777 : sa parole (consignes de la discussion) : tiree une fois par jour de match
 function careerGmLock(){ if(!careerGmOn()) return false; CAREER_LSEL=null; CAREER_LNAME=null; CAREER_MSG=''; CAREER_LMSG=''; careerRender(); return true; }   // un toucher qui changerait les lignes : rien ; la bulle du coach dit « Your coach decides. »
 function careerLinesSync(T){ T.skaters.forEach(function(p){ p.rest=!p.inj && !careerLuDressed(T, p.uid); }); if(T.lines) lnSpFix(T); }   // v749 : un joueur qui n'est plus habille quitte aussi les lignes speciales
-function careerLinesOut(T, uid){ for(var i=0;i<4;i++){ var k=T.lines.s[i].indexOf(uid); if(k>=0) T.lines.s[i][k]=null; } if(T.lines.x===uid) T.lines.x=null; if(T.lines.x2===uid) T.lines.x2=null; if(T.lines.t4){ var k4=T.lines.t4.indexOf(uid); if(k4>=0) T.lines.t4[k4]=null; }
+function careerLinesOut(T, uid){ T.lines.dfa=lnDfa(T).filter(function(u){ return u!==uid; }); for(var i=0;i<4;i++){ var k=T.lines.s[i].indexOf(uid); if(k>=0) T.lines.s[i][k]=null; } if(T.lines.x===uid) T.lines.x=null; if(T.lines.x2===uid) T.lines.x2=null; if(T.lines.t4){ var k4=T.lines.t4.indexOf(uid); if(k4>=0) T.lines.t4[k4]=null; }
   var sp=lnSpOf(T); if(sp) LN_SP_IDS.forEach(function(id){ var j=sp[id].indexOf(uid); if(j>=0) sp[id][j]=null; }); }   // v749 : et des lignes speciales
 function careerLuGet(T, key){ if(key==='X') return T.lines.x; if(key==='Y') return T.lines.x2==null ? null : T.lines.x2; if(key.charAt(0)==='Q') return (T.lines.t4 || [])[+key.slice(1)]; if(key.charAt(0)==='L'){ var a=key.slice(1).split('.'); return T.lines.s[+a[0]][+a[1]]; } if(key.charAt(0)==='S') return +key.slice(1); return null; }
 function careerLuSet(T, key, uid){ if(key==='X') T.lines.x=uid; else if(key==='Y') T.lines.x2=uid; else if(key.charAt(0)==='Q'){ if(!T.lines.t4) T.lines.t4=[null, null, null]; T.lines.t4[+key.slice(1)]=uid; } else if(key.charAt(0)==='L'){ var a=key.slice(1).split('.'); T.lines.s[+a[0]][+a[1]]=uid; } }
@@ -15682,11 +15683,11 @@ function careerLinesPlace(T, p, keys){   // une place libre de son poste (d'abor
   return false; }
 function careerLinesFix(T){   // idempotent : un blesse ou un parti laisse sa place ; une place de prolongation vide -> le meilleur habille du poste
   if(!T.lines.t4) careerLinesMig(T);   // v854 : une sauvegarde d'avant : le 4e trio et le 2e extra par la regle du coach
-  var msgs=[], here=function(u){ return careerLuBad(T, u) ? null : careerPlayerByUid(T, u); };
+  var msgs=[], here=function(u){ return careerLuBad(T, u) ? null : careerPlayerByUid(T, u); }, auto=lnDfa(T);
   var stands=function(pos){ return T.skaters.filter(function(p){ return !p.inj && (!pos || p.pos===pos) && !careerLuDressed(T, p.uid) && !careerLuIsX(T, p.uid); }).sort(careerDressKey)[0]||null; };   // les tribunes : sains, ni habilles ni extras
   var xk=['x', 'x2'], spare=function(pos){ for(var q=0;q<2;q++){ var xp=here(T.lines[xk[q]]); if(xp && (!pos || xp.pos===pos)) return xk[q]; } return null; };   // v854 : l'extra (1 puis 2) du bon poste qui prend la place libre
   xk.forEach(function(k){ if(T.lines[k]!=null && !here(T.lines[k])) T.lines[k]=null; });
-  lhFSlots(T).forEach(function(k){ var dp=here(careerLuGet(T, k)); if(!dp || dp.pos==='F') return;   // v856 : un defenseur joue a l'avant : un attaquant (un extra, puis les tribunes) est de retour : il reprend la place
+  lhFSlots(T).forEach(function(k){ var dp=here(careerLuGet(T, k)); if(!dp || dp.pos==='F' || auto.indexOf(dp.uid)<0) return;   // v856 : un D mis a l'avant par le jeu (v898 : pas un choix a la main) : un attaquant (un extra, puis les tribunes) est de retour : il reprend la place
     var sk=spare('F'), nb=sk ? here(T.lines[sk]) : stands('F'); if(!nb) return; if(sk) T.lines[sk]=null; careerLuSet(T, k, nb.uid); msgs.push(careerEsc(nb.name)+' takes the spot of '+careerEsc(dp.name)+' (a defenseman playing forward).'); });
   var fillSlot=function(get, set, pos, label){ var u=get(); if(u!=null && here(u)) return;   // une place vide aussi (un joueur parti, des blesses de retour)
     var gone=u!=null ? careerPlayerByUid(T, u) : null, nb=null, sk; set(null);
@@ -15698,17 +15699,20 @@ function careerLinesFix(T){   // idempotent : un blesse ou un parti laisse sa pl
   if(T.lines.x==null && T.lines.x2!=null){ T.lines.x=T.lines.x2; T.lines.x2=null; }
   xk.forEach(function(k){ if(T.lines[k]==null){ var nx=stands(null); if(nx) T.lines[k]=nx.uid; } });   // les 2 extras : les meilleurs des tribunes
   for(var o=0;o<5;o++){ var ou=T.lines.s[3][o]; if(ou!=null && here(ou) && careerLuDressed(T, ou)) continue;
-    var cand=T.skaters.filter(function(p){ return !p.inj && p.pos===LINE_POS[o] && careerLuDressed(T, p.uid) && T.lines.s[3].indexOf(p.uid)<0; }).sort(function(a, b){ return overall(b)-overall(a); })[0];
+    var cand=T.skaters.filter(function(p){ return !p.inj && lnPlayPos(T, p)===LINE_POS[o] && careerLuDressed(T, p.uid) && T.lines.s[3].indexOf(p.uid)<0; }).sort(function(a, b){ return overall(b)-overall(a); })[0];
     T.lines.s[3][o]=cand ? cand.uid : null; }
   lnSpFix(T);   // v749 : les lignes speciales aussi
+  var at=lhDAtF(T); T.lines.dfa=lnDfa(T).filter(function(u){ return at.indexOf(u)>=0; });   // v898 : sorti des lignes, parti ou blesse : la marque part
   return msgs; }
 // v856 (son plan 2026-12-20 « Un trou dans l'alignement ») : un attaquant manque le jour du match. 1) un extra attaquant, puis une tribune, prend la place (careerLinesFix) ; 2) sinon, pour MON club, une carte
 // « Who do you call up? » (les attaquants des mineures et des droits) : l'appel est tout de suite, meme un jour qui n'est pas lundi ; « No call-up » -> 3) un DEFENSEUR joue a l'avant (un extra D d'abord, sinon une
-// tribune D, jamais un D des 3 paires) a -10 % en attaque (LU_DFWD : tir, passe, maniement) ; 4) l'ordi : pas de carte : son meilleur attaquant des mineures monte (n'importe quel jour), puis un D a l'avant.
-var LU_DFWD=0.9, HOLE={back:'lineup'};
+// tribune D, jamais un D des 3 paires), sans penalite (v898) ; 4) l'ordi : pas de carte : son meilleur attaquant des mineures monte (n'importe quel jour), puis un D a l'avant.
+var HOLE={back:'lineup'};
 function lhFSlots(T){ var k=[]; for(var l=0;l<3;l++) for(var r=0;r<3;r++) k.push('L'+l+'.'+r); return k.concat(['Q0', 'Q1', 'Q2']); }   // les 12 places d'attaquant (trios 1-3 + trio 4)
 function lhEmpty(T){ return T.lines ? lhFSlots(T).filter(function(k){ return careerLuBad(T, careerLuGet(T, k)); }) : []; }   // les places d'attaquant vides
-function lhDfwKeys(T){ return T.lines ? lhFSlots(T).filter(function(k){ var u=careerLuGet(T, k); return !careerLuBad(T, u) && careerPlayerByUid(T, u).pos!=='F'; }) : []; }   // les places tenues par un defenseur
+function lhDAtF(T){ return lhFSlots(T).map(function(k){ return careerLuGet(T, k); }).filter(function(u){ return !careerLuBad(T, u) && careerPlayerByUid(T, u).pos!=='F'; }); }   // les defenseurs qui sont aux places d'attaquant
+function lnDfa(T){ var L=T.lines; if(!Array.isArray(L.dfa)) L.dfa=lhDAtF(T); return L.dfa; }   // v898 : les D places a l'avant PAR LE JEU (depannage) ; une sauvegarde d'avant : ceux qui y sont deja, une fois
+function lhDfwKeys(T){ if(!T.lines) return []; var a=lnDfa(T); return lhFSlots(T).filter(function(k){ var u=careerLuGet(T, k); return !careerLuBad(T, u) && a.indexOf(u)>=0 && careerPlayerByUid(T, u).pos!=='F'; }); }   // les places de depannage (un choix a la main n'est pas un trou)
 function lhShort(T){ return lhEmpty(T).length+lhDfwKeys(T).length; }
 function lhWhy(c, k, p){ var T=c.teams[k]; if((T.rights || []).indexOf(p)<0) return mnUpWhy(c, k, p);   // un signe : place + plafond ; des droits : l'ambition, la place, le plafond
   var aw=drAmbWhy(c, k, p); if(aw) return DR_X.why[aw]; if(!drRoom(T, p)) return 'Roster full ('+skN(T)+'/'+skMaxT(T)+')';
@@ -15719,7 +15723,7 @@ function lhDfw(T){   // l'etape 3 : chaque place d'attaquant vide : un extra D, 
   lhEmpty(T).forEach(function(key){ var d=null, xk=null;
     ['x', 'x2'].forEach(function(q){ if(d || T.lines[q]==null) return; var xp=careerPlayerByUid(T, T.lines[q]); if(xp && !xp.inj && xp.pos==='D' && T.skaters.indexOf(xp)>=0){ d=xp; xk=q; } });
     if(!d) d=T.skaters.filter(function(p){ return !p.inj && p.pos==='D' && !careerLuDressed(T, p.uid) && !careerLuIsX(T, p.uid); }).sort(careerDressKey)[0] || null;
-    if(!d) return; if(xk) T.lines[xk]=null; careerLuSet(T, key, d.uid); n++; });
+    if(!d) return; if(xk) T.lines[xk]=null; careerLuSet(T, key, d.uid); lnDfa(T).push(d.uid); n++; });
   if(n){ careerLinesFix(T); careerLinesSync(T); } return n; }
 function careerHoleAuto(c, k, vs){   // la regle de l'ordi (l'ordi, ton coach en GM only, ton DG en Coach only) : les attaquants des mineures montent un par un (n'importe quel jour), puis un D joue a l'avant
   var T=c.teams[k], n=0, need=function(){ return T.lines ? lhShort(T) : Math.max(0, LU_MIN_F-T.skaters.filter(function(p){ return p.pos==='F' && !p.inj && !lnVsOut(p, vs); }).length); };
@@ -15737,13 +15741,13 @@ function lhHtml(c){ var T=c.teams[c.my], E=careerEsc, n=lhShort(T), h;
   h='<div class="mtitle camptitle">🏒 SHORT ON FORWARDS</div>'+(CAREER_MSG ? '<div class="cmsg">'+CAREER_MSG+'</div>' : '')+'<div class="msub">You are short '+(n===1 ? 'one forward' : n+' forwards')+' for this game. Who do you call up? He joins the lineup now.</div>';
   lhCands(c, c.my).forEach(function(p){ var rt=(T.rights || []).indexOf(p)>=0, why=lhWhy(c, c.my, p);
     h+='<div class="camprow"><span class="campic">⬆️</span><span><b>'+E(p.name)+' · F · '+p.age+'</b><small>Now '+faRating(p)+' → potential '+mnPotTxt(p)+' · '+(rt ? 'draft right' : 'minors')+'</small></span></div><button class="mbtn" data-lhup="'+p.uid+'"'+(why ? ' disabled' : '')+' onclick="lhPick('+p.uid+')">⬆️ '+(why ? E(why) : 'Call up')+'</button>'; });
-  return h+'<button class="mbtn" id="lhNone" onclick="lhNone()">No call-up</button><div class="msub">Without a call-up, a defenseman plays forward: 10 % less in attack.</div>'; }
+  return h+'<button class="mbtn" id="lhNone" onclick="lhNone()">No call-up</button><div class="msub">Without a call-up, a defenseman plays forward.</div>'; }
 function lhPick(uid){ var c=CAREER; if(!c || c.job) return; var T=c.teams[c.my], p=lhCands(c, c.my).filter(function(q){ return q.uid===uid; })[0]; if(!p) return;
   var why=lhWhy(c, c.my, p); if(why){ CAREER_MSG='🚫 '+careerEsc(why)+'.'; careerRender(); return; }
   var nm=p.name; mnPromote(c, c.my, p); careerLinesFix(T); careerLinesSync(T); CAREER_MSG='✅ '+careerEsc(nm)+' is called up and joins the lineup.'; careerSave();
   if(lhShort(T)>0 && lhCands(c, c.my).length){ careerRender(); return; }   // un autre trou : la carte revient (une par place)
   careerGo(HOLE.back || 'hub', true); }
-function lhNone(){ var c=CAREER; if(!c || c.job) return; var T=c.teams[c.my]; c.hq=c.date; var n=lhDfw(T); careerLinesSync(T); CAREER_MSG=n ? 'A defenseman plays forward: 10 % less in attack.' : ''; careerSave(); careerGo(HOLE.back || 'hub', true); }   // hq : pas une 2e carte le meme jour
+function lhNone(){ var c=CAREER; if(!c || c.job) return; var T=c.teams[c.my]; c.hq=c.date; var n=lhDfw(T); careerLinesSync(T); CAREER_MSG=n ? 'A defenseman plays forward.' : ''; careerSave(); careerGo(HOLE.back || 'hub', true); }   // hq : pas une 2e carte le meme jour
 // v749 : LES LIGNES SPECIALES (son choix : PP / PK et Game state, au bureau ; rien ne change encore en match, v750). T.lines.sp (mon club) ou T.sp (un club de l'ordi) =
 // {pp1, pp2 : 5 uid ; pk1, pk2 : 4 uid ; late, lead, chase : 5 uid} (null = place vide). Seulement des habilles ; un joueur peut etre dans plusieurs lignes, jamais deux fois dans la meme ; aucun poste.
 // La regle du coach (lnSpFill, pure) : PP = le jeu offensif (tir + passe), PK et Protect the lead = le jeu defensif (defense + physique), Late game = les meilleurs (overall),
@@ -16247,9 +16251,10 @@ function careerTeamFit(T){   // v489 : la force du jour (match simule) : les dis
 }
 function careerSimEffects(T, vs){   // v489 : un match simule : 20 a 30 d'energie par patineur qui joue, 15 pour le gardien ; blessures au hasard (v742 : vs = le club d'en face)
   T._played={}; var ros=careerMatchRoster(T, vs); CAL_B2=careerB2(T);
-  var nF=T.skaters.filter(function(p){ return ros.indexOf(p.uid)>=0 && p.pos==='F'; }).length, fk=3/Math.max(1, Math.min(4, Math.floor(nF/3)))*CAREER_EN.simFx;   // v855 : un avant joue 1 presence sur (nb de trios, 4 au plus) ; le cout de base (20-30) est celui d'un trio sur 3 : x (3 / nb de trios) x simFx (1,1 : reglage pour qu'un regulier de l'IA finisse vers 79-80)
+  var mine=!!(CAREER && CAREER.teams && CAREER.teams[CAREER.my]===T), pp=function(p){ return mine ? lnPlayPos(T, p) : p.pos; };   // v898 : mon club : la place jouee
+  var nF=T.skaters.filter(function(p){ return ros.indexOf(p.uid)>=0 && pp(p)==='F'; }).length, fk=3/Math.max(1, Math.min(4, Math.floor(nF/3)))*CAREER_EN.simFx;   // v855 : un avant joue 1 presence sur (nb de trios, 4 au plus) ; le cout de base (20-30) est celui d'un trio sur 3 : x (3 / nb de trios) x simFx (1,1 : reglage pour qu'un regulier de l'IA finisse vers 79-80)
   T.skaters.forEach(function(p){ if(ros.indexOf(p.uid)<0) return; T._played[p.uid]=1;
-    careerSpend(p, (CAREER_EN.simLo+careerRand()*(CAREER_EN.simHi-CAREER_EN.simLo))*(p.pos==='F' ? fk : 1), 'sim');
+    careerSpend(p, (CAREER_EN.simLo+careerRand()*(CAREER_EN.simHi-CAREER_EN.simLo))*(pp(p)==='F' ? fk : 1), 'sim');
     var inj=careerInjRoll('sim', careerEn(p)); if(inj) careerInjure(p, inj); });
   var G=careerGoalieOf(T); T._played[G.uid]=1; careerSpend(G, CAREER_EN.goalie, 'sim');
   var gi=careerInjRoll('goalie', careerEn(G)); if(gi) careerInjure(G, gi);
@@ -16728,8 +16733,8 @@ function careerXRng(c, h, a, salt){   // un generateur deterministe (mulberry32)
 function careerXDraw(rng, l){ if(l<=0) return 0; if(l<20){ var L=Math.exp(-l), k=0, p=1; do{ k++; p*=rng(); }while(p>L && k<80); return k-1; }
   var u=Math.max(1e-9, rng()), v=rng(); return Math.max(0, Math.round(l+Math.sqrt(l)*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v))); }
 function careerSimInc(o, k){ o.v[k]=(o.v[k]||0)+1; }
-function careerSimSk(p){   // un patineur habille pour le simulateur : ses cotes du jour (moins la fatigue et la rouille), ses poids d'action par poste, son compteur v
-  var f=careerFatigue(careerEn(p))+((p.rust>0)?5:0), d=(p.pos==='D'), o={p:p, uid:p.uid, d:d, v:{}, w:{}}, k, kI=chIgK(p);   // v744 : kI = l'integration (-5 % x p.ig), 1 sans arrivee
+function careerSimSk(p, pos){   // un patineur habille pour le simulateur : ses cotes du jour (moins la fatigue et la rouille), ses poids d'action par poste, son compteur v
+  var f=careerFatigue(careerEn(p))+((p.rust>0)?5:0), d=((pos||p.pos)==='D'), o={p:p, uid:p.uid, d:d, v:{}, w:{}}, k, kI=chIgK(p);   // v744 : kI = l'integration (-5 % x p.ig), 1 sans arrivee
   function e(n){ return (p[n]==null ? 50 : p[n])*kI-f; }
   o.tir=e('tir'); o.pas=e('passe'); o.vit=e('vitesse'); o.phy=e('physique'); o.def=e('defense'); o.man=e('maniement'); o.ovr=overall(p)*kI-f;
   var st={shot:o.tir, hit:o.phy, take:o.def, bat:o.phy, deke:o.man, pass:o.pas, ast:o.pas, carry:(o.man+o.vit)/2};
@@ -16746,7 +16751,7 @@ function careerSimMyLines(rows, pool, n){   // v868 (Alex) : les lignes de T.lin
   L=Math.max(1, Math.min(out.length, Math.floor(pool.length/n))); var rest=[]; out.slice(L).forEach(function(l){ rest=rest.concat(l); }); rest=rest.concat(pool.filter(function(o){ return !used[o.uid]; })); out=out.slice(0, L);
   out.forEach(function(l){ while(l.length<n && rest.length) l.push(rest.shift()); }); rest.forEach(function(o, i){ out[i%L].push(o); }); return out; }
 function careerSimSide(c, key, vs){   // une equipe : ses habilles (ni blesses ni au repos), ses lignes, son gardien partant (v742 : sans les prets du club d'en face)
-  var T=c.teams[key], ros=careerMatchRoster(T, vs), sk=T.skaters.filter(function(p){ return ros.indexOf(p.uid)>=0; }).map(careerSimSk);
+  var T=c.teams[key], ros=careerMatchRoster(T, vs), sk=T.skaters.filter(function(p){ return ros.indexOf(p.uid)>=0; }).map(function(p){ return careerSimSk(p, key===c.my ? lnPlayPos(T, p) : p.pos); });   // v898 : mon club : la place jouee
   function byO(x, y){ return y.ovr-x.ovr; }
   var F=sk.filter(function(o){ return !o.d; }).sort(byO), D=sk.filter(function(o){ return o.d; }).sort(byO), G=careerGoalieOf(T), fg=careerFatigue(careerEn(G))+((G.rust>0)?5:0);
   var fl=careerSimChunk(F, 3), dl=careerSimChunk(D, 2), ln=T.lines;
@@ -19392,7 +19397,7 @@ function capIdeas(c){ var X=CV_X, T=c.teams[c.my], cp=c.cap, hs=(cp.v && cp.v.hs
             if(af>bf && (!best || af>best.af || (af===best.af && h<best.inn))) best={keep:keep, out:ou, inn:h, af:af}; }); } });
         if(best) out.push({ty:'chem', keep:best.keep, out:best.out, inn:best.inn, cv:cv, s:40+(X.chemMax-cv), key:'chem:'+Math.min(ua, ub)+'-'+Math.max(ua, ub)}); } }); }
     for(var lt=0;lt<3;lt++) for(var rt=0;rt<5;rt++){ var wu=S[lt][rt], wp=P(wu); if(!ok(wp) || wu===cp.c) continue;   /* jamais pour lui-meme */ var en=careerEn(wp); if(en>=X.enMax) continue;   // b. fatigue : un habille sous 55 d'energie et un remplacant sain du poste, plus frais
-      var ex=sk.filter(function(q){ return ok(q) && q.pos===wp.pos && !rows(q.uid) && careerEn(q)>en; }).sort(function(a, b){ return (careerEn(b)-careerEn(a)) || (overall(b)-overall(a)) || (a.uid-b.uid); })[0];
+      var ex=sk.filter(function(q){ return ok(q) && q.pos===lnPlayPos(T, wp) && !rows(q.uid) && careerEn(q)>en; }).sort(function(a, b){ return (careerEn(b)-careerEn(a)) || (overall(b)-overall(a)) || (a.uid-b.uid); })[0];
       if(ex) out.push({ty:'tired', out:wu, inn:ex.uid, en:en, s:40+(X.enMax-en), key:'tired:'+wu}); }
     [[0, 1, 2], [3, 4]].forEach(function(grp){ var lows=grp.map(function(i){ return S[2][i]; }), tops=[];   // c. de la glace : la ligne 3 / la paire 3 nettement meilleure (cote +3, ou plus de points par match) qu'un de la ligne 1-2 / paire 1
       (grp[0]===3 ? [0] : [0, 1]).forEach(function(l){ grp.forEach(function(i){ tops.push(S[l][i]); }); });
@@ -19417,7 +19422,7 @@ function capIdeaOk(c, i){ var T=c.teams[c.my], has=function(u){ return u!=null &
   if(i.ty==='chem' || i.ty==='ice') return has(i.out) && has(i.inn); if(i.ty==='tired') return has(i.out) && has(i.inn); if(i.ty==='mood') return has(i.u); return true; }
 function capIdeaApply(c, i){   // l'effet seul ; renvoie la ligne qui dit ce qui a change, ou '' (impossible maintenant)
   var T=c.teams[c.my], S=T.lines ? T.lines.s : null, X=CV_X, P=function(u){ return u!=null ? careerPlayerByUid(T, u) : null; }, nm=function(u){ var p=P(u); return p ? offSurname(p.name) : '?'; }, find=function(u){ if(!S) return null; for(var l=0;l<3;l++){ var k=S[l].indexOf(u); if(k>=0) return [l, k]; } return null; };
-  if(i.ty==='chem' || i.ty==='ice'){ var a=find(i.out), b=find(i.inn), pa=P(i.out), pb=P(i.inn); if(!a || !b || !pa || !pb || pa.inj || pb.inj || pa.pos!==pb.pos) return '';
+  if(i.ty==='chem' || i.ty==='ice'){ var a=find(i.out), b=find(i.inn), pa=P(i.out), pb=P(i.inn); if(!a || !b || !pa || !pb || pa.inj || pb.inj || lnPlayPos(T, pa)!==lnPlayPos(T, pb)) return '';
     S[a[0]][a[1]]=i.inn; S[b[0]][b[1]]=i.out; careerLinesSync(T); return nm(i.out)+' ⇄ '+nm(i.inn)+'. Lines changed.'; }
   if(i.ty==='tired'){ var w=find(i.out), ex=P(i.inn); if(!w || !ex || ex.inj || find(i.inn)) return ''; var key='L'+w[0]+'.'+w[1], other=(T.lines.x===i.inn) ? 'X' : ((T.lines.x2===i.inn) ? 'Y' : 'S'+i.inn);
     if(careerLinesMove(T, key, other)) return ''; careerLinesSync(T); i.rv={k:key, e:i.inn, t:i.out}; return nm(i.out)+' rests. '+nm(i.inn)+' plays.'; }
@@ -19566,7 +19571,7 @@ var CAREER_SIM_XPLINE={F:{pup:0.1, sog:0.4, g:0.1, pc:0.1, a:0, dk:0, dkf:0, hit
 var CAREER_SIMMINE=null;   // careerSimStats y depose MES chiffres du match simule du jour ; careerSimXp les consomme
 function careerXlAdd(p, st){ var xl=p.xl||(p.xl={n:0, t:{}}); xl.n++; for(var k in st) xl.t[k]=(xl.t[k]||0)+(st[k]||0); }
 function careerSimStatLine(p, real, goalie){   // la ligne d'actions d'un match simule pour p ; real : ses vrais chiffres {g, a, sog} ou {sv}
-  var xl=p.xl, role=goalie ? 'G' : (p.pos==='D' ? 'D' : 'F'), base=CAREER_SIM_XPLINE[role], st={};
+  var Tm=CAREER && CAREER.teams && CAREER.teams[CAREER.my], xl=p.xl, role=goalie ? 'G' : ((Tm ? lnPlayPos(Tm, p) : p.pos)==='D' ? 'D' : 'F'), base=CAREER_SIM_XPLINE[role], st={};
   Object.keys(base).forEach(function(k){ st[k]=(xl && xl.n>=3) ? (xl.t[k]||0)/xl.n : base[k]; });
   for(var k in real) st[k]=real[k];
   if(!goalie) st.sog=Math.max(real.g||0, (xl && xl.n>=3) ? (xl.t.sog||0)/xl.n : base.sog);   // v704 : pas les tirs simules (~4x un match joue) : sa moyenne / la base, au moins ses buts
@@ -20864,7 +20869,8 @@ function offLuMag(x, T, p, m, cur){ var U=OFF_LU, gold=careerWaits(T, p), body=g
   x.fillStyle=ink; x.textAlign='left'; x.font='bold 25px '+OFF_SANS; x.fillText(String(offRating(T, p)), m.x+55, m.y+76);
   var igp=chIgPct(p);   // v744 : un arrivant (p.ig) : un petit signe orange « -3% » (sa note de match baisse de tant, elle remonte avec les jours)
   if(igp>0 && !p.inj){ x.fillStyle='#e8892a'; offRRect(x, m.x+U.w-58, m.y+55, 52, 24, 6); x.fill(); x.fillStyle='#ffffff'; x.textAlign='center'; x.font='bold 19px '+OFF_SANS; x.fillText('-'+igp+'%', m.x+U.w-32, m.y+73, 48); }
-  if(!gk && !p.inj && !(igp>0) && p.pos==='D' && (m.k==='Q' || (m.k==='L' && m.ri<3))){ x.fillStyle='#e8892a'; offRRect(x, m.x+U.w-64, m.y+55, 58, 24, 6); x.fill(); x.fillStyle='#ffffff'; x.textAlign='center'; x.font='bold 17px '+OFF_SANS; x.fillText('D at F', m.x+U.w-35, m.y+73, 54); }   // v856 : un defenseur joue a l'avant (-10 % en attaque)
+  var hp=(gk || p.inj || igp>0) ? '' : ((p.pos==='D' && (m.k==='Q' || (m.k==='L' && m.li<3 && m.ri<3))) ? 'D at F' : ((p.pos==='F' && m.k==='L' && m.li<3 && m.ri>=3) ? 'F at D' : ''));
+  if(hp){ x.fillStyle='#e8892a'; offRRect(x, m.x+U.w-64, m.y+55, 58, 24, 6); x.fill(); x.fillStyle='#ffffff'; x.textAlign='center'; x.font='bold 17px '+OFF_SANS; x.fillText(hp, m.x+U.w-35, m.y+73, 54); }   // v856 / v898 : hors de son poste (sans penalite)
   if(p.inj){ x.textAlign='right'; x.font='bold 20px '+OFF_SANS; x.fillText('Out '+p.inj.left+'d', m.x+U.w-6, m.y+75, 58);   // v708 : en jours (« d » : l'aimant est petit)
     x.fillStyle='#ffffff'; offRRect(x, m.x+U.w-32, m.y-10, 38, 38, 7); x.fill(); x.fillStyle='#d42a2a'; offRRect(x, m.x+U.w-29, m.y-7, 32, 32, 5); x.fill();
     x.fillStyle='#ffffff'; x.fillRect(m.x+U.w-17, m.y-2, 8, 22); x.fillRect(m.x+U.w-24, m.y+5, 22, 8); }
@@ -20974,27 +20980,24 @@ function careerLinesMove(T, a, b){   // la place prise (a) et la place touchee (
   var ua=careerLuGet(T, a), ub=careerLuGet(T, b), pa=ua!=null ? careerPlayerByUid(T, ua) : null, pb=ub!=null ? careerPlayerByUid(T, ub) : null;
   var injMsg=function(p){ return careerEsc(p.name)+' is injured: out '+careerDaysTxt(p.inj.left)+'.'; };
   if((pa && pa.ir) || (pb && pb.ir)) return careerEsc((pa && pa.ir ? pa : pb).name)+' is on the Injured list.';
-  var posMsg=function(p){ return p.pos==='F' ? 'A forward plays C, LW or RW.' : 'A defenseman plays LD or RD.'; };
+  if((pa && careerIsGoalie(pa)) || (pb && careerIsGoalie(pb))) return 'A goalie stays in net.';
+  lnDfa(T); var hand=function(){ T.lines.dfa=lnDfa(T).filter(function(u){ return u!==ua && u!==ub; }); return ''; };   // v898 : touche a la main : un choix, plus un depannage
   var ot=function(k){ return k.charAt(0)==='L' && k.charAt(1)==='3'; };
-  if(ot(a) && ot(b)){ careerLuSet(T, a, ub); careerLuSet(T, b, ua); return ''; }   // dans la prolongation : ils echangent
+  if(ot(a) && ot(b)){ careerLuSet(T, a, ub); careerLuSet(T, b, ua); return hand(); }   // dans la prolongation : ils echangent
   if(ot(a) || ot(b)){   // la prolongation : un habille, en plus de sa ligne (deja en prolongation ailleurs : ils echangent)
     var dst=ot(a) ? a : b, u=ot(a) ? ub : ua, p=ot(a) ? pb : pa;
     if(!p) return 'Tap a player.';
     if(!careerLuDressed(T, u)) return 'Overtime: pick a dressed player.';
-    if(p.pos!==careerLuNeed(dst)) return posMsg(p);
     var di=+dst.split('.')[1], j=T.lines.s[3].indexOf(u); if(j>=0 && j!==di) T.lines.s[3][j]=T.lines.s[3][di];
-    T.lines.s[3][di]=u; return ''; }
+    T.lines.s[3][di]=u; return hand(); }
   var sa=a.charAt(0)==='S', sb=b.charAt(0)==='S';
   if(sa && sb) return '';
   var oa=sa || a==='X' || a==='Y', ob=sb || b==='X' || b==='Y';   // v854 : un extra est en civil comme les gradins : un blesse peut y aller
   if(pa && pa.inj && !ob) return injMsg(pa);
   if(pb && pb.inj && !oa) return injMsg(pb);
-  var na=careerLuNeed(a), nb=careerLuNeed(b);
-  if(pa && nb && pa.pos!==nb) return posMsg(pa);
-  if(pb && na && pb.pos!==na) return posMsg(pb);
   if(!sa) careerLuSet(T, a, ub); if(!sb) careerLuSet(T, b, ua);   // l'echange (les gradins = hors des lignes)
   [ua, ub].forEach(function(u2){ if(u2!=null && !careerLuDressed(T, u2)){ var k=T.lines.s[3].indexOf(u2); if(k>=0) T.lines.s[3][k]=null; } });   // aux gradins : il quitte aussi la prolongation
-  return ''; }
+  return hand(); }
 function careerLineNameOpen(i){ if(careerGmLock()) return; CAREER_LSEL=null; CAREER_LNAME=i; CAREER_MSG=''; CAREER_LMSG=''; careerRender();
   var f=document.getElementById('offLineName'); if(f){ try{ f.focus(); f.select(); }catch(e){} } }
 function careerLineNameOk(){ var T=CAREER.teams[CAREER.my], i=CAREER_LNAME, f=document.getElementById('offLineName'); if(i==null) return;
@@ -21793,11 +21796,11 @@ function ctDivFact(c){ var d=careerDivOf(c, c.my), st=careerStandings(c, d), rk=
 function ctDivRk(c){ var d=careerDivOf(c, c.my), st=careerStandings(c, d), rk=1; st.forEach(function(r, i){ if(r.key===c.my) rk=i+1; }); return rk; }
 function ctAgeRk(c){ var me=ctAvgAge(c.teams[c.my]), rk=1; Object.keys(c.teams).forEach(function(k){ if(k!==c.my && ctAvgAge(c.teams[k])<me) rk++; }); return rk; }
 function ctTop(T, p){ var L=T.lines; if(!L || !p) return false; var i0=L.s[0].indexOf(p.uid), i1=L.s[1].indexOf(p.uid);   // les 2 premiers trios (F) / la 1re paire (D)
-  return p.pos==='D' ? i0>=3 : ((i0>=0 && i0<3) || (i1>=0 && i1<3)); }
-function ctSlot(T, p){ var L=T.lines; if(L){ for(var i=0;i<3;i++){ var ix=L.s[i].indexOf(p.uid); if(ix>=0 && (p.pos==='D' ? ix>=3 : ix<3)) return 'on the '+careerOrd(i+1)+(p.pos==='D' ? ' pair' : ' line'); } if(L.t4 && L.t4.indexOf(p.uid)>=0) return 'on the 4th line'; if(L.x===p.uid || L.x2===p.uid) return 'as an extra'; } return 'in the stands'; }
+  return i0>=0 || (i1>=0 && i1<3); }   // v898 : d'apres sa place, pas son poste
+function ctSlot(T, p){ var L=T.lines; if(L){ for(var i=0;i<3;i++){ var ix=L.s[i].indexOf(p.uid); if(ix>=0) return 'on the '+careerOrd(i+1)+(ix>=3 ? ' pair' : ' line'); } if(L.t4 && L.t4.indexOf(p.uid)>=0) return 'on the 4th line'; if(L.x===p.uid || L.x2===p.uid) return 'as an extra'; } return 'in the stands'; }
 function ctPFacts(p){ var s=p.ss||{}; return {gp:s.gp||0, pts:(s.g||0)+(s.a||0), ovr:overall(p)}; }
 function ctPosRank(T, p){ var L=T.skaters.filter(function(q){ return q.pos===p.pos; }).sort(function(a, b){ return overall(b)-overall(a); }); return {rk:L.indexOf(p)+1, n:L.length}; }
-function ctRival(T, p){ return T.skaters.filter(function(q){ return q!==p && q.pos===p.pos && !q.inj && ctTop(T, q) && overall(q)>overall(p); }).sort(function(a, b){ return overall(b)-overall(a); })[0] || null; }
+function ctRival(T, p){ return T.skaters.filter(function(q){ return q!==p && lnPlayPos(T, q)===lnPlayPos(T, p) && !q.inj && ctTop(T, q) && overall(q)>overall(p); }).sort(function(a, b){ return overall(b)-overall(a); })[0] || null; }
 function ctPlayers(c){ var T=c.teams[c.my]; return T.skaters.filter(function(p){ return !p.inj && !ctTop(T, p); }).sort(function(a, b){ return overall(b)-overall(a); }); }   // la liste a toucher : les sains qui ne sont pas en haut
 function ctStyleNow(c){ var co=c.teams[c.my].coach, r=co.req && co.req.style; return (r && AI_STYLES[r.v]) ? r.v : (AI_STYLE_OF_COACH[co.prof] || 'balanced'); }
 function ctReply(c, sub, arg){   // sa replique : les faits + son avis ; agree = il est d'accord tout de suite (il le dit)
@@ -25410,7 +25413,7 @@ function plmWhy(g){   // sa raison, d'apres ses matchs : « scratch » (2 matchs
   var last=g.slice(-k3), old=g.slice(0, -k3), u=plmUsual(old); if(last.length===k3 && /^[1-4]+$/.test(last) && u!=null && plmCount(old)>=rg && last.split('').every(function(ch){ return +ch>u; })) return 'down'; return null; }
 function plmFindDay(c, from){ var end=careerEndDate(c), n; for(n=from;n<=end && n<=from+40;n++){ if(pracDayInfo(c, n)) continue; if(mtOn(c, n)) continue; return n; } return null; }   // un jour sans match et sans autre rencontre
 function plmRival(c, p, why){   // le joueur « qui a pris sa place » : un coequipier du meme poste (F / D) qui joue devant lui ; le capitanat : le joueur qui a la lettre
-  var T=c.teams[c.my], d=(p.pos==='D'), same=T.skaters.filter(function(q){ return q!==p && !q.inj && !q.ln && (q.pos==='D')===d; }), cp=c.cap;
+  var T=c.teams[c.my], d=(lnPlayPos(T, p)==='D'), same=T.skaters.filter(function(q){ return q!==p && !q.inj && !q.ln && (lnPlayPos(T, q)==='D')===d; }), cp=c.cap;
   if(why==='cap' && cp){ var u=(cp.c!=null && cp.c!==p.uid) ? cp.c : cp.a.filter(function(x){ return x!=null && x!==p.uid; })[0], q=u!=null ? careerPlayerByUid(T, u) : null; if(q) return q; }
   var ln=function(q){ var ch=plmLineCh(T, q); return careerLuDressed(T, q.uid) ? +ch : 9; }, mine=ln(p), dr=same.filter(function(q){ return careerLuDressed(T, q.uid); }), pool=(why==='scratch' || why==='promise') ? dr : dr.filter(function(q){ return ln(q)<mine; });
   if(!pool.length) pool=dr; pool.sort(function(a, b){ return finRating(a)-finRating(b) || (a.uid-b.uid); }); return pool[0] || same[0] || null; }
