@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v907</title>
+<title>Deck 3D v908</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1211,6 +1211,8 @@ body:not(.vrink) .thumbx{display:none !important;}
 .abub .ab.more{background:transparent;color:#dbe8f5;border:1px dashed #9fb6cd;display:flex;justify-content:center;align-items:center;font-size:10px;white-space:normal;}
 .abub .ab:focus-visible{outline:3px solid #ffd34d;outline-offset:1px;}
 .abub .ab.tuthl{box-shadow:0 0 0 3px #ffd23e,0 0 12px #ffd23e;}
+.abub.sprask{grid-template-columns:1fr 1fr;} .sprask .livetrack{grid-column:1/-1;display:block;height:8px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden;} .sprask .livefill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4cd37b,#ffd166);}   /* v908 : le choix du sprint dans une course a la rondelle libre */
+.sprask .ab b{font-size:13px;}
 /* v747 : TENIR le doigt sur un autre joueur : la meme bande (.hold) avec un titre (.abt) et l'anneau jaune (#hring) sur le joueur vise */
 .abub .abt{grid-column:1/-1;font-family:var(--pxu);font-weight:800;font-size:10px;color:#ffd23e;padding:0 2px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .abub .abn{grid-column:1/-1;font-family:var(--pxu);font-weight:700;font-size:10px;color:#dbe8f5;text-align:center;line-height:18px;height:18px;}
@@ -1531,6 +1533,7 @@ body:not(.vrink) .thumbx{display:none !important;}
 <div class="setrow"><label>🔊 Sound</label><button class="mbtn sm" id="setSound">—</button></div>
 <div class="setrow"><label>🔈 Sound volume</label><input type="range" id="setVol" min="0" max="1" step="0.05"><span class="setv" id="setVolV"></span></div>
 <div class="setrow"><label>▶️ Live games (slow motion, 35 s)</label><button class="mbtn sm" id="setLive">—</button></div>
+<div class="setrow"><label>⚡ Live: time to choose a sprint</label><input type="range" id="setRaceW" min="1" max="10" step="1"><span class="setv" id="setRaceWV"></span></div>
 <div class="setrow"><label>🎙️ Real sounds only</label><button class="mbtn sm" id="setReal">—</button></div>
 <div class="setrow"><label>🎵 Music</label><button class="mbtn sm" id="setMusic">—</button></div>
 <div class="setrow"><label>🏟️ Arena ambience (crowd)</label><button class="mbtn sm" id="setAmb">—</button></div>
@@ -1795,7 +1798,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v907';
+var GAME_VERSION='v908';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -6847,35 +6850,37 @@ var LR_X={max:4, tie:0.12, side:0.5, turn:0.5, gain:1, vmin:1, head:0.7};
 var LR_TOK=0;
 function looseSpeed0(p){ return Math.max((p && p.mom)||0, (p && p._skatedThisAction) ? skatedMom(p) : 0); }
 // v907 (Maxime et Alex, decision 7) : le trajet PERMIS vers la rondelle, virages compris : la ligne la plus simple, sinon le plus rapide des trajets courbes de sa portee ; null = aucun (l'estimation d'avant)
-function looseRoute(p, L){
+function looseRoute(p, L, spr){
   if(!contOn() || (p.c===L.c && p.r===L.r)) return null;
   var m=Math.max(0, Math.min(6, Math.round(looseSpeed0(p)))), st={mom:m, vel:m ? (p.vel||facingOf(p)) : null, run:p._run, back:!!p._back}, from=[{c:p.c, r:p.r}];
   function busy(c, r){ var o=pieceAt(c, r); return !!(o && o.id!==p.id && !raceLate(o.id)); }
-  function timed(path){ var T=arrTimes(p, from.concat(path), st); return {n:path.length, t:T[T.length-1]}; }
+  function timed(path){ var T=arrTimes(p, from.concat(path), spr ? Object.assign({}, st, {spr:true}) : st); return {n:path.length, t:T[T.length-1]}; }
   var w=inTry(p, p.c, p.r, L.c, L.r, st, true); if(w && !w.path.some(function(q){ return busy(q.c, q.r); })) return timed(w.path);
   var M=inReach(p, p.c, p.r, st, busy, true), best=null;
   for(var i=0;i<M.length;i++){ if(M[i].c!==L.c || M[i].r!==L.r || !M[i].path) continue; var x=timed(M[i].path); if(!best || x.t<best.t) best=x; }
   return best; }
 // v907 : chaque course dans le fichier du match (k:'race') : tous les patineurs a 7 cases ou moins qui pouvaient partir, in:1 = dans la course ; de quoi juger plus tard une course jusqu'a 7 cases
-function raceRec(L, first, cands, win, tie){
+function raceRec(L, first, cands, win, tie, sp){
   if(!S.match) return; var out=[];
   for(var i=0;i<S.pieces.length;i++){ var p=S.pieces[i], cd=null; if(!p.onIce || p.type!=='sk') continue;
     for(var j=0;j<cands.length;j++) if(cands[j].p===p) cd=cands[j];
     var d=Math.max(Math.abs(p.c-L.c), Math.abs(p.r-L.r)), R=null;
     if(!cd){ if(d<1 || d>POKE_AHEAD.race || isDown(p) || dropFrom(p) || battleHolds(p) || (S._bothDown && S._bothDown.indexOf(p.id)>=0) || (first && p.id===S._looseLoser) || stxNoTurn(p, L)) continue;
       var pb=pathBlocked(p, L.c, L.r); if(pb.spot.c!==L.c || pb.spot.r!==L.r) continue; }
-    R=looseRoute(p, L); if(!cd && !R && !raceCan(p, L, L)) continue; out.push({id:p.id, d:d, n:R ? R.n : null, t:Math.round((cd ? cd.eta : looseEta(p, L))*100)/100, in:cd ? 1 : 0}); }
+    R=looseRoute(p, L); if(!cd && !R && !raceCan(p, L, L)) continue; out.push({id:p.id, d:d, n:R ? R.n : null, t:Math.round((cd ? (cd.nat!=null ? cd.nat : cd.eta) : looseEta(p, L))*100)/100, in:cd ? 1 : 0}); }
   if(!out.length) return; out.sort(function(a, b){ return a.t-b.t; });
-  matchRec('race', {c:L.c, r:L.r, max:pokeRaceMax(L), win:win ? win.id : null, tie:tie ? 1 : 0, turn:S.turn, run:out}); }
-function looseEta(p, L){   // temps pour arriver sur la case : 1/v par case, v part de son elan (vers la rondelle : tout ; de cote : la moitie ; derriere : 0 + demi-tour), +gain par case jusqu'a son plafond
+  var rec={c:L.c, r:L.r, max:pokeRaceMax(L), win:win ? win.id : null, tie:tie ? 1 : 0, turn:S.turn, run:out};
+  if(sp) rec.spr=sp.filter(function(x){ return x.offer; }).map(function(x){ var o={id:x.p.id, who:x.who, t:Math.round(x.ts*100)/100, cost:Math.round(x.cost), go:x.go ? 1 : 0}; if(x.ms!=null) o.ms=x.ms; if(x.auto) o.auto=1; return o; });   // v908 : chaque offre de sprint et sa reponse (who : you / ai ; auto : le delai est passe)
+  matchRec('race', rec); }
+function looseEta(p, L, spr){   // temps pour arriver sur la case : 1/v par case, v part de son elan (vers la rondelle : tout ; de cote : la moitie ; derriere : 0 + demi-tour), +gain par case jusqu'a son plafond
   var dc=L.c-p.c, dr=L.r-p.r, d=Math.max(Math.abs(dc), Math.abs(dr)); if(!d) return 0;
-  var _rt=looseRoute(p, L); if(_rt) return _rt.t;   // v907 : le vrai trajet
+  var _rt=looseRoute(p, L, spr); if(_rt) return _rt.t;   // v907 : le vrai trajet
   var v=looseSpeed0(p), t=0;
   if(v>0){ var hv=p.vel||facingOf(p), vl=Math.hypot(hv.dc||0, hv.dr||0), dl=Math.hypot(dc, dr), dot=(vl && dl) ? ((hv.dc||0)*dc+(hv.dr||0)*dr)/(vl*dl) : 1;
     if(dot>LR_X.head){ } else if(dot>=0){ v=v*LR_X.side; } else { v=0; t=LR_X.turn; } }
   if(contOn()){   // v879 : les memes unites que la course (arrTimes) : son profil de vitesse en ligne droite vers la rondelle, vitesse de depart = celle d'ci-dessus
     var _ln=lineCells(p.c, p.r, L.c, L.r), _hd={dc:Math.sign(dc), dr:Math.sign(dr)}, _m0=Math.max(0, Math.min(6, Math.round(v)));
-    var _T=arrTimes(p, [{c:p.c, r:p.r}].concat(_ln), {mom:_m0, vel:_m0 ? _hd : null, run:3, back:false}); return t+_T[_T.length-1]; }
+    var _T=arrTimes(p, [{c:p.c, r:p.r}].concat(_ln), {mom:_m0, vel:_m0 ? _hd : null, run:3, back:false, spr:!!spr}); return t+_T[_T.length-1]; }
   var cap=Math.max(LR_X.vmin, ceilingMom(p)); v=Math.max(LR_X.vmin, v);
   for(var k=0;k<d;k++){ t+=1/v; v=Math.min(cap, Math.max(LR_X.vmin, v+LR_X.gain)); }
   return t; }
@@ -6903,16 +6908,77 @@ function looseRace(L, first, onDone){   // rend true si la course est partie (S.
     cands.push({p:p, eta:looseEta(p, L)}); }
   if(!cands.length){ if(first) raceRec(L, first, cands, null, false); return false; }   // v907 : note aussi une rondelle libre sans course
   cands.sort(function(a,b){ return a.eta-b.eta; });
-  // v900 : personne ne sprinte dans cette course automatique : l'humain ne l'a pas demande, l'ordi n'a donc pas ce droit non plus (memes regles pour les deux)
+  S.animating=true; S.planResume=null; S.planNext=null; clearSel();
+  var sp=raceSprints(L, cands), me=null;   // v908 : le sprint, seulement s'il peut changer le resultat ; l'ordi decide (et c'est verrouille) AVANT que le bouton s'affiche
+  if(sp) sp.forEach(function(x){ if(!x.offer) return; if(raceIsYou(x)){ x.who='you'; me=x; } else { x.who='ai'; x.go=raceAiGo(x); } });
+  if(me) raceAskOpen(L, me, sp[0]===me ? sp[1] : sp[0], function(){ raceGo(L, first, cands, sp, onDone); });
+  else raceGo(L, first, cands, sp, onDone);
+  return true; }
+// ===== v908 : LE SPRINT DANS LA COURSE A LA RONDELLE LIBRE (Maxime et Alex, 2026-12-29 : D et E) =====
+// Par defaut, personne ne sprinte. Le jeu compare quatre cas (personne, lui, l'autre, les deux) avec ce que tout le monde voit ; il ne lit aucun choix. Il propose le sprint au meilleur coureur de
+// chaque equipe seulement si, dans au moins un cas, son sprint ameliore son resultat (il gagne, il fait un duel, ou il garde une avance que l'autre peut lui prendre). Les deux choix se voient ensemble.
+var RACE_ASK=null, RACE_WAIT=3, RACE_DRIFT=0.45;   // RACE_WAIT : secondes reelles pour choisir en Live (Settings) ; RACE_DRIFT : la part du chemin faite au ralenti pendant ce temps
+try{ var _rw=parseInt(localStorage.getItem('hjRaceWait'), 10); if(_rw>=1 && _rw<=10) RACE_WAIT=_rw; }catch(e){}
+function raceOut(t, o, pair){ return (pair && Math.abs(o-t)<=ARR.tie) ? 1 : (t<o ? 2 : 0); }   // 2 premier, 1 duel, 0 deuxieme
+function raceSprints(L, cands){   // cands : dans l'ordre d'arrivee ; null = une seule equipe court, ou aucun sprint ne change quelque chose
+  if(!contOn() || S.vsHuman) return null; var a=cands[0], z=null; for(var i=1;i<cands.length;i++) if(cands[i].p.team!==a.p.team){ z=cands[i]; break; }
+  if(!z) return null;
+  var ca=raceCell(a.p, L, {}), tk={}; if(ca) tk[ca.c+','+ca.r]=1; var pair=!!(ca && raceCell(z.p, L, tk));
+  var X=[a, z].map(function(x){ var p=x.p, can=sprOK(p); return {p:p, t:x.eta, can:can, ts:can ? looseEta(p, L, true) : x.eta, cost:can ? sprCost(p, looseSpeed0(p)) : 0, le:can && sprLast(p), offer:false, go:false}; });
+  X.forEach(function(x, k){ var o=X[1-k]; x.nn=raceOut(x.t, o.t, pair); x.sn=raceOut(x.ts, o.t, pair); x.ns=raceOut(x.t, o.ts, pair); x.ss=raceOut(x.ts, o.ts, pair);
+    x.offer=x.can && (x.sn>x.nn || (o.can && x.ss>x.ns)); });
+  return (X[0].offer || X[1].offer) ? X : null; }
+function raceIsYou(x){ return x.p.team===HUMAN_TEAM && !S.autoSim; }
+function raceAiGo(x){ var p=x.p, late=aiSprLate(); if(!souOn(p)) return true; return x.le ? late : souOf(p)>=(late ? SPR.aiBig : SPR.aiMin); }   // les memes limites d'endurance que ses autres sprints (v900, v902)
+function raceAskOpen(L, me, op, go){
+  var wait=liveOn() ? RACE_WAIT : null, A={s0:S, per:S.period, L:L, me:me, op:op, go:go, wait:wait, left:wait, last:Date.now(), t0:Date.now(), vis:null, sent:false};
+  if(wait){ A.vis={}; [me.p, op.p].forEach(function(p){ var a=cgVisPos(p); A.vis[p.id]={a:a, b:{c:a.c+(L.c-a.c)*RACE_DRIFT, r:a.r+(L.r-a.r)*RACE_DRIFT}}; }); }   // Live : les deux partent au ralenti vers la rondelle
+  RACE_ASK=A; cineExit(); setHint('Race to the puck: sprint or skate?'); sfx('tick'); render(); renderPlanBar(); }
+function raceVis(id){ return (RACE_ASK && RACE_ASK.s0===S && RACE_ASK.vis && RACE_ASK.vis[id]) || null; }
+function raceAskClose(){ RACE_ASK=null; var el=document.getElementById('sprAsk'); if(el && el.parentNode) el.parentNode.removeChild(el); }
+function raceAskTick(){   // chaque dixieme (clockTick), jamais en pause ; le chrono du match attend
+  var A=RACE_ASK, now=Date.now(); if(!A) return;
+  if(A.s0!==S || S.gameEnded || S.period!==A.per || S.puckOwner || !S.puckLoose || S.puckLoose.c!==A.L.c || S.puckLoose.r!==A.L.r){ raceAskClose(); if(A.s0===S){ S.animating=false; render(); } return; }
+  if(S.autoSim){ raceAnswer(false, true); return; }
+  if(A.wait){ A.left-=Math.min(0.5, (now-A.last)/1000); A.last=now; if(A.left<=0){ raceAnswer(false, true); return; } raceAskBar(); } }
+function raceAskBar(){ var A=RACE_ASK, f=document.querySelector('#sprAsk .livefill'); if(f && A && A.wait) f.style.width=(Math.max(0, A.left/A.wait)*100).toFixed(1)+'%'; }
+function raceAnswer(yes, auto){
+  var A=RACE_ASK; if(!A || A.s0!==S || (S.paused && !auto)) return; A.me.go=!!yes; A.me.ms=Date.now()-A.t0; if(auto) A.me.auto=1;
+  if(A.vis) for(var id in A.vis){ var p=byId(id), v=A.vis[id], u=Math.max(0, Math.min(1, 1-A.left/A.wait)); if(p) p._vo={dc:v.a.c+(v.b.c-v.a.c)*u-p.c, dr:v.a.r+(v.b.r-v.a.r)*u-p.r, c:p.c, r:p.r}; }   // il continue d'ou il est vu
+  raceAskClose(); setHint(''); A.go(); }
+function raceAskLines(me, op){   // les quatre cas, en clair : seulement ce que tout le monde voit
+  var W=['second', 'a battle', 'first'], who=op.p.name;
+  function ln(k, a, b){ return k+': '+W[a]+((op.can && b!==a) ? '. If '+who+' sprints: '+W[b] : '')+'.'; }
+  return [ln(me.le ? 'LAST EFFORT' : 'SPRINT', me.sn, me.ss), ln('SKATE', me.nn, me.ns)]; }
+function renderRaceAsk(bw){
+  var el=document.getElementById('sprAsk'), A=RACE_ASK; if(!A || A.s0!==S || S.paused){ if(el && el.parentNode) el.parentNode.removeChild(el); return; }
+  if(!el){ el=document.createElement('div'); el.id='sprAsk'; el.className='abub hold sprask';
+    var ti=document.createElement('div'); ti.className='abt'; ti.textContent=(A.me.p.name+' \u2192 race to the puck').toUpperCase(); el.appendChild(ti);
+    if(A.wait){ var br=document.createElement('span'); br.className='livetrack'; br.innerHTML='<span class="livefill"></span>'; el.appendChild(br); }
+    [[true, A.me.le ? 'LAST EFFORT' : 'SPRINT', souOn(A.me.p) ? '\u2212'+Math.round(A.me.cost)+' endurance' : '', '#1f6fb2'], [false, 'SKATE', 'no cost', '#3a4d63']].forEach(function(B){
+      var b=document.createElement('button'); b.type='button'; b.className='ab'; b.setAttribute('data-k', B[0] ? 'sprint' : 'skate'); b.style.background=B[3]; b.style.color='#fff'; b.style.height='46px';
+      var wd=document.createElement('b'); wd.textContent=B[1]; b.appendChild(wd); if(B[2]){ var sm=document.createElement('small'); sm.textContent=B[2]; b.appendChild(sm); }
+      b.onclick=function(ev){ if(ev && ev.stopPropagation) ev.stopPropagation(); raceAnswer(B[0], false); }; el.appendChild(b); });
+    raceAskLines(A.me, A.op).forEach(function(t){ var n=document.createElement('div'); n.className='abn abm'; n.textContent=t; el.appendChild(n); }); }
+  var bb=document.getElementById('botbar'), gb=document.getElementById('tbGo');
+  if(isVRink() && bb && gb && gb.parentNode===bb){ el.classList.add('inpanel'); if(el.nextSibling!==gb || el.parentNode!==bb) bb.insertBefore(el, gb); el.style.width=el.style.left=el.style.top=''; }
+  else { el.classList.remove('inpanel'); if(el.parentNode!==bw) bw.appendChild(el); var B=bw.getBoundingClientRect(), W=B.width||bw.clientWidth||390, H=B.height||bw.clientHeight||560; el.style.width=Math.min(460, Math.max(120, W-16))+'px'; el.style.left=Math.max(8, (W-Math.min(460, W-16))/2)+'px'; el.style.top=Math.max(2, H-6-(el.offsetHeight||120))+'px'; }
+  raceAskBar(); orbitFit(); }
+function raceGo(L, first, cands, sp, onDone){
+  var i, sprs=[]; if(sp) sp.forEach(function(x){ if(!x.go) return; sprs.push(x); for(var j=0;j<cands.length;j++) if(cands[j].p===x.p){ cands[j].nat=cands[j].eta; cands[j].eta=x.ts; } }); if(sprs.length) cands.sort(function(a,b){ return a.eta-b.eta; });
+  var at={}; sprs.forEach(function(x){ at[x.p.id]={c:x.p.c, r:x.p.r, mom:looseSpeed0(x.p)}; });
   var w=cands[0], rv=null; for(i=1;i<cands.length;i++){ if(cands[i].p.team!==w.p.team){ rv=cands[i]; break; } }
   var tie=!!(rv && rv.eta-w.eta <= (contOn() ? ARR.tie : LR_X.tie*w.eta)), taken={}, ca=null, cb=null;   // v879 : glisse continue : une fenetre FIXE (la meme partout), pas un pourcentage
   if(tie){ ca=raceCell(w.p, L, taken); if(ca) taken[ca.c+','+ca.r]=1; cb=ca ? raceCell(rv.p, L, taken) : null; if(!ca || !cb) tie=false; }
-  raceRec(L, first, cands, tie ? null : w.p, tie);   // v907
-  var tok=++LR_TOK; S.animating=true; S.planResume=null; S.planNext=null; clearSel();
-  if(tie){ raceSkate(w.p, ca.c, ca.r); raceSkate(rv.p, cb.c, cb.r);
+  raceRec(L, first, cands, tie ? null : w.p, tie, sp);   // v907
+  var tok=++LR_TOK, rc=(!tie && rv) ? raceCell(rv.p, L, {}) : null; sprs.forEach(function(x){ x.p._spr=true; });   // v908 : apres avoir choisi les cases : le sprint change le temps, jamais les limites de la course
+  function pay(){ sprs.forEach(function(x){ var p=x.p, o=at[p.id]; p._spr=false; if(p.c!==o.c || p.r!==o.r) sprPay(p, o.mom); }); }   // v908 : les deux sprints se voient ensemble ; meme cout que partout
+  if(tie){ raceSkate(w.p, ca.c, ca.r); raceSkate(rv.p, cb.c, cb.r); pay();
     pushLog('<b>'+w.p.name+'</b> and <b>'+rv.p.name+'</b> get there together.'); }
   else { raceSkate(w.p, L.c, L.r);
-    if(rv){ var rc=raceCell(rv.p, L, {}); if(rc) raceSkate(rv.p, rc.c, rc.r); } }
+    if(rc) raceSkate(rv.p, rc.c, rc.r);
+    pay(); }
+  [w, rv].forEach(function(x){ var p=x && x.p, v=p && p._vo; if(v && !(S.slides && S.slides[p.id])){ p._vo=null; S.slides=S.slides||{}; S.slides[p.id]={dx:v.dc, dy:v.dr}; } });   // v908 : il est parti au ralenti mais aucune case libre : il revient en douceur
   render();
   setTimeout(function(){
     if(tok!==LR_TOK || S.puckOwner || !S.puckLoose || S.gameEnded){ S.animating=false; render(); return; }
@@ -6925,8 +6991,7 @@ function looseRace(L, first, onDone){   // rend true si la course est partie (S.
     sfx('catch'); render();
     if(ot){ triggerOffside(ot, w.p.r); return; }
     onDone(w.p);
-  }, TEMPO.slide);
-  return true; }
+  }, TEMPO.slide); }
 // v497 (choix du concepteur : « le gagnant la garde toujours ») : pendant une bataille, la rondelle libre est RESERVEE aux
 // deux joueurs qui se la disputent -- un autre (glisse, course, ramasse) ne la prend pas. Vrai pour p hors de la paire.
 function battleHolds(p){
@@ -7709,7 +7774,7 @@ function renderThumbBar(){
   var loose=!atk && !dc && !res && S.puckLoose && !S.puckOwner && !S.faceoff && !S.gameEnded;   // v413 : phase de rondelle libre
   if(loose){   // la ligne d'aide est masquee en glace verticale : la consigne passe par la barre du pouce
     var mine=(S.turn===HUMAN_TEAM);
-    top.innerHTML='<div class="tbhint tbloose">'+tbEsc(mine ? 'Loose puck — your move: tap a player, then a square. Skate onto the puck to take it.' : ('Loose puck — the '+TEAM_NAME[AI_TEAM]+' move...'))+'</div>';
+    top.innerHTML='<div class="tbhint tbloose">'+tbEsc(RACE_ASK ? 'Race to the puck: sprint or skate?' : mine ? 'Loose puck — your move: tap a player, then a square. Skate onto the puck to take it.' : ('Loose puck — the '+TEAM_NAME[AI_TEAM]+' move...'))+'</div>';
     top.style.display='flex'; go.innerHTML=''; go.style.display='none'; return; }
   if(!atk && !dc && !res){ top.style.display='none'; go.style.display='none'; top.innerHTML=''; go.innerHTML=''; return; }
   if(res){ renderResolveBar(top, go, S.currentSeq); return; }
@@ -11819,6 +11884,7 @@ function clockTick(){
   if(TEMPO_W.f!==1 && Date.now()>TEMPO_W.until) tempoSet(1);
   if(S.tut){ paintClock(); return; }   // v451 : lecon -- aucun minuteur ne tourne
   if(S.paused || WHY_ON){ paintClock(); return; }
+  if(RACE_ASK){ raceAskTick(); paintClock(); return; }   // v908 : le choix du sprint : le chrono du match attend
   if(S.defCommit){
     if(!clockPaused()){
       if(gkTimerOn()){   // v496 : le minuteur seulement contre un vrai joueur ; la fin de periode (0:00) reste ; v498 : ou un gardien a la rondelle
@@ -11893,7 +11959,7 @@ twEvery(function(){
   if(S.so){ _animSince=0; _stuckSince=0; return; }   // v536 : la fusillade attend ton choix ou ta glissade : ce n'est pas un blocage
   // une animation figee plus de 4 s SANS AUCUN PROGRES est un blocage (v405 : plus seulement « animation en cours »)
   if(S.animating){
-    if(S._replay3d || (S.foWait && !S.foWait.done)){ _animSince=0; _stuckSig=''; return; }   // v574 : une attente de la 3D (reprise du but, mise au jeu : jusqu'a 5,5 s), qui a sa propre fin -- avant, le filet la coupait a 4 s (15 « Play unfreezes » dans 2 matchs du concepteur) et rendait la main en pleine action
+    if(RACE_ASK || S._replay3d || (S.foWait && !S.foWait.done)){ _animSince=0; _stuckSig=''; return; }   // v574 : une attente de la 3D (reprise du but, mise au jeu : jusqu'a 5,5 s), qui a sa propre fin -- avant, le filet la coupait a 4 s (15 « Play unfreezes » dans 2 matchs du concepteur) et rendait la main en pleine action
     _stuckSig='';   // v455 : un blocage se mesure depuis la FIN de la derniere animation (avant : le compteur gardait l'heure d'avant l'animation et coupait une sequence vivante si l'etat d'apres ressemblait a l'etat d'avant -- ex. Retry d'une lecon)
     var _ps=progressSig();
     if(!_animSince || _ps!==_animSig){ _animSince=Date.now(); _animSig=_ps; }
@@ -13906,7 +13972,8 @@ function render(){
       if(_sl) pawn.classList.add('landed');
       var _ld=liveDriftOf(p.id);   // v798 : Live : il glisse DOUCEMENT vers sa case, sur tout le temps qui reste avant son instant (delai negatif = on reprend ou il en est)
       if(!in3 && _ld && !_ld.idle && pawn.animate && !S.paused){ try{ var _le=liveElapsed(), _a0=_ld.cg ? cgVisPos(p) : liveVisAt(_ld,_le), _a1=liveVisEnd(_ld), _left=_ld.cg ? Math.max(1, (LIVE_SECS-_le)*1000) : Math.max(1, (_ld.L*_ld.T-_le)*1000); pawn.animate([{transform:'translate('+((_a0.c-p.c)*122)+'%,'+((_a0.r-p.r)*122)+'%)'}, {transform:'translate('+((_a1.c-p.c)*122)+'%,'+((_a1.r-p.r)*122)+'%)'}], {duration:_left, easing:'linear', fill:'forwards'}); }catch(e){} }   /* v800 : continu, a sa vraie vitesse (1 case par T) */
-      if(!in3 && !_ld && !_sl && p.type==='sk' && cgVisOn()){ var _vo2=cgOff(p); if(_vo2) pawn.style.translate=(_vo2.dc*122)+'% '+(_vo2.dr*122)+'%'; }   /* v877 : Live + glisse continue : il est vu un peu devant sa case (apres le GO aussi : rien ne recule) */
+      var _rv2=raceVis(p.id); if(!in3 && _rv2 && pawn.animate && !S.paused){ try{ var _ru=1-RACE_ASK.left/RACE_ASK.wait, _rx=(_rv2.b.c-_rv2.a.c), _ry=(_rv2.b.r-_rv2.a.r); pawn.animate([{transform:'translate('+((_rv2.a.c+_rx*_ru-p.c)*122)+'%,'+((_rv2.a.r+_ry*_ru-p.r)*122)+'%)'}, {transform:'translate('+((_rv2.b.c-p.c)*122)+'%,'+((_rv2.b.r-p.r)*122)+'%)'}], {duration:Math.max(1, RACE_ASK.left*1000), easing:'linear', fill:'forwards'}); }catch(e){} }   /* v908 */
+      if(!in3 && !_ld && !_sl && !_rv2 && p.type==='sk' && cgVisOn()){ var _vo2=cgOff(p); if(_vo2) pawn.style.translate=(_vo2.dc*122)+'% '+(_vo2.dr*122)+'%'; }   /* v877 : Live + glisse continue : il est vu un peu devant sa case (apres le GO aussi : rien ne recule) */
       if(!in3) pawn.innerHTML='<img class="simg" src="'+(p.type==='g'?SPRITES_G:SPRITES)[p.team+spriteKeyHand(p)]+'" alt="">';
       if(!in3 && p.type==='sk' && p.team===HUMAN_TEAM && p.onIce && souOn(p)){ var _sv=Math.round(souOf(p)), _sm=souMaxOf(p), _sr=document.createElement('div');   // v716 : l'anneau de souffle sous mes patineurs (se vide comme une horloge ; vert / orange / rouge)
         _sr.className='souring'; _sr.setAttribute('data-lv', souWiped(p) ? 'red' : souLevel(_sv)); _sr.setAttribute('data-sou', String(_sv)); _sr.setAttribute('data-max', String(_sm)); _sr.style.setProperty('--sou', String(_sv)); _sr.setAttribute('style', 'background:conic-gradient(var(--souc) '+(_sv*3.6)+'deg, rgba(10,30,50,.28) 0)'); pawn.appendChild(_sr); }
@@ -14258,7 +14325,7 @@ function orbitPlace(P, bw, bh, W, H, obst, cen){
       if(!e || ov<e.ov || (ov===e.ov && md>e.md)) e={x:ex, y:ey, ov:ov, md:md}; } }
   return {x:e ? e.x : m, y:e ? e.y : m, edge:true};
 }
-function orbitFit(){ var bb=document.getElementById('botbar'); if(!bb) return; var ab=document.getElementById('abub'), tt=document.getElementById('tbTop'), sg=bb.clientHeight+'|'+(ab ? ab.getAttribute('data-k') : '')+'|'+(tt ? tt.children.length+','+tt.textContent.length : ''); if(sg===bb._fit) return; bb._fit=sg;   /* la camera rappelle renderOrbit a chaque image : on ne remesure que si le contenu change */
+function orbitFit(){ var bb=document.getElementById('botbar'); if(!bb) return; var ab=document.getElementById('abub'), tt=document.getElementById('tbTop'), sg=bb.clientHeight+'|'+(document.getElementById('sprAsk') ? 'spr' : '')+'|'+(ab ? ab.getAttribute('data-k') : '')+'|'+(tt ? tt.children.length+','+tt.textContent.length : ''); if(sg===bb._fit) return; bb._fit=sg;   /* la camera rappelle renderOrbit a chaque image : on ne remesure que si le contenu change */
   bb.classList.remove('tight'); if(isVRink() && document.querySelector('#botbar > .inpanel') && bb.scrollHeight>bb.clientHeight+1) bb.classList.add('tight'); }   // v832 : le panneau du bas deborde : mode serre
 function orbitClear(){ var el=document.getElementById('abub'); if(el && el.parentNode) el.parentNode.removeChild(el); var rg=document.getElementById('hring'); if(rg && rg.parentNode) rg.parentNode.removeChild(rg); }
 // v747 (sa question : « si je tiens le coequipier au lieu d'appuyer, il apparait les options ») : TENIR le doigt ~0,5 s sur un AUTRE joueur, son joueur
@@ -14429,7 +14496,7 @@ function orbitDefFlag(){   // la barre de l'embuscade cache ses ordres quand ils
   var db=document.getElementById('defbar'); if(!db) return; var s=orbitSubject(); db.classList.toggle('abubd', !!(s && s.def)); }
 function renderOrbit(){
   var bw=document.querySelector('.boardwrap'); if(!bw) return;
-  orbitDefFlag();
+  orbitDefFlag(); renderRaceAsk(bw);   // v908
   if(S._bb){ orbitClear(); return; }   // v756 : la bulle du banc est ouverte : jamais avec la bulle d'actions
   var sub=orbitSubject(), id=sub ? sub.p.id : null;
   if(S._orbitSeen!==id){ S._orbitSeen=id; S._orbitShut=null; S._orbitMore=false; }   // un autre joueur (ou plus personne) : la bulle se rouvre, repliee
@@ -14652,6 +14719,7 @@ function hj3dSlides(sl){   // glissements de ce render (S.slides : decalage depa
   return out;
 }
 function hj3dLiveSlides(out){   // v798 : Live : la glisse lente des patineurs a pleine vitesse (de leur case a la suivante, sur le temps qui reste) -- envoyee une seule fois
+  if(RACE_ASK && RACE_ASK.s0===S && RACE_ASK.vis && !RACE_ASK.sent){ RACE_ASK.sent=true; for(var ri in RACE_ASK.vis){ var rq=RACE_ASK.vis[ri]; out[ri]={pts:[[rq.a.c, rq.a.r],[rq.b.c, rq.b.r]], ms:Math.max(200, RACE_ASK.left*1000)}; } return out; }   // v908 : une seule fois
   var L=S._liveSl3d; if(!L || !(S.planning || S.defCommit)) return out; S._liveSl3d=null; var e=liveElapsed()*1000;
   for(var id in L){ if(out[id] || !liveDriftOf(id)) continue; var d=S.liveDrift[id]; if(d.idle) continue;
     if(d.cg){ var _gp=byId(id), _vp=cgVisPos(_gp), _e1=d.end; if(_gp && (Math.abs(_vp.c-_e1.c)>0.02 || Math.abs(_vp.r-_e1.r)>0.02)) out[id]={pts:[[_vp.c, _vp.r],[_e1.c, _e1.r]], ms:Math.max(200, (LIVE_SECS*1000)-e)}; continue; }   // v877 : de ou il est vu maintenant jusqu'ou il sera vu a la fin, sur le temps qui reste
@@ -14694,6 +14762,7 @@ function hj3dSnapshot(slides){
     if(goalieTrav(q)) pl.trav=1;   /* v689 : le gardien patine vers son banc / son filet : la 3D le laisse glisser */
     if(q.type==='g') pl.gs=(gkStyle(q)==='butterfly'?'b':'s');   /* v585 : son style, pour ses gestes 3D */   /* v660 : cm et lb -> la 3D dessine sa hauteur et sa largeur (patineurs) */
     var _ld3=liveDriftOf(q.id); if(_ld3){ if(_ld3.idle) pl.lst=1; else { var _ve=liveVisEnd(_ld3); pl.c=_ve.c; pl.r=_ve.r; pl.lst=2; } }
+    else if(raceVis(q.id)){ var _rv3=raceVis(q.id).b; pl.c=_rv3.c; pl.r=_rv3.r; pl.lst=2; }   /* v908 : la course au ralenti pendant le choix du sprint */
     else if(cgVisOn() && !q._gpark){ var _vo3=cgOff(q); if(_vo3){ pl.c+=_vo3.dc; pl.r+=_vo3.dr; } }   /* v877 : Live + glisse continue : sa vraie place a l'ecran (la fraction de case que sa glisse a deja faite) ; au GO il part d'ici */   /* v800 : Live : la 3D le voit deja ou sa derive finit (il y glisse en continu, voir slides) ; un arrete : lst = 1, petits pas sur place ; v826 : lst = 2, il glisse au ralenti -> ses chevrons restent (sa vraie vitesse) */
     players.push(pl); }   /* v577 : sa position (mes joueurs) */   /* v565 : son elan (la 3D ne freine qu'a 0) */   /* v529 : la recette */
   var tip=routeTip(), focus=vFocusCol();
@@ -15149,7 +15218,8 @@ setInterval(musicSync, 400);
 function mmQuickPlay(){ if(matchAsk(mmQuickPlay)) return;   /* v499 : une partie sauvegardee -> on demande d'abord */ playPickOpen('quick'); return;   /* v743 : le meme choix des equipes de la ligue */ TIPS_ARMED=true;   /* v456 */ _hide('mainMenu'); _hide('settingsPanel'); if(!draftIsOpen()) newGame('A'); MSAVE_ON=true; S.pgArm=true; autoStratDraft(); autoFillDraft(); confirmDraft(); }   // saute tout : stratégies auto + alignement optimal -> face-off direct
 function mmPlay(){ if(matchAsk(mmPlay)) return;   /* v499 */ playPickOpen(); return;   /* v743 : d'abord le choix des deux equipes de la ligue */ TIPS_ARMED=true;   /* v456 */ _hide('mainMenu'); _hide('settingsPanel'); if(!draftIsOpen()) newGame('A'); MSAVE_ON=true; S.pgArm=true; tipTrigger('draft'); tipFlush(); }   // draft manuel
 function loadSettings(){ try{ var g=localStorage.getItem('hjGoal'); if(g!==null) SHOT_BOOST=parseFloat(g); var w=localStorage.getItem('hjWide'); if(w!==null) WIDE_BASE=parseFloat(w); }catch(e){} }
-function syncSettings(){
+function syncSettings(){ var _rwE=document.getElementById('setRaceW'); if(_rwE){ _rwE.value=RACE_WAIT; document.getElementById('setRaceWV').textContent=RACE_WAIT+' s'; }   // v908
+ 
   var g=document.getElementById('setGoal'); g.value=SHOT_BOOST; document.getElementById('setGoalV').textContent=SHOT_BOOST.toFixed(1)+'x';
   var w=document.getElementById('setWide'); w.value=WIDE_BASE; document.getElementById('setWideV').textContent=Math.round(WIDE_BASE*100)+'%';
   document.getElementById('setSound').textContent=SOUND_ON?'On':'Off';
@@ -15180,6 +15250,7 @@ document.getElementById('setBack').onclick=settingsBack;   // v466
 document.getElementById('btnPauseSettings').onclick=function(){ showSettings(true); };
 document.getElementById('setGoal').oninput=function(){ SHOT_BOOST=parseFloat(this.value); document.getElementById('setGoalV').textContent=SHOT_BOOST.toFixed(1)+'x'; try{localStorage.setItem('hjGoal',SHOT_BOOST);}catch(e){} };
 document.getElementById('setWide').oninput=function(){ WIDE_BASE=parseFloat(this.value); document.getElementById('setWideV').textContent=Math.round(WIDE_BASE*100)+'%'; try{localStorage.setItem('hjWide',WIDE_BASE);}catch(e){} };
+document.getElementById('setRaceW').oninput=function(){ RACE_WAIT=Math.max(1, Math.min(10, parseInt(this.value, 10)||3)); document.getElementById('setRaceWV').textContent=RACE_WAIT+' s'; try{ localStorage.setItem('hjRaceWait', String(RACE_WAIT)); }catch(e){} };   // v908
 document.getElementById('setSound').onclick=function(){ var b=document.getElementById('btnSound'); if(b&&b.onclick) b.onclick.call(b); this.textContent=SOUND_ON?'On':'Off'; };
 document.getElementById('setDiag').onclick=function(){ var b=document.getElementById('btnDiag'); if(b&&b.onclick) b.onclick.call(b); this.textContent=S.diag?'On':'Off'; };
 // v402 : volume general, ambiance d'arena, panneau de test des sons
