@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v908</title>
+<title>Deck 3D v909</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1222,7 +1222,7 @@ body:not(.vrink) .thumbx{display:none !important;}
 .tbhint.tbloose{white-space:normal;color:#ffd166;font-size:14px;line-height:1.3;}   /* v413 : consigne de rondelle libre, en entier */
 .tbslots{display:flex;gap:6px;}
 .tbslot{flex:1 1 0;min-width:0;height:44px;box-sizing:border-box;border-radius:10px;border:1px dashed #2a4262;
-  display:flex;align-items:center;gap:6px;padding:0 7px;color:#9fb6cd;font-family:var(--pxu);font-size:13px;font-weight:700;}
+  display:flex;align-items:center;gap:4px;padding:0 3px;color:#9fb6cd;font-family:var(--pxu);font-size:13px;font-weight:700;}   /* v909 : marges serrees : la place va aux mots */
 .tbslot.done{border:1px solid #2fb3a8;background:#123a3a;color:#bfeae4;}
 .tbslot.cur{border:2px solid #ffd23e;background:#2a2408;color:#ffd23e;}
 .tbslot .tbn{font-family:var(--pxd);font-size:9px;color:#6f8aa6;}
@@ -1231,7 +1231,8 @@ body:not(.vrink) .thumbx{display:none !important;}
 .tbslot .tbchip.A{background:#2f5e8c;} .tbslot .tbchip.B{background:#9a3c4f;}
 .tbslot.empty .tbchip{border:2px dashed #2a4262;background:none;}
 .tbslot .tbw.spr{font-size:9px;}   /* v900 : SPRINT sur une seule ligne */
-.tbslot .tbw{white-space:normal;overflow:hidden;min-width:0;font-size:12px;line-height:1.1;max-height:2.3em;overflow-wrap:anywhere;}   /* v396 : « Skate + Shoot » sur 2 lignes */
+.tbslot .tbw{white-space:normal;overflow:hidden;min-width:0;font-size:12px;line-height:1.1;max-height:40px;}
+.vrink .botbar.tight .tbslot .tbw{max-height:31px;}   /* v396 : « Skate + Shoot » sur 2 lignes ; v909 : 3 lignes au besoin, mots entiers (tbFit choisit la taille) */
 /* v751 : la rangee CHANGE sous les cases du plan */
 .tbslot.chg{border-color:#7fd8cf;} .tbslot .tbchgi{color:#ffd23e;font-size:16px;font-weight:800;line-height:1;flex:0 0 auto;}
 /* v756 : la languette BENCH au bord de l'ecran cote banc + la bulle des lignes (le style de la bulle d'actions : .abub) */
@@ -1798,7 +1799,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v908';
+var GAME_VERSION='v909';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -6659,7 +6660,7 @@ function cgBrakeDef(id){   // BRAKE sur le defenseur choisi = son choix du rang 
   if(pk && pk.defId===id){ pk.brake=true; }
   else if(defCount(dc)<PLAN_N){ dc.picks.push({defId:id, kind:'move', toC:st.c, toR:st.r, order:null, brake:true, stay:true}); dc.lastIdx=dc.picks.length-1; }
   else return;
-  dc.pendingMove={toC:st.c, toR:st.r, stay:true}; dc.extend=false;
+  dc.pendingMove={toC:st.c, toR:st.r, stay:true, brk:true}; dc.extend=false;   // v909 : brk : la ligne du bas dit « brakes »
   S.moves=cgAsProj(p, {c:st.c, r:st.r, mom:inf.w, vel:st.vel, run:0, back:false}, function(){ return defMovesFor(p, p.c, p.r); });
   setHint(inf.short ? ('Not enough endurance: he stops '+Math.round(inf.far)+' squares farther. Pick a square or an action, or Done.') : ('Brakes: −'+Math.round(inf.pay)+' endurance, stops here. Pick a square or an action, or Done.'));
   render(); renderDefBar(); }
@@ -7741,6 +7742,14 @@ function tbSlot(i, id, what, st){
   var p=id?byId(id):null;
   return '<div class="tbslot '+st+'"><span class="tbn">'+(i+1)+'</span>'+(p?'<span class="tbchip '+p.team+'">'+tbEsc(p.label)+'</span>':'<span class="tbchip"></span>')+'<span class="tbw'+(/^(SPRINT|LAST EFFORT)/.test(what)?' spr':'')+'">'+tbEsc(what)+'</span></div>';
 }
+var TB_FIT={};   // v909 : la taille trouvee pour un texte (cle : texte, largeur d'ecran, nombre de cases)
+function tbFit(box){   // v909 : les mots de l'action sont entiers : la plus grande taille qui entre, de 12 a 8 px (SPRINT / LAST EFFORT, en majuscules : 9 a 7) (avant : « Slow down + Poke check » etait coupe)
+  var L=box.querySelectorAll('.tbw');
+  for(var i=0;i<L.length;i++){ var e=L[i], t=e.textContent, z=e.classList.contains('spr') ? 9 : 12, z0=z; e.style.fontSize=''; if(!t || t==='?') continue;
+    var key=t+'|'+window.innerWidth+'|'+L.length+'|'+(box.closest && box.closest('.tight') ? 1 : 0); if(TB_FIT[key]){ z=TB_FIT[key]; if(z!==z0) e.style.fontSize=z+'px'; continue; }
+    while(z>(z0===9 ? 7 : 8) && (e.scrollHeight>e.clientHeight+1 || e.scrollWidth>e.clientWidth+1)){ z--; e.style.fontSize=z+'px'; }
+    if(e.clientWidth) TB_FIT[key]=z; }
+}
 function tbChgSlot(i, what){ return '<div class="tbslot done chg"><span class="tbn">'+(i+1)+'</span><span class="tbchgi">&#8644;</span><span class="tbw">'+tbEsc(what)+'</span></div>'; }   // v751 : la case du changement
 function tbTimerFrac(){ var tot=(S.defCommit||goalieHolding())?((goalieHolding()&&!S.defCommit)?gkPlanSecs(goalieHolding()):PLAN_SECS):PLAN_SECS; if(livePlanOn()) tot=LIVE_SECS; var t=(S.planClock==null)?tot:S.planClock; return Math.max(0,Math.min(1,t/tot)); }
 function updateThumbTimer(){
@@ -7806,7 +7815,7 @@ function renderThumbBar(){
     else if(i===done.length && curId) h+=tbSlot(i, curId, '?', 'cur');
     else h+=tbSlot(i, null, '', 'empty');
   }
-  top.innerHTML=h+'</div>'; top.style.display='flex';   // v756 : la rangee CHANGE a disparu (la languette BENCH la remplace)
+  top.innerHTML=h+'</div>'; top.style.display='flex'; tbFit(top);   // v756 : la rangee CHANGE a disparu (la languette BENCH la remplace)
   var n=atk?planCount():defCount(dc);   /* v396 : les jeux attaches ne comptent pas */
   var _canUndo=n || (atk ? freshSel() : !!(dc.selDef && !dc.pendingMove));   // v407 : Undo annule aussi une selection fraiche
   var g='<button class="tbundo" aria-label="Undo" onclick="'+(atk?'planUndo()':'undoDefPick()')+'"'+(_canUndo?'':' disabled')+'>&#8630;</button>';
@@ -9024,12 +9033,13 @@ function placeDefChoice(el){   // au-dessus de la case (en dessous s'il n'y a pa
   x=Math.max(w/2+4, Math.min(W-w/2-4, x)); y=Math.max(h/2+4, Math.min(H-h/2-4, y));
   el.style.left=x.toFixed(1)+'px'; el.style.top=y.toFixed(1)+'px';
 }
+function defBrkSay(dc){ var k=dc.picks[dc.lastIdx]; return !!(dc.pendingMove && dc.pendingMove.brk && k && k.defId===dc.selDef && k.brake); }   // v909 : il vient de freiner (sans case choisie ensuite)
 function renderDefBar(){ var db=document.getElementById('defbar'); if(!db) return; renderThumbBar(); renderDefChoice(); var dc=S.defCommit; if(!dc || S.autoSim){ db.style.display='none'; db.innerHTML=''; return; }   /* v705 : periode simulee -- pas de barre d'embuscade */ var maxn=Math.min(PLAN_N, onIceSkaters(HUMAN_TEAM).length);
   var _op=defOrderPcts(); var _ckS=((_op&&_op.check!=null)?' '+_op.check+'%':'')+((_op&&_op.pen)?' \u00B7 pen '+_op.pen+'%':''), _bkS=(_op&&_op.block!=null)?' '+_op.block+'%':'', _pkS=(_op&&_op.poke!=null)?' '+_op.poke+'%':'', _lfS=(_op&&_op.lift!=null)?' '+_op.lift+'%'+((_op.lift>0&&_op.liftPen)?' · pen '+_op.liftPen+'%':''):'', _sbS=_op?' '+_op.sblock+'%':'';
   var html='<span class="perklbl">Ambush</span><b style="color:#fff">'+defCount(dc)+'/'+maxn+'</b>'; if(dc.selDef && dc.pendingMove && dc.extend && defBubblesOn()){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or pick '+(isVRink()?'below':'on the ice')+'</span>'; }
-  else if(dc.selDef && dc.pendingMove && defBubblesOn() && !dc.extend){ html+='<span style="color:#9fb6cd">'+(dc.pendingMove.stopT ? (dc.pendingMove.sprC!=null ? (dc.pendingMove.le ? 'Last effort' : 'Sprint')+' \u2212'+dc.pendingMove.sprC+' \u00b7 ' : '')+dc.pendingMove.stopT : byId(dc.selDef).name+(dc.pendingMove.sprC!=null ? (dc.pendingMove.le ? ' gives a last effort: \u2212' : ' sprints: \u2212')+dc.pendingMove.sprC+' endurance' : ' slides — pick '+(isVRink()?'below':'on the ice')))+'</span>'; }
+  else if(dc.selDef && dc.pendingMove && defBubblesOn() && !dc.extend){ html+='<span style="color:#9fb6cd">'+(dc.pendingMove.stopT ? (dc.pendingMove.sprC!=null ? (dc.pendingMove.le ? 'Last effort' : 'Sprint')+' \u2212'+dc.pendingMove.sprC+' \u00b7 ' : '')+dc.pendingMove.stopT : byId(dc.selDef).name+(dc.pendingMove.sprC!=null ? (dc.pendingMove.le ? ' gives a last effort: \u2212' : ' sprints: \u2212')+dc.pendingMove.sprC+' endurance' : (defBrkSay(dc) ? ' brakes' : ' slides')+' — pick '+(isVRink()?'below':'on the ice')))+'</span>'; }
   else if(dc.selDef && dc.pendingMove && dc.extend){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' can go 1 more square — tap it, or</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — stay here</button>'; }
-  else if(dc.selDef && dc.pendingMove){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+' slides — and then?</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — just move</button>'+(dc.pendingMove.path?'':'<button class="perkbtn" onclick="finalizeDefPick(null)">+1 more square</button>')+'<button class="perkbtn ordC" onclick="finalizeDefPick(String.fromCharCode(99,104,101,99,107))">+ Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="finalizeDefPick(String.fromCharCode(98,108,111,99,107))">+ Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(112,111,107,101))">+ Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(108,105,102,116))">+ Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="finalizeDefPick(String.fromCharCode(115,98,108,111,99,107))">+ Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':''); }
+  else if(dc.selDef && dc.pendingMove){ html+='<span style="color:#9fb6cd">'+byId(dc.selDef).name+(defBrkSay(dc) ? ' brakes' : ' slides')+' — and then?</span><button class="perkbtn ordS" onclick="defSlideDone()">Done — just move</button>'+(dc.pendingMove.path?'':'<button class="perkbtn" onclick="finalizeDefPick(null)">+1 more square</button>')+'<button class="perkbtn ordC" onclick="finalizeDefPick(String.fromCharCode(99,104,101,99,107))">+ Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="finalizeDefPick(String.fromCharCode(98,108,111,99,107))">+ Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(112,111,107,101))">+ Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="finalizeDefPick(String.fromCharCode(108,105,102,116))">+ Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="finalizeDefPick(String.fromCharCode(115,98,108,111,99,107))">+ Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':''); }
   else { html+= dc.selDef ? ('<span style="color:#9fb6cd">'+byId(dc.selDef).name+' : tap a square (slide) or post him in place (tap him again to pivot) :</span><button class="perkbtn ordC" onclick="defOrderPick(String.fromCharCode(99,104,101,99,107))">Body check'+_ckS+'</button><button class="perkbtn ordB" onclick="defOrderPick(String.fromCharCode(98,108,111,99,107))">Block the pass'+_bkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(112,111,107,101))">Poke check'+_pkS+'</button><button class="perkbtn ordP" onclick="defOrderPick(String.fromCharCode(108,105,102,116))">Stick lift'+_lfS+'</button><button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(115,98,108,111,99,107))">Block the shot'+_sbS+'</button>'+(markTargets(byId(dc.selDef)).length?'<button class="perkbtn ordM" onclick="startMark()">🎯 Mark</button>':'')+(protOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="defOrderPick(String.fromCharCode(112,114,111,116,110,101,116))">Protect net</button>':'')+(brakeOK(byId(dc.selDef))?'<button class="perkbtn ordS" onclick="toggleBrake(S.defCommit.selDef)">⏹ Brake</button>':'')) : (dc.strat && stratById(dc.strat) ? '<span style="color:#9fb6cd">'+tbEsc(stratById(dc.strat).name)+': your players head to their spots.</span>' : '<span style="color:#9fb6cd">tap a player to set the ambush</span>'+stratRowHtml('def')); }   /* v622 ; v700 : Forecheck */   /* v622 */ if(dc.picks.length>0 || (dc.selDef && !dc.pendingMove)) html+='<button class="perkbtn cancel" onclick="undoDefPick()">Undo</button>';   /* v407 : annule aussi un defenseur choisi */ if(defCount(dc)>=maxn || S.tut) html+='<button class="perkbtn" onclick="confirmDefCommit(true)">Confirm</button>';   /* v451 : en lecon, toujours */ db.innerHTML=brkDefHtml(html, dc.selDef); db.style.display='flex'; orbitDefFlag(); if(S.tut) tutDecorateButtons();   /* v736 : sans baton : ni Poke ni Stick lift */ if(isVRink() && dc.selDef) setTimeout(showDefOrders, 0); }   /* v474 */
 // v474 : telephone -- si un ordre de l'embuscade reste sous la barre GO, le panneau defile pour le montrer
 function showDefOrders(){
@@ -9905,11 +9915,12 @@ function doPass(p,targetId){
     }, false, _fx);   // v790 : pk ; v876 : near = il tend le baton et la rate
     return;
   }
-  var isRedir=(S.redirect && S.redirect===targetId && ttype==='sk'); S.redirect=null;
+  var isRedir=(S.redirect && S.redirect===targetId && ttype==='sk'), _pn=S._perN||0; S.redirect=null;
   if(isRedir){
     var _t=byId(tid);
     var _slot=inSlot(_t);
     flyPuckBoard(pc,pr,tc,tr,function(){
+      if((S._perN||0)!==_pn) return;   // v909 : la sirene a sonne pendant la passe : plus d'action (v595)
       S.puckOwner=null; S.puckLoose=null; checkFx('blockshot',tc,tr);
       if(!inOffZone(team,pc) && inOffZone(team,tc)){   // le tip recoit une passe venue de l'exterieur alors qu'il est DEJA en zone -> hors-jeu (meme regle qu'une passe normale)
         document.getElementById('outcome').innerHTML='Offside — '+tname+' tips it while already in the zone!';
@@ -9924,6 +9935,7 @@ function doPass(p,targetId){
         // le TIP EST le lancer : on va DIRECTEMENT a la scene de tir (elle anime la rondelle vers le filet).
         // (avant : un vol rondelle->filet PUIS une scene de tir = 2 lancers a l'ecran.)
         setTimeout(function(){
+          if((S._perN||0)!==_pn) return;   // v909 : ... ou juste apres la deviation : le tir partait apres l'entracte, avec un joueur au banc (« Aim undefined -- NaN% »)
           S.animating=false;
           var _tp=byId(tid);
           if(_tp && _tp.team===AI_TEAM){ aiShoot(_tp, true); }
@@ -13002,6 +13014,7 @@ function applyFaceoff(fo,winner){ if(S.so) return; S.stop=false;   /* v613 : la 
 function endPeriod(){
   if(S.gameEnded||S._ending) return;
   S._ending=true; setTimeout(function(){ S._ending=false; }, 1200);
+  S._perN=(S._perN||0)+1; S.deflectShot=false; S.redirect=null;   // v909 : une deviation en vol ne tire pas apres la sirene
   S._inter=true;   // v888 (son match contre SEA, P2) : l'entracte : aucun sifflet de blessure ne le coupe (il sautait le vestiaire, le changement de cote et la mise au jeu au centre)
   S.clock=PERIOD_SECS; S.sou={}; S.souX={}; S.pieces.forEach(function(q){ q._dep=null; });   // v716 : entre les periodes (et avant la prolongation) : le souffle est plein
   if(S.currentSeq) killSeq(S.currentSeq);
@@ -14326,7 +14339,7 @@ function orbitPlace(P, bw, bh, W, H, obst, cen){
   return {x:e ? e.x : m, y:e ? e.y : m, edge:true};
 }
 function orbitFit(){ var bb=document.getElementById('botbar'); if(!bb) return; var ab=document.getElementById('abub'), tt=document.getElementById('tbTop'), sg=bb.clientHeight+'|'+(document.getElementById('sprAsk') ? 'spr' : '')+'|'+(ab ? ab.getAttribute('data-k') : '')+'|'+(tt ? tt.children.length+','+tt.textContent.length : ''); if(sg===bb._fit) return; bb._fit=sg;   /* la camera rappelle renderOrbit a chaque image : on ne remesure que si le contenu change */
-  bb.classList.remove('tight'); if(isVRink() && document.querySelector('#botbar > .inpanel') && bb.scrollHeight>bb.clientHeight+1) bb.classList.add('tight'); }   // v832 : le panneau du bas deborde : mode serre
+  bb.classList.remove('tight'); if(isVRink() && document.querySelector('#botbar > .inpanel') && bb.scrollHeight>bb.clientHeight+1){ bb.classList.add('tight'); var _tt=document.getElementById('tbTop'); if(_tt) tbFit(_tt); } }   // v832 : le panneau du bas deborde : mode serre
 function orbitClear(){ var el=document.getElementById('abub'); if(el && el.parentNode) el.parentNode.removeChild(el); var rg=document.getElementById('hring'); if(rg && rg.parentNode) rg.parentNode.removeChild(rg); }
 // v747 (sa question : « si je tiens le coequipier au lieu d'appuyer, il apparait les options ») : TENIR le doigt ~0,5 s sur un AUTRE joueur, son joueur
 // etant choisi : la bulle s'ouvre a cote de CE joueur (titre « A > B » / « A vs B », anneau jaune) avec SEULEMENT les actions du joueur choisi qui le
