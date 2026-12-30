@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v906</title>
+<title>Deck 3D v907</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1795,7 +1795,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v906';
+var GAME_VERSION='v907';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -6846,8 +6846,30 @@ function takeLooseSolo(L, onDone){
 var LR_X={max:4, tie:0.12, side:0.5, turn:0.5, gain:1, vmin:1, head:0.7};
 var LR_TOK=0;
 function looseSpeed0(p){ return Math.max((p && p.mom)||0, (p && p._skatedThisAction) ? skatedMom(p) : 0); }
+// v907 (Maxime et Alex, decision 7) : le trajet PERMIS vers la rondelle, virages compris : la ligne la plus simple, sinon le plus rapide des trajets courbes de sa portee ; null = aucun (l'estimation d'avant)
+function looseRoute(p, L){
+  if(!contOn() || (p.c===L.c && p.r===L.r)) return null;
+  var m=Math.max(0, Math.min(6, Math.round(looseSpeed0(p)))), st={mom:m, vel:m ? (p.vel||facingOf(p)) : null, run:p._run, back:!!p._back}, from=[{c:p.c, r:p.r}];
+  function busy(c, r){ var o=pieceAt(c, r); return !!(o && o.id!==p.id && !raceLate(o.id)); }
+  function timed(path){ var T=arrTimes(p, from.concat(path), st); return {n:path.length, t:T[T.length-1]}; }
+  var w=inTry(p, p.c, p.r, L.c, L.r, st, true); if(w && !w.path.some(function(q){ return busy(q.c, q.r); })) return timed(w.path);
+  var M=inReach(p, p.c, p.r, st, busy, true), best=null;
+  for(var i=0;i<M.length;i++){ if(M[i].c!==L.c || M[i].r!==L.r || !M[i].path) continue; var x=timed(M[i].path); if(!best || x.t<best.t) best=x; }
+  return best; }
+// v907 : chaque course dans le fichier du match (k:'race') : tous les patineurs a 7 cases ou moins qui pouvaient partir, in:1 = dans la course ; de quoi juger plus tard une course jusqu'a 7 cases
+function raceRec(L, first, cands, win, tie){
+  if(!S.match) return; var out=[];
+  for(var i=0;i<S.pieces.length;i++){ var p=S.pieces[i], cd=null; if(!p.onIce || p.type!=='sk') continue;
+    for(var j=0;j<cands.length;j++) if(cands[j].p===p) cd=cands[j];
+    var d=Math.max(Math.abs(p.c-L.c), Math.abs(p.r-L.r)), R=null;
+    if(!cd){ if(d<1 || d>POKE_AHEAD.race || isDown(p) || dropFrom(p) || battleHolds(p) || (S._bothDown && S._bothDown.indexOf(p.id)>=0) || (first && p.id===S._looseLoser) || stxNoTurn(p, L)) continue;
+      var pb=pathBlocked(p, L.c, L.r); if(pb.spot.c!==L.c || pb.spot.r!==L.r) continue; }
+    R=looseRoute(p, L); if(!cd && !R && !raceCan(p, L, L)) continue; out.push({id:p.id, d:d, n:R ? R.n : null, t:Math.round((cd ? cd.eta : looseEta(p, L))*100)/100, in:cd ? 1 : 0}); }
+  if(!out.length) return; out.sort(function(a, b){ return a.t-b.t; });
+  matchRec('race', {c:L.c, r:L.r, max:pokeRaceMax(L), win:win ? win.id : null, tie:tie ? 1 : 0, turn:S.turn, run:out}); }
 function looseEta(p, L){   // temps pour arriver sur la case : 1/v par case, v part de son elan (vers la rondelle : tout ; de cote : la moitie ; derriere : 0 + demi-tour), +gain par case jusqu'a son plafond
   var dc=L.c-p.c, dr=L.r-p.r, d=Math.max(Math.abs(dc), Math.abs(dr)); if(!d) return 0;
+  var _rt=looseRoute(p, L); if(_rt) return _rt.t;   // v907 : le vrai trajet
   var v=looseSpeed0(p), t=0;
   if(v>0){ var hv=p.vel||facingOf(p), vl=Math.hypot(hv.dc||0, hv.dr||0), dl=Math.hypot(dc, dr), dot=(vl && dl) ? ((hv.dc||0)*dc+(hv.dr||0)*dr)/(vl*dl) : 1;
     if(dot>LR_X.head){ } else if(dot>=0){ v=v*LR_X.side; } else { v=0; t=LR_X.turn; } }
@@ -6879,12 +6901,13 @@ function looseRace(L, first, onDone){   // rend true si la course est partie (S.
     if(!raceCan(p, L, L)) continue;   // la regle de pas (inTry), cases de freinage exclues : une rondelle juste devant lui, il la prend en passant (comme la bataille et le ramassage seul)
     var pb=pathBlocked(p, L.c, L.r); if(pb.spot.c!==L.c || pb.spot.r!==L.r) continue;
     cands.push({p:p, eta:looseEta(p, L)}); }
-  if(!cands.length) return false;
+  if(!cands.length){ if(first) raceRec(L, first, cands, null, false); return false; }   // v907 : note aussi une rondelle libre sans course
   cands.sort(function(a,b){ return a.eta-b.eta; });
   // v900 : personne ne sprinte dans cette course automatique : l'humain ne l'a pas demande, l'ordi n'a donc pas ce droit non plus (memes regles pour les deux)
   var w=cands[0], rv=null; for(i=1;i<cands.length;i++){ if(cands[i].p.team!==w.p.team){ rv=cands[i]; break; } }
   var tie=!!(rv && rv.eta-w.eta <= (contOn() ? ARR.tie : LR_X.tie*w.eta)), taken={}, ca=null, cb=null;   // v879 : glisse continue : une fenetre FIXE (la meme partout), pas un pourcentage
   if(tie){ ca=raceCell(w.p, L, taken); if(ca) taken[ca.c+','+ca.r]=1; cb=ca ? raceCell(rv.p, L, taken) : null; if(!ca || !cb) tie=false; }
+  raceRec(L, first, cands, tie ? null : w.p, tie);   // v907
   var tok=++LR_TOK; S.animating=true; S.planResume=null; S.planNext=null; clearSel();
   if(tie){ raceSkate(w.p, ca.c, ca.r); raceSkate(rv.p, cb.c, cb.r);
     pushLog('<b>'+w.p.name+'</b> and <b>'+rv.p.name+'</b> get there together.'); }
