@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v905</title>
+<title>Deck 3D v906</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1795,7 +1795,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v905';
+var GAME_VERSION='v906';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -6649,7 +6649,7 @@ function cgAiBrakeDef(d, t, land, taken){   // l'ordi : freiner d'abord le rappr
 function cgBrakeCanDef(p){ var dc=S.defCommit; if(!contOn() || !dc || !p || p.team!==HUMAN_TEAM || dc.selDef!==p.id || S.animating) return false;
   var pk=dc.picks[dc.lastIdx]; if(pk && pk.defId===p.id && pk.brake) return false;
   return (cgDefStart(p).mom||0)>0; }
-function cgBrakeDef(id){   // BRAKE sur le defenseur choisi = son choix du rang ; ensuite il peut choisir une case (recalculee a l'arret) ; Done sans case = le frein seul
+function cgBrakeDef(id){   // BRAKE sur le defenseur choisi = son choix du rang ; ensuite UN autre geste (v906) : une case (recalculee a l'arret) ou un ordre ; Done sans case = le frein seul
   var dc=S.defCommit, p=byId(id); if(!dc || !p || dc.selDef!==id){ setHint('Tap a defender first.'); return; }
   if(!cgBrakeCanDef(p)){ setHint('He cannot brake there.'); return; }
   var st=cgDefStart(p), inf=cgBrakeInfo(p, st.mom), pk=dc.picks[dc.lastIdx];
@@ -6658,7 +6658,7 @@ function cgBrakeDef(id){   // BRAKE sur le defenseur choisi = son choix du rang 
   else return;
   dc.pendingMove={toC:st.c, toR:st.r, stay:true}; dc.extend=false;
   S.moves=cgAsProj(p, {c:st.c, r:st.r, mom:inf.w, vel:st.vel, run:0, back:false}, function(){ return defMovesFor(p, p.c, p.r); });
-  setHint(inf.short ? ('Not enough endurance: he stops '+Math.round(inf.far)+' squares farther. Pick a square, or Done.') : ('Brakes: −'+Math.round(inf.pay)+' endurance, stops here. Pick a square, or Done.'));
+  setHint(inf.short ? ('Not enough endurance: he stops '+Math.round(inf.far)+' squares farther. Pick a square or an action, or Done.') : ('Brakes: −'+Math.round(inf.pay)+' endurance, stops here. Pick a square or an action, or Done.'));
   render(); renderDefBar(); }
 // portee d'un deplacement : en PLANIFICATION, compte l'elan que le joueur aura pris a ses deplacements deja
 // planifies (2 -> 4 -> 5) ; sinon = moveBudget
@@ -7647,7 +7647,8 @@ var TB_VERB={brake:'Brake',bank:'Bank pass',bankgo:'Bank & go',move:'Skate',pass
 var TB_ORDER={check:'Body check',block:'Block pass',poke:'Poke check',lift:'Stick lift',sblock:'Block shot',mark:'Cover', protnet:'Protect net'};   // v832 : Mark -> Cover
 function tbAtt(what, a){ return (a.stop && what===TB_VERB.move) ? 'Stop' : (what+' + '+tbAtkVerb(a)); }   // v901 : Stop = patiner + frein : un seul mot
 function tbAtkVerb(a){ if(a.spr) return a.le ? 'LAST EFFORT' : 'SPRINT'; if(a.arr) return a.arr==='stop' ? 'Stop' : 'Slow down'; if(a.sp) return spStepVerb(a); if(a.kind==='strat' && stratById(a.sid)) return stratById(a.sid).btn; if(a.cont) return 'Route'; if(a.go) return 'Go'; if(a.stride) return 'In stride'; return TB_VERB[a.kind]||a.kind; }   // v419 : passe dans la course
-function tbDefVerb(k){ if(k.arr) return (k.arr==='stop' ? 'Stop' : 'Slow down')+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); if(k.spr) return (k.le ? 'LAST EFFORT' : 'SPRINT')+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); if(k.strat && stratById(k.strat)) return stratById(k.strat).btn; if(k.backup) return 'Back up'; if(k.forecheck) return 'Forecheck'; if(k.cont) return 'Route'; if(k.kind==='order') return TB_ORDER[k.order]||k.order; return 'Move'+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); }
+function tbDefVerb(k){ if(k.brake) return 'Brake'+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):'');   /* v906 : avant, la case du plan disait Move */
+  if(k.arr) return (k.arr==='stop' ? 'Stop' : 'Slow down')+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); if(k.spr) return (k.le ? 'LAST EFFORT' : 'SPRINT')+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); if(k.strat && stratById(k.strat)) return stratById(k.strat).btn; if(k.backup) return 'Back up'; if(k.forecheck) return 'Forecheck'; if(k.cont) return 'Route'; if(k.kind==='order') return TB_ORDER[k.order]||k.order; return 'Move'+(k.order?(' + '+(TB_ORDER[k.order]||k.order)):''); }
 function tbSlot(i, id, what, st){
   var p=id?byId(id):null;
   return '<div class="tbslot '+st+'"><span class="tbn">'+(i+1)+'</span>'+(p?'<span class="tbchip '+p.team+'">'+tbEsc(p.label)+'</span>':'<span class="tbchip"></span>')+'<span class="tbw'+(/^(SPRINT|LAST EFFORT)/.test(what)?' spr':'')+'">'+tbEsc(what)+'</span></div>';
@@ -8618,7 +8619,8 @@ function defCommitCell(c,r){ var dc=S.defCommit; if(!dc||!dc.selDef) return; var
   var _sc=0; if(_sm && dc.picks[dc.lastIdx]){ var _pk9=dc.picks[dc.lastIdx], _dp9=byId(dc.selDef); _pk9.path=_sm.path.slice(); _pk9.n=_sm.path.length; _pk9.spr=true; var _ds9=cgDefStart(_dp9); _pk9.le=sprLast(_dp9, _ds9.en); _sc=sprCost(_dp9, _ds9.mom!=null ? _ds9.mom : _dp9.mom, _ds9.en); if(dc.pendingMove){ dc.pendingMove.sprC=Math.round(_sc); dc.pendingMove.le=_pk9.le; } }
   var _mh=null; for(var _hi=0;_hi<S.moves.length;_hi++){ if(S.moves[_hi].c===c && S.moves[_hi].r===r && S.moves[_hi].hard){ _mh=S.moves[_hi].hard; break; } }   // v880
   var _hid=dc.selDef; S.moves=[]; render(); renderDefBar(); if(_mh) setHint(hardTouchText(_mh)); else if(_sc) setHint(sprText(_sc, dc.picks[dc.lastIdx].le));
-  var _st=stopHint(_hid, cgDefPlan(dc), Math.max(1, PLAN_N-defCount(dc)), _mh ? hardTouchText(_mh) : (_sc ? sprText(_sc, dc.picks[dc.lastIdx].le) : '')); if(dc.pendingMove){ dc.pendingMove.stopT=_st; if(_st) renderDefBar(); } }   // v903
+  var _st=stopHint(_hid, cgDefPlan(dc), Math.max(1, PLAN_N-defCount(dc)), _mh ? hardTouchText(_mh) : (_sc ? sprText(_sc, dc.picks[dc.lastIdx].le) : '')); if(dc.pendingMove){ dc.pendingMove.stopT=_st; if(_st) renderDefBar(); }
+  if(!S._holdDef && dc.picks[dc.lastIdx] && dc.picks[dc.lastIdx].brake) defSlideDone(); }   // v903 ; v906 : BRAKE + patiner = ses 2 gestes : le choix se ferme (ni poke ni mise en echec ensuite)
 function finalizeDefPick(order){
   var dc=S.defCommit; if(!dc||!dc.selDef||!dc.pendingMove) return;
   if((order==='poke' || order==='lift') && brkNo(byId(dc.selDef))) return;   // v736 : sans baton, ni poke ni stick lift
@@ -9473,7 +9475,7 @@ function commitHiddenDefense0(){
   if(_gk1) targets=targets.slice(0, (defTeam===AI_TEAM && hunter) ? 0 : 1);   // v480 : sans chasseur, l'IA garde un coup   // v462 : l'IA a deja son chasseur (son seul coup) ; sinon le 1er coup
   var taken={};
   for(var i=0;i<Math.min(PLAN_N,targets.length);i++){ var d=targets[i].d; var land=aiSlide(d, targets[i].tc, targets[i].tr, taken); taken[land.c+','+land.r]=1; var _hp={defId:d.id, toC:land.c, toR:land.r, order:targets[i].ord||null, role:targets[i].role||null}; if(land.aim && targets[i].role) _hp.aimRole=true; else if(land.aim && land.path){ _hp.path=land.path; _hp.aimC=d.c; _hp.aimR=d.r; }
-    if(contOn() && !_hp.path){ var _bk=cgAiBrakeDef(d, targets[i], land, taken); if(_bk){ _hp.brake=true; _hp.toC=_bk.c; _hp.toR=_bk.r; taken[_bk.c+','+_bk.r]=1; } }   // v874 : freiner d'abord le rapproche d'au moins 2 cases de plus
+    if(contOn() && !_hp.path && !_hp.order){ var _bk=cgAiBrakeDef(d, targets[i], land, taken); if(_bk){ _hp.brake=true; _hp.toC=_bk.c; _hp.toR=_bk.r; taken[_bk.c+','+_bk.r]=1; } }   // v906 : jamais avec un ordre (3 gestes) ; v874 : freiner d'abord le rapproche d'au moins 2 cases de plus
     S.hiddenDef.push(_hp); }   // v654 : aiSlide, la pioche garde son trajet
 }
 // v399 : BULLES DE RESULTAT sur la glace (glace verticale). Au-dessus de la case de l'evenement, a l'endroit :
@@ -14350,12 +14352,12 @@ function moveHoldOpts(sub, c, r){
 function moveHoldFire(k){
   var h=S._hold; S._hold=null; var sub=orbitSubject(); if(!h || !sub || sub.p.id!==h.sub){ renderOrbit(); return; }
   var o=h.opts.filter(function(x){ return x.key===k; })[0], p=sub.p; if(!o || o.why) return;
-  if(sub.def){ defCommitCell(h.c, h.r);
+  if(sub.def){ S._holdDef=true; try{ defCommitCell(h.c, h.r); } finally { S._holdDef=false; }
     var dc=S.defCommit, pk=dc && dc.picks[dc.lastIdx]; if(!pk || pk.defId!==p.id) return;
     if(k==='sprint'){ pk.spr=true; pk.le=!!o.le; if(dc.pendingMove) dc.pendingMove.le=!!o.le; if(o.act.path){ pk.path=o.act.path.slice(); pk.n=pk.path.length; } if(dc.pendingMove) dc.pendingMove.sprC=Math.round(o.cost); }
     else pk.arr=k;
     if(dc.pendingMove) dc.pendingMove.path=true;
-    if(k==='stop') defSlideDone();   // v905 : STOP est le geste de son action, comme en attaque : le choix se ferme (ni poke ni mise en echec ensuite)
+    if(k==='stop' || pk.brake) defSlideDone();   // v906 : ou BRAKE avant ; v905 : STOP est le geste de son action, comme en attaque : le choix se ferme (ni poke ni mise en echec ensuite)
     renderDefBar(); var _pre=k==='sprint' ? sprText(o.cost, o.le) : o.word+': \u2212'+Math.round(o.cost)+' endurance.'; setHint(_pre); var _st=stopHint(p.id, cgDefPlan(dc), Math.max(1, PLAN_N-defCount(dc)), _pre); if(dc.pendingMove){ dc.pendingMove.stopT=_st; renderDefBar(); } renderOrbit(); return; }
   var n0=(S.atkPlan||[]).length;
   if(k!=='stop') S._holdAct=S.planning ? (k==='sprint' ? (o.act.path ? {spr:true, path:o.act.path} : {spr:true}) : {arr:'slow'}) : {path:o.act.path, detour:o.act.detour, spr:!!o.act.spr, arr:o.act.arr};
