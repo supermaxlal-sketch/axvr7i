@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v904</title>
+<title>Deck 3D v905</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1795,7 +1795,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v904';
+var GAME_VERSION='v905';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -5797,14 +5797,14 @@ function aiSlowPlan(plan){   // l'attaque de l'ordi : ses patinages deja choisis
     else { plan.splice(i+1, 0, {kind:'brake', id:a.id, stop:true, slow:res.why}); i++; }   // STOP = patiner puis BRAKE, comme l'humain
   }
   return plan; }
-function aiSlowDef(){   // l'embuscade de l'ordi : STOP = arr:'stop' sur le choix, comme l'embuscade de l'humain (aucun geste de plus)
+function aiSlowDef(){   // l'embuscade de l'ordi : STOP = arr:'stop' sur le choix, comme l'embuscade de l'humain ; v905 : il prend le geste du choix (jamais avec un ordre ni un frein)
   if(!contOn()) return; var h=S.hiddenDef||[], prev=[];
   for(var i=0;i<h.length;i++){ if(!h[i]) continue; var list=[h[i]].concat(mateChain(h[i]));
     for(var j=0;j<list.length;j++){ var m=list[j], p=byId(m.defId); if(!p || m.toC==null) continue;
       if(!m.spr && !m.arr && aiSlowOK(p)){ var res=null, sv=cgSaveAll();
         try{ cgSim(prev, 0, p.team); if(m.brake) cgBrake(p, {quiet:true});
           var len=m.path ? m.path.length : cheb(p, {c:m.toC, r:m.toR});
-          if(len>0){ cgSimMove(p, {kind:'move', id:p.id, toC:m.toC, toR:m.toR, path:m.path, n:m.path ? m.path.length : 0}); res=aiSlow(p, {t:PLAN_N-1-i, stop:len<=PLAY_SKATE_MAX}); } }
+          if(len>0){ cgSimMove(p, {kind:'move', id:p.id, toC:m.toC, toR:m.toR, path:m.path, n:m.path ? m.path.length : 0}); res=aiSlow(p, {t:PLAN_N-1-i, stop:!m.order && !m.brake && len<=PLAY_SKATE_MAX}); } }
         finally{ cgRestoreAll(sv); }
         if(res){ m.arr=res.m; m.slow=res.why; } }
       prev.push({kind:'move', id:m.defId, toC:m.toC, toR:m.toR, dur:1, path:m.path, spr:m.spr, arr:m.arr}); } } }
@@ -14355,6 +14355,7 @@ function moveHoldFire(k){
     if(k==='sprint'){ pk.spr=true; pk.le=!!o.le; if(dc.pendingMove) dc.pendingMove.le=!!o.le; if(o.act.path){ pk.path=o.act.path.slice(); pk.n=pk.path.length; } if(dc.pendingMove) dc.pendingMove.sprC=Math.round(o.cost); }
     else pk.arr=k;
     if(dc.pendingMove) dc.pendingMove.path=true;
+    if(k==='stop') defSlideDone();   // v905 : STOP est le geste de son action, comme en attaque : le choix se ferme (ni poke ni mise en echec ensuite)
     renderDefBar(); var _pre=k==='sprint' ? sprText(o.cost, o.le) : o.word+': \u2212'+Math.round(o.cost)+' endurance.'; setHint(_pre); var _st=stopHint(p.id, cgDefPlan(dc), Math.max(1, PLAN_N-defCount(dc)), _pre); if(dc.pendingMove){ dc.pendingMove.stopT=_st; renderDefBar(); } renderOrbit(); return; }
   var n0=(S.atkPlan||[]).length;
   if(k!=='stop') S._holdAct=S.planning ? (k==='sprint' ? (o.act.path ? {spr:true, path:o.act.path} : {spr:true}) : {arr:'slow'}) : {path:o.act.path, detour:o.act.detour, spr:!!o.act.spr, arr:o.act.arr};
