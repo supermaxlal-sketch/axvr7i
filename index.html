@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v915</title>
+<title>Deck 3D v916</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -718,7 +718,7 @@ html.vdesk .offcell{right:calc((100% - 100vw) / 2);}   /* v737 relu : sur l'ordi
 #mytSheet .mytmv{margin-top:8px;border:0;background:#ffcb70;color:#18202d;text-align:center;} #mytSheet .mytmv:not(:disabled) b{font:400 16px 'PxDisplay',monospace;} #mytSheet .mytmv:not(:disabled) small{color:#3a3020;margin-top:3px;}
 /* v912 : trouver un autre club */
 #cellPanel{z-index:12;} #cellPanel .agyrs .mbtn{min-width:0;padding-left:4px;padding-right:4px;letter-spacing:0;} #cellPanel .agsal:has([data-trc]){display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:8px 4px;} #cellPanel .agsal:has([data-trc]) span{grid-column:1/-1;} #cellPanel .agsal:has([data-trc]) .mbtn{margin:0;min-height:44px;padding:0 5px;letter-spacing:0;font-size:12px;} #cellPanel .agsal:has([data-trc]) b{min-width:0;font-size:min(17px,4vw);letter-spacing:-.3px;white-space:nowrap;} #careerOverlay:has(#cellPanel) #mytSheet,#careerOverlay:has(#cellPanel) #mytDim{visibility:hidden;} .cellhd #cellBack{white-space:nowrap;flex-shrink:0;} #mytSheet>.mytpn{padding-right:8px;}
-.clbac{display:flex;flex-direction:column;gap:6px;} #mytSheet .clbac .mytac{min-height:50px;} #mytSheet .clbac #mytNeed:not(:disabled){border-color:#78e1df;} #mytSheet .clbac #mytNeed:not(:disabled) b{color:#78e1df;}
+.clbac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:4px;} #mytSheet .clbac .mytac{min-height:62px;padding:6px 7px;} #mytSheet .clbac .mytac b{font-size:12.5px;line-height:1.2;text-transform:none;letter-spacing:0;} #mytSheet .clbac .mytac small{font-size:11.5px;line-height:1.2;margin-top:3px;} #mytSheet .clbac .mytac:not(:disabled){border-color:#78e1df;} #mytSheet .clbac .mytac:not(:disabled) b{color:#78e1df;} #mytSheet .cmpbot .mytac.mgp:not(:disabled) b{font-size:10.5px;line-height:18px;white-space:nowrap;}   /* v916 : une seule rangee */
 .clbwho{display:flex;align-items:center;gap:10px;padding:8px 12px;background:repeating-linear-gradient(130deg,#194164 0 12px,#1d476a 12px 24px);border-bottom:3px solid #efbd62;} .clbwho b{font:400 17px 'PxDisplay',monospace;color:#fff0cb;text-transform:uppercase;overflow-wrap:anywhere;} .clbwho span{flex:1;color:#c9daea;} .clbwho strong{font:400 22px 'PxDisplay',monospace;color:#ffdd92;}
 #mytSheet .clbtb{grid-template-columns:1fr 1fr;} #clbL{padding-right:8px;} .clbft{margin-top:6px;}
 #mytSheet .clbrow{display:flex;align-items:center;gap:10px;min-height:56px;width:100%;margin:0 0 6px;padding:7px 10px;background:#1b344e;border:1px solid #3d6388;border-radius:8px;color:#eef6ff;text-align:left;font:400 14px 'Segoe UI',Roboto,Arial,sans-serif;} .clbrow span{flex:1;min-width:0;} .clbrow b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere;} .clbrow small{display:block;color:#afc3d9;font-size:12px;} .clbrow i{font-style:normal;font-weight:600;font-size:13px;color:#78e1df;white-space:nowrap;}
@@ -1832,7 +1832,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v915';
+var GAME_VERSION='v916';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -23190,6 +23190,7 @@ function mytStat(gk, s, car){ s=s||{}; var n=function(k){ return s[k]||0; };
 function mytOver(c, p, gk, w, why){ var E=careerEsc, e=careerEn(p), h='', bad=!!(p.inj || p.mx || p.sg>0 || plqOff(p) || e<50 || p.ir);
   if(e<50 && !p.inj && !p.ir && !p.ln && !careerGmOn(c)) why=why.replace('He is tired.', 'He is tired. Rest him, or keep him in the lineup.');
   if(why) h+='<div class="mytwhy'+(bad ? '' : ' ok')+'">'+E(why)+'</div>';
+  h+=mytCap('Find another club')+clbAccess(c, p, w);   // v916 (Maxime) : les trois acces tout de suite, pour tous les joueurs
   h+=mytRow('Energy', careerEnTxt(p), mytBar(e))+'<div class="mytbr '+mytBar(e)+'"><i style="width:'+e+'%"></i></div>'+mytRow('Season wear', 'max '+careerCapN(p))+mytRow('Mood', mytMood(p), mytBad(p) ? 'r' : '');
   offCardLines(Object.assign({}, p, {inj:null})).forEach(function(l){ h+='<div class="mytnt">'+E(l[0])+'</div>'; });   // rouille, sequelles (la blessure est dans la phrase du haut)
   h+=mytCap('This season')+mytStat(gk, p.ss)+mytCap('Career')+mytStat(gk, p.st, true);
@@ -23212,13 +23213,13 @@ function mytContract(c, p, w){ var E=careerEsc, ct=p.ct, pri=p.pri||[], h, n=[];
   if(pri.length) h+=mytCap('What he wants')+pri.slice(0, 3).map(function(k, i){ return '<div class="mytbd"><b>'+CT_PRIN[k][0]+' '+CT_PRIN[k][1]+'</b><span>'+(i ? 'Then' : 'First')+'</span></div>'; }).join('');
   h+=mytCap('Family')+mytRow(E(finFamTxt(p)), E(finFamMood(p)));
   return h; }
-// ===== v914 : MOVE = toutes les facons de le faire partir (son message : « quand tu appuies sur Move, toutes les options pour le bouger apparaissent » ; apercu move-apercu.png). L'alignement : toucher un joueur, puis un autre (mytTap) ; tenir = sa carte. =====
+// ===== v916 : MANAGE PLAYER (avant : MOVE), 4 groupes ouverts d'un coup : Lineup, Trade & Loan, Contract, Roster (apercu fiche-manage-player-apercu.png, choix C). v914 : MOVE = toutes les facons de le faire partir (son message : « quand tu appuies sur Move, toutes les options pour le bouger apparaissent » ; apercu move-apercu.png). L'alignement : toucher un joueur, puis un autre (mytTap) ; tenir = sa carte. =====
 function mytMvOpen(){ MYT_UI.mv=true; careerRender(); }
 function mytMvBack(){ MYT_UI.mv=false; careerRender(); }
 function mytMvHtml(c, p, w){
-  return '<button type="button" class="cmpbk" id="mytMvBack" onclick="mytMvBack()">‹ Back to '+careerEsc(offSurname(p.name))+'</button><div class="mytpn" id="mytMv">'+clbAccess(c, p, w)
-    +mytCap('His contract')+'<div class="mytgr">'+mytAct('mytAgent', 'mytAgent('+p.uid+')', '', 'Talk to his agent', 'New contract', w.agent, 'wide')+'</div>'
-    +mytCap('Send him down')+'<div class="mytgr">'+mytAct('mytMinors', 'mytMinors('+p.uid+')', '', 'Minors', 'He develops down there', w.minors)+mytAct('mytWv', 'mytWaive()', '', 'Waivers', 'Any club can take him', w.waivers)+'</div></div>'; }
+  return '<button type="button" class="cmpbk" id="mytMvBack" onclick="mytMvBack()">‹ Back to '+careerEsc(offSurname(p.name))+'</button><div class="mytpn" id="mytMv">'+mytCap('Lineup')+'<div class="mytgr">'+(careerIsGoalie(p) ? mytAct('mytStart', 'mytStartG()', '', 'Start him', 'Start the next game', w.move, 'wide') : mytAct('mytCmp', 'mytCmpOpen()', '', 'Compare and swap', 'Pick who takes his spot', w.move, 'wide'))+'</div>'
+    +mytCap('Trade &amp; Loan')+clbAccess(c, p, w)+mytCap('Contract')+'<div class="mytgr">'+mytAct('mytAgent', 'mytAgent('+p.uid+')', '', 'Talk to his agent', 'New contract', w.agent, 'wide')+'</div>'
+    +mytCap('Roster')+'<div class="mytgr">'+mytAct('mytMinors', 'mytMinors('+p.uid+')', '', 'Minors', 'He develops down there', w.minors)+mytAct('mytWv', 'mytWaive()', '', 'Waivers', 'Any club can take him', w.waivers)+'</div></div>'; }
 function mytTeam(c, p, w){ var E=careerEsc, T=c.teams[c.my], h, vc=vetCard(p), cc=chCard(p), l=capLetter(p), seen={};
   var P=offLineupLayout(c).pairs.filter(function(q){ return q.ua===p.uid || q.ub===p.uid; }).map(function(q){ return q.ua===p.uid ? q.ub : q.ua; }).filter(function(u){ var a=!seen[u]; seen[u]=1; return a; });
   h=mytCap('Chemistry on his line')+(P.map(function(u){ var o=careerPlayerByUid(T, u), v=chVal(T, p.uid, u); return '<div class="mytpl"><div><b>'+E(offSurname(o.name))+'</b><small>'+E(mytPlace(c, o))+'</small></div><strong style="color:'+chColor(v)+'">'+Math.round(v)+'</strong></div>'; }).join('') || '<div class="mytnt">He has no partner on a line.</div>');
@@ -23242,7 +23243,7 @@ function mytSheetHtml(c){
   if(MYT_UI.mv) return h+mytMvHtml(c, p, w)+'</div>';   // v914
   h+='<div class="mytstb">'+MYT_TABS.map(function(t, i){ return '<button type="button" id="mytTb'+i+'" class="'+(i===tb ? 'on' : '')+'" aria-pressed="'+(i===tb)+'" onclick="mytTab('+i+')">'+t+(i===1 && careerWaits(T, p) ? '<i>'+(p.pts>0 ? '+'+p.pts : '★')+'</i>' : '')+'</button>'; }).join('')+'</div>';
   [mytOver(c, p, gk, w, why), mytSkills(c, p, gk), mytContract(c, p, w), mytTeam(c, p, w)].forEach(function(b, i){ h+='<div class="mytpn" id="mytPn'+i+'"'+(i===tb ? '' : ' hidden')+'>'+b+'</div>'; });
-  var mv=mytAct('mytMove', 'mytMvOpen()', '', 'Move', 'Trade, loan, send down', '');   // v914
+  var mv=mytAct('mytMove', 'mytMvOpen()', '', 'Manage player', 'Everything in one place', '', 'mgp');   // v916 (Maxime et Alex) : MOVE -> MANAGE PLAYER
   if(!gk) return h+'<div class="cmpbot">'+mytAct('mytCmp', 'mytCmpOpen()', '', 'Compare', 'Pick who takes his spot', w.move, 'mytmv')+mv+'</div></div>';   // v911
   return h+'<div class="cmpbot">'+mytAct('mytStart', 'mytStartG()', '', 'Start him', 'Start the next game', w.move, 'mytmv')+mv+'</div></div>'; }
 function mytShopAsk(){ MYT_UI.shp={tr:false, ln:false}; careerRender(); }
@@ -23259,8 +23260,8 @@ function mytStartG(){ var c=CAREER, T=c.teams[c.my], p=mytFind(c, MYT_UI.sheet);
 // MYT_UI.clb = {f : 1 = seulement les clubs qui ont besoin de sa position, y : le defilement, garde pour le retour}. Regarder ou poser la question ne nomme jamais le joueur ; seul Send le nomme.
 var CLB_POS={F:'forwards', D:'defense', G:'goalies'}, CLB_ONE={F:'a forward', D:'a defenseman', G:'a goalie'};
 function clbNo(c, p){ return careerCoachOn(c) ? 'Your GM decides.' : ((p.ln || careerPlayerByUid(c.teams[c.my], p.uid)!==p) ? 'He is on loan.' : ''); }
-function clbAccess(c, p, w){ var no=clbNo(c, p); return mytCap('Find another club')+'<div class="clbac">'+mytAct('mytNeed', 'clbOpen(1)', '', 'Clubs that may need '+CLB_POS[trPos(p)], 'Check rosters. Nobody is contacted.', no, 'wide')
-    +mytAct('mytOneGm', 'clbOpen(0)', '', 'Contact one GM', 'Any club, for a trade or a loan', no, 'wide')+mytAct('mytShop', 'mytShopAsk()', '', 'Offer to all clubs', 'Trade, loan or both', w.shop, 'wide')+'</div>'; }
+function clbAccess(c, p, w){ var no=clbNo(c, p); return '<div class="clbac">'+mytAct('mytNeed', 'clbOpen(1)', '', 'Who needs '+CLB_ONE[trPos(p)]+'?', 'Clubs to look at', no)
+    +mytAct('mytOneGm', 'clbOpen(0)', '', 'Contact one GM', 'Pick any club', no)+mytAct('mytShop', 'mytShopAsk()', '', 'Offer to all clubs', 'Trade or loan', w.shop)+'</div>'; }
 function clbOpen(f){ MYT_UI.clb={f:f, y:0}; careerRender(); }
 function clbBack(){ MYT_UI.clb=null; careerRender(); }
 function clbCount(c, k, pos){ var T=c.teams[k]; return pos==='G' ? faGoalies(T).length : T.skaters.filter(function(q){ return q.pos===pos; }).length; }
