@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v912</title>
+<title>Deck 3D v913</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1830,7 +1830,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v912';
+var GAME_VERSION='v913';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -17591,6 +17591,11 @@ function finRedLine(c){ var F=c.teams[c.my].fin; if(!F || F.rd==null || !(F.b<0)
 function finSellable(T, p){   // le plancher : toujours un alignement complet (18 patineurs, 12 attaquants, 6 defenseurs) et un gardien
   if(finIsG(p)) return faGoalies(T).length>1;
   if(p.ir) return true; var sk=T.skaters.filter(function(q){ return q!==p && !q.ir; }); return sk.length>=DRESS_N && sk.filter(function(q){ return q.pos==='F'; }).length>=LU_MIN_F && sk.filter(function(q){ return q.pos==='D'; }).length>=LU_MIN_D; }
+// v913 (son choix) : MON club laisse partir un joueur tant qu'il reste 18 patineurs, peu importe leur position (et un gardien) : je peux mettre un defenseur a l'avant et l'inverse.
+// Les clubs de l'ordi, et ce que le jeu decide a ma place (vente forcee, Coach only), gardent finSellable (12 A, 6 D).
+var ROS_KEEP='You must keep '+DRESS_N+' skaters and 1 goalie.';
+function rosMine(T){ return !!CAREER && !!T && CAREER.teams[CAREER.my]===T && ofcMine(CAREER, CAREER.my); }
+function rosCanGo(T, p){ if(!rosMine(T) || finIsG(p) || p.ir) return finSellable(T, p); return T.skaters.filter(function(q){ return q!==p && !q.ir; }).length>=DRESS_N; }
 function finBuyer(c, key, p){ var amt=finSalary(p), best=null;   // le club le plus riche (hors le sien et le vendeur) qui peut payer et a la place
   Object.keys(c.teams).forEach(function(k){ if(k===key || k===c.my) return; var B=c.teams[k], F=B.fin; if(!F || F.b<amt) return;
     if(finIsG(p) ? faGoalies(B).length>=FA_MAX_G : skN(B)>=FA_MAX_SK) return;
@@ -18030,7 +18035,7 @@ function trSide(c, key, out, inn, cashOut, mx){   // un club apres l'echange : o
   inn.forEach(function(p){ if(!finLtir(p)) pay+=finSalary(p); if(finIsG(p)) g.push(p); else sk.push(p); });
   sk=sk.filter(function(p){ return !p.ir || inn.indexOf(p)>=0; });   // v892 : la liste ne compte pas (un joueur recu en sort : il compte)
   var nF=sk.filter(function(p){ return p.pos==='F'; }).length, nD=sk.filter(function(p){ return p.pos==='D'; }).length, r={key:key, pay:pay, cap:cap, sk:sk.length, g:g.length, nF:nF, nD:nD};
-  r.capOk=pay<=cap; r.skOk=sk.length<=(mx || FA_MAX_SK); r.gOk=g.length<=FA_MAX_G; r.floorOk=sk.length>=DRESS_N && nF>=LU_MIN_F && nD>=LU_MIN_D && g.length>=1; r.cashOk=cashOut<=0 || (!!F && F.b>=cashOut);
+  r.capOk=pay<=cap; r.skOk=sk.length<=(mx || FA_MAX_SK); r.gOk=g.length<=FA_MAX_G; r.floorOk=sk.length>=DRESS_N && (rosMine(T) || (nF>=LU_MIN_F && nD>=LU_MIN_D)) && g.length>=1; r.cashOk=cashOut<=0 || (!!F && F.b>=cashOut);
   r.starOk=finStarOk(c, key, out, inn); r.ok=r.capOk && r.skOk && r.gOk && r.floorOk && r.cashOk && r.starOk; return r; }   // v748 : au plus 4 vedettes (90+) chez l'ordi
 function trCheck(c, S){   // la proposition est-elle permise ? {ok, errs, me, th} (le plafond, l'effectif, le plancher des DEUX clubs, No trade, la date limite, l'argent)
   var A=c.teams[c.my], B=c.teams[S.b], errs=[], out=[], inn=[], cash=S.cash||0;
@@ -18042,7 +18047,7 @@ function trCheck(c, S){   // la proposition est-elle permise ? {ok, errs, me, th
   if(!out.length && !inn.length && !nG && !nT) errs.push('Pick at least one player.'); var mxp=S.mx||TR_X.max; if(out.length+nG>mxp || inn.length+nT>mxp) errs.push('At most '+mxp+' players on each side.');   // v847 : S.mx = l'echelle d'une rencontre : jusqu'a 5 joueurs de ton cote
   if(cash && (!(S.give||[]).length || !(S.get||[]).length)) errs.push('No cash alone: each team must get a player or a pick.'); if(Math.abs(cash)>trCashMax(c, c.my, S.b)) errs.push('Cash: '+finFmt(trCashMax(c, c.my, S.b))+' at most in this trade.');
   var mxs=FA_MAX_SK+FA_OVER_SK, me=trSide(c, c.my, out, inn, cash, mxs), th=trSide(c, S.b, inn, out, -cash, mxs);   // v859 : un echange avec moi : 22 patineurs des deux cotes (le club de l'ordi revient a 20 avant son match : aiRosFix)
-  if(!me.capOk) errs.push('Over your cap: '+finFmt(me.pay)+' / '+finFmt(me.cap)+'.'); if(!me.skOk) errs.push('Your roster would be '+me.sk+' / '+mxs+'.'); if(!me.gOk) errs.push('You would have '+me.g+' goalies.'); if(!me.floorOk) errs.push('Your lineup would be incomplete.'); if(!me.cashOk) errs.push('Not enough cash.');
+  if(!me.capOk) errs.push('Over your cap: '+finFmt(me.pay)+' / '+finFmt(me.cap)+'.'); if(!me.skOk) errs.push('Your roster would be '+me.sk+' / '+mxs+'.'); if(!me.gOk) errs.push('You would have '+me.g+' goalies.'); if(!me.floorOk) errs.push(ROS_KEEP); if(!me.cashOk) errs.push('Not enough cash.');
   if(!th.capOk) errs.push(B.city+' would be over the cap.'); if(!th.skOk || !th.gOk) errs.push(B.city+'\'s roster would be full.'); if(!th.floorOk) errs.push(B.city+' would be short of players.'); if(!th.cashOk) errs.push(B.city+' cannot pay that.'); if(!th.starOk) errs.push(B.city+' already has '+FIN_STAR.max+' players rated '+FIN_STAR.at+'+.');
   return {ok:!errs.length, errs:errs, me:me, th:th}; }
 function trPosTxt(c, key, p){ return finPosTxt(c.teams[key], p); }
@@ -18340,7 +18345,7 @@ function lnCan(c, hk, tk, p, L){   // un pret est-il permis ? (p : le joueur ; h
   if(!L.mt && !lnPlays(c, tk, p)) errs.push('He says no: he would not play there.');   // v894 : L.mt : la rencontre : ces deux refus comptent plus loin
   if(!L.mt && p.pm && p.pm.nt) errs.push(p.name+' has a No trade.'); var nd=L.mt ? 0 : trNtBlock(c, p, tk); if(nd) errs.push(p.name+': no trade to D'+nd+'.');
   if(p.ln) errs.push(p.name+' is on loan.'); if(p.inj) errs.push(p.name+' is injured.'); if(!finStarOk(c, tk, [], [p])) errs.push(T1.city+' already has '+FIN_STAR.max+' players rated '+FIN_STAR.at+'+.');   // v748
-  if(!finSellable(H, p) && !(L.mt && !mine && lnSubFor(c, hk, p, L))) errs.push(mine ? 'Your lineup would be incomplete.' : H.city+' would be short of players.');
+  if(!rosCanGo(H, p) && !(L.mt && !mine && lnSubFor(c, hk, p, L))) errs.push(mine ? ROS_KEEP : H.city+' would be short of players.');
   var sal=finSalary(p), isG=finIsG(p);
   if(!finLtir(p) && finCapPay(T1)+sal*L.sh>finCapOf(c, tk)+1e-9) errs.push(tm ? 'Over your cap.' : T1.city+' would be over the cap.');
   if(em){ if(isG) errs.push('Emergency: skaters only.'); else if(!lnEmNeed(c, tk)[p.pos]) errs.push('Emergency: you need a '+(p.pos==='F' ? 'defender' : 'forward')+'.');
@@ -18883,7 +18888,7 @@ function finRelStart(uid){ if(careerCoachLock()) return; FIN_REL=uid; careerRend
 function finRelNo(){ FIN_REL=null; careerRender(); }
 function finRelOk(){ FIN_REL=careerCoachOn() ? null : FIN_REL; if(careerCoachLock()) return; var c=CAREER, T=c.teams[c.my], p=FIN_REL!=null ? careerPlayerByUid(T, FIN_REL) : null; FIN_REL=null;
   if(!p){ careerRender(); return; }
-  if(!finSellable(T, p)){ CAREER_MSG='🚫 Keep at least 16 skaters (9 forwards, 6 defensemen) and 1 goalie.'; careerRender(); return; }
+  if(!rosCanGo(T, p)){ CAREER_MSG='🚫 '+ROS_KEEP; careerRender(); return; }
   var wy=wvWhy(c, T, p, true); if(wy){ CAREER_MSG='🚫 '+careerEsc(wy)+'.'; careerRender(); return; }   // v797 : mineures pleines
   var nm=p.name, wvOk=wvPut(c, T, p); if(T.lines){ careerLinesFix(T); careerLinesSync(T); } CAREER_LFREE=[];
   CAREER_MSG='✅ '+careerEsc(nm)+(wvOk ? ' is on waivers: any team can claim him until tomorrow.' : ' is released: your minors are full.')+(rosOver(c).n>0 ? ' You still have '+rosOver(c).txt+': move '+rosOver(c).n+' more before your next game.' : '')+(finCapOver(c) ? ' 🚫 '+finCapText(c)+'.' : ''); careerSave();
@@ -22102,7 +22107,7 @@ function mnPotTxt(p){ return (p.pr && p.pr.length===2) ? p.pr[0]+'–'+p.pr[1] :
 function mnDevelop(p){ if(!p.cap) return 0; var n=0; (careerIsGoalie(p) ? CAREER_GATTRS : CAREER_ATTRS).forEach(function(k){ if(p[k]!=null && p.cap[k]!=null && p[k]<p.cap[k]){ p[k]++; n++; } }); return n; }   // +1 a CHAQUE note, jamais au-dessus du potentiel
 function mnFindAny(c, uid){ var T=c.teams[c.my], l=(T.minors || []).concat(T.rights || []), i; for(i=0;i<l.length;i++) if(l[i].uid===uid) return l[i]; return null; }
 function mnSendWhy(c, T, p){ if(careerCoachOn(c)) return 'Your GM decides.'; if((p.age || 99)>MN_X.age) return 'He is too old.'; if(p.ln) return 'He is on loan.'; if(injHeld(p)) return 'He is hurt'; if(mnCount(T)>=MN_X.max) return 'Minors full ('+MN_X.max+'/'+MN_X.max+')';
-  if(!finSellable(T, p)) return 'Keep 18 skaters, 12 F, 6 D, 1 G'; return ''; }
+  if(!rosCanGo(T, p)) return 'Keep 18 skaters and 1 goalie'; return ''; }
 function mnSendOut(c, T, p){ var ct=p.ct, mor=p.mor; faRelease(c, T, p); c.fa=(c.fa || []).filter(function(q){ return q!==p; }); delete p.fa; p.ct=ct || ctNew(c, p); if(mor!=null) p.mor=mor;   // il quitte l'alignement et les lignes (le trou : comme un libere, v791), garde son contrat
   delete p.mnUp; p.mnW=0; p.mnA=MN_X.ask; (T.minors=T.minors || []).push(p); if(T.lines){ careerLinesFix(T); careerLinesSync(T); } CAREER_LFREE=[]; }
 function mnSendBtn(c, T, p){ if(careerCoachOn(c) || T.key!==c.my || p.ln || (p.age || 99)>MN_X.age) return ''; var why=mnSendWhy(c, T, p);
@@ -22241,7 +22246,7 @@ function wvOf(T){ var c=(typeof CAREER!=='undefined') ? CAREER : null; return (T
 function wvPay(T){ var s=0; wvOf(T).forEach(function(e){ s+=finSalary(e.p); }); return s; }
 function wvOver(c, T){ return !!c && T===c.teams[c.my] && (skN(T)>FA_MAX_SK || faGoalies(T).length>FA_MAX_G); }   // v859 : mon club a plus de 20 patineurs : une sortie existe toujours (mineures pleines : il est libere)
 function injHeld(p){ return !!(p && p.inj && !p.inj.ok); }   // v892 (son choix, comme la LNH) : un blesse ne va ni aux mineures ni au ballottage ; gueri (inj.ok sur la liste), oui
-function wvWhy(c, T, p, noSell){ if(careerCoachOn(c)) return 'Your GM decides.'; if(p.ln) return 'He is on loan.'; if(injHeld(p)) return 'He is hurt'; if(mnCount(T)>=MN_X.max && !wvOver(c, T)) return 'Minors full ('+MN_X.max+'/'+MN_X.max+')'; if(!noSell && !finSellable(T, p)) return 'Keep 18 skaters, 12 F, 6 D, 1 G'; return ''; }
+function wvWhy(c, T, p, noSell){ if(careerCoachOn(c)) return 'Your GM decides.'; if(p.ln) return 'He is on loan.'; if(injHeld(p)) return 'He is hurt'; if(mnCount(T)>=MN_X.max && !wvOver(c, T)) return 'Minors full ('+MN_X.max+'/'+MN_X.max+')'; if(!noSell && !rosCanGo(T, p)) return 'Keep 18 skaters and 1 goalie'; return ''; }
 function wvEntry(c, T, p, ct){ delete p.fa; delete p.ig; delete p.mnUp; delete p.mnW; delete p.mnA; delete p.wvm; p.rest=false; p.ct=ct; (c.wv=Array.isArray(c.wv) ? c.wv : []).push({uid:p.uid, from:T.key, p:p}); }   // il est sur la liste, hors de ses listes de club, son contrat garde
 function wvPut(c, T, p, keep){   // le mettre au ballottage (true) ; impossible (mineures pleines, prete) : libere comme avant (false) -- keep : on garde la place libre des lignes pour celui qui signe (faReleaseClick)
   if(!c || !T || !T.key || !p) return false; var inMin=(T.minors || []).indexOf(p)>=0;
@@ -23019,7 +23024,7 @@ function shopUns(c, p){ var tk=Object.keys(c.teams).sort().filter(function(k){ r
   ['half', 'end', 'g10', 'g5', 'rc'].forEach(function(un){ var w=lnAllow(c, {dir:'out', u:p.uid, until:un}, c.my, tk, p); if(!w) out.push(un); else if(!why || un==='end') why=w; });
   return {l:out, why:why}; }
 function shopCan(c, p){ var T=c.teams[c.my], nt=!!(p.pm && p.pm.nt), u=shopUns(c, p);   // {tr, ln} : '' = permis, sinon la raison
-  return {tr:nt ? 'He has a No trade.' : (faOpen(c) ? '' : 'Trade deadline passed.'), ln:nt ? 'He has a No trade.' : (lnOut(T).length>=LN_X.max ? 'At most '+LN_X.max+' players on loan.' : (!finSellable(T, p) ? 'Your lineup would be incomplete.' : (u.l.length ? '' : u.why)))}; }
+  return {tr:nt ? 'He has a No trade.' : (faOpen(c) ? '' : 'Trade deadline passed.'), ln:nt ? 'He has a No trade.' : (lnOut(T).length>=LN_X.max ? 'At most '+LN_X.max+' players on loan.' : (!rosCanGo(T, p) ? ROS_KEEP : (u.l.length ? '' : u.why)))}; }
 function shopWhy(c, p){ if(careerCoachOn(c)) return 'Your GM decides.'; if(p.ln || careerPlayerByUid(c.teams[c.my], p.uid)!==p) return 'He is on loan.'; if(p.inj || p.ir) return 'He is injured.';
   if(shopGet(c, p.uid)) return 'Already shopped.'; if((c.shop||[]).length>=SHOP_X.open) return 'Only '+SHOP_X.open+' players at a time.';
   var h=c.shopH && c.shopH[p.uid]; if(h && h.s===c.season && c.date-h.d<SHOP_X.again) return 'Shopped less than '+SHOP_X.again+' days ago.';
