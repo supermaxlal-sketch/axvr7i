@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v922</title>
+<title>Deck 3D v923</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -1870,7 +1870,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v922';
+var GAME_VERSION='v923';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -19945,8 +19945,7 @@ function capDepartTxt(p){ return capLetter(p)==='C' ? ' He is your captain. The 
 // Le fil du telephone : k 'agents', u 'cap' (onglet Agents). Aucun Math.random : la demande d'echange se decide avec careerRng. Valeurs de depart dans CV_X.
 var CV_X={gHi:10, gMid:16, gLo:24, hiMg:60, midMg:40, minGames:5, expire:7, hist:45, chemMax:35, enMax:55, iceOvr:3, icePpg:0.2, iceGp:8, morMax:-40, restEn:60, restLs:4, rest7:7, spoke:2, notNow:-1, no:-2, thinkDays:7, thinkExp:-2,
   follow:5, wins:3, okP:8, okM:8, badM:-6, card:14, mor:25, morFact:15, enFact:20, meanFact:8, ctB:0.05, ctB2:0.08, ctHi:60, ctHi2:80, wkHelp:8, wkHelp2:12, wkMin:-20, wkMsg:-40,
-  trDmin:2, trDmax:4, trBase:{hothead:70, fragile:60, streaky:50, tough:40, leader:35, steady:25}, trA:-15, trLead:-10, trLess:15, trTrust:10, trMin:5, trMax:85,
-  cvBase:40, cvA:25, cvAn:-10, cvB:30, cvC:{tough:15, hothead:15, fragile:-20, streaky:-20}, cvSea:5, cvSeaMax:15, cvMin:5, cvMax:90, convMor:30};
+  trDmin:2, trDmax:4, trBase:{hothead:70, fragile:60, streaky:50, tough:40, leader:35, steady:25}, trA:-15, trLead:-10, trLess:15, trTrust:10, trMin:5, trMax:85, und:2, undAt:60, trd:{C:10, P:4, N:0, '-':-10, no:-4}};   // v923 : und : la pensee bleue (confiance), ouverte a undAt ; trd : son moral en attendant l'echange
 var CV_TY=['chem', 'tired', 'ice', 'mood', 'rest'];
 function capV(c){ var cp=c.cap; if(!cp.v || typeof cp.v!=='object' || Array.isArray(cp.v)) cp.v={}; var v=cp.v; if(!Array.isArray(v.h)) v.h=[]; if(!v.hs || typeof v.hs!=='object' || Array.isArray(v.hs)) v.hs={}; return v; }
 function capVFix(c){ var cp=c && c.cap; if(!cp || cp.v===undefined) return; var v=cp.v, num=function(x){ return typeof x==='number' && isFinite(x); }, obj=function(x){ return !!x && typeof x==='object' && !Array.isArray(x); };
@@ -20040,9 +20039,6 @@ function capVNo(c, ans){   // « Not now » (ans : tu as repondu : joueurs -1) o
   if(q.k==='tr'){ var p=capSpeaker(c, q); if(p) p.mx=1; if(p && !ans) capMsg(c, 'You did not answer, '+capWho(c)+'. I want a trade.'); if(c.cap.ex) c.cap.ex.dc=1; } delete v.q; }
 function capTrChance(c, p){ var X=CV_X, T=c.teams[c.my], nu=capCapP(c), n=X.trBase[chTemp(p)]||X.trBase.steady; if(capLetter(p)==='A') n+=X.trA;
   if(nu) n+=(capStars(nu)>=capStars(p)) ? X.trLead : X.trLess; if(p.tr && p.tr[0]>=60) n+=X.trTrust; return capCl(n, X.trMin, X.trMax); }
-function capTrConv(c, p, k){ var X=CV_X, nu=capCapP(c), ans=0;
-  if(k==='a') ans=(nu && capStars(nu)>=capStars(p)) ? X.cvA : X.cvAn; else if(k==='b') ans=X.cvB; else if(k==='c') ans=X.cvC[chTemp(p)]||0;
-  return capCl(X.cvBase+ans+(p.mor||0)/5+Math.min(X.cvSeaMax, X.cvSea*(capSeasons(c, p)-1)), X.cvMin, X.cvMax); }
 function capTrDay(c){ var cp=c.cap, ex=cp.ex, v=capV(c), X=CV_X, T=c.teams[c.my]; if(!ex || ex.dc) return;
   var p=careerPlayerByUid(T, ex.u); if(ex.s!==c.season || !capOk(T, p) || (p.inj && p.inj.left>=CAP_X.longOut)){ ex.dc=1; return; }   // une autre saison, parti, blesse longtemps : rien
   if(ex.at==null) ex.at=ex.d+X.trDmin+Math.floor(careerRng((c.seed||1)+ex.u*131+ex.d*7+977)()*(X.trDmax-X.trDmin+1));
@@ -20071,19 +20067,13 @@ function capAsk(a){ var c=CAREER; if(!c || !c.cap) return; var v=capV(c), q=v.q;
 function capBtns(c){ var q=c.cap && c.cap.v && c.cap.v.q; if(!q || q.st!=='ask') return []; return [{t:'Come to my office today.', f:function(){ capAsk('today'); }}, {t:'Come tomorrow.', f:function(){ capAsk('tomorrow'); }}, {t:'Not now.', f:function(){ capAsk('no'); }}]; }
 function capBtnGo(i){ var c=CAREER, B=c ? capBtns(c) : []; if(B[i]) B[i].f(); }
 // ---- la visite (comme la rencontre de fin de saison : il frappe, marche, s'assoit ; sans 3D : une carte) ; un rechargement la reprend (q reste, le +2 ne se refait pas : q.sp)
-var CPV={on:false, d3:false, ph:'', tm:0, line:'', k:'', who:''};   // ph : walk (il marche) · cue (la camera va a lui) · talk (sa parole et tes reponses) · res (la ligne du resultat) · out (il sort)
+var CPV={on:false, d3:false, ph:'', tm:0, k:'', who:''};   // ph : walk (il marche) · cue (la camera va a lui) · talk (sa parole et tes reponses) · res (la ligne du resultat) · out (il sort)
 function capVisitDue(c){ var v=c && c.cap && c.cap.v, q=v && v.q; return !!q && q.st==='appt' && c.date>=q.due && !c.job && c.phase==='regular' && !!capSpeaker(c, q); }
 function capVisitTry(c){ if(!capVisitDue(c) || CPV.on || CT.on || OV.on) return false;   /* pas de « une visite par entree » ici : c'est TOI qui lui as dit de venir aujourd'hui */ cpvStart(c); return true; }   // 3D : appelee par ovTry (le proprio et ton coach d'abord, une visite par entree)
 function cpvModel(c){ var m={who:'', txt:'', lbl:'', b:[]}, v=c.cap && c.cap.v, q=v && v.q, p=q ? capSpeaker(c, q) : null, P=CPV.ph;
-  function B(id, t, on, cls){ m.b.push({id:id, t:t, on:on, cls:cls||'full'}); }   // full : une reponse par ligne, toute la largeur
-  if(P==='res'){ m.who=CPV.who; m.txt=CPV.line; B('cpvNext', '▸', 'cpvNext()', 'play'); return m; }   // la reponse est donnee (q est deja ferme) : sa ligne et ▸
   if(!p) return m;
   m.who=cpvWho(p, q);
   if(P==='walk') m.txt='*Knock knock*';
-  else if(q.k==='prac') return m;   // v922 : la discussion se passe sur l'ecran des quatre pensees
-  else if(P==='talk'){ m.lbl='Your answer:';
-    if(q.k==='idea'){ var ln=(q.idea.ty==='chem' || q.idea.ty==='ice'); m.txt=capIdeaTxt(c, q.idea); B('cpvA0', 'Good idea. I will do it.', "cpvAnswer('do')", 'play'); B('cpvA1', 'I will think about it.', "cpvAnswer('think')"); B('cpvA2', ln ? 'No. The lines stay.' : 'No, not now.', "cpvAnswer('no')"); }
-    else{ m.txt='You took my C. I want a trade.'; B('cpvT0', 'I gave it to another leader. I still need you.', "cpvAnswer('a')"); if(!capLetter(p)) B('cpvT1', 'Take an A. Help the new captain.', "cpvAnswer('b')"); B('cpvT2', 'You must be better. Show me.', "cpvAnswer('c')"); B('cpvT3', 'OK. I will trade you.', "cpvAnswer('d')"); } }
   return m; }
 function cpvPaint(){ var sy=document.getElementById('offSay'), bar=document.getElementById('offBar'), c=CAREER; if(!sy || !bar || !CPV.on || !c) return; var m=cpvModel(c), E=careerEsc;
   sy.innerHTML=m.txt ? '<div class="who">'+E(m.who)+'</div>'+E(m.txt).replace(/\n/g, '<br>') : ''; sy.style.visibility=m.txt ? '' : 'hidden';
@@ -20091,34 +20081,15 @@ function cpvPaint(){ var sy=document.getElementById('offSay'), bar=document.getE
   var oc=document.getElementById('offCell'); if(oc) oc.innerHTML=''; var oo=document.getElementById('offOwn'); if(oo) oo.innerHTML=''; }
 function cpvHtml(c){ var m=cpvModel(c), E=careerEsc, h='<div class="mtitle">🤝 '+(CPV.k==='tr' ? 'HE WANTS TO TALK TO YOU' : 'THE CAPTAIN COMES TO SEE YOU')+'</div>'+(m.txt ? '<div class="msub ctsay"><b>'+E(m.who)+'</b><br>'+E(m.txt).replace(/\n/g, '<br>')+'</div>' : '')+(m.lbl ? '<div class="msub">'+m.lbl+'</div>' : '');
   m.b.forEach(function(b){ h+=ctBtnHtml(b); }); return h; }
-function cpvRefresh(){ if(CPV.d3) cpvPaint(); else careerRender(); }
 function cpvSpoke(c){ var q=c.cap.v.q; if(!q || q.k!=='idea' || q.sp) return; q.sp=1; var C=capSpeaker(c, q); if(C){ var tr=capTr(c, C); tr[0]=capCl(tr[0]+CV_X.spoke, 0, 100); } careerSave(); }   // des qu'il a parle : joueurs +2, quelle que soit la reponse
 function cpvStart(c){ var q=c.cap && c.cap.v && c.cap.v.q, p=q ? capSpeaker(c, q) : null; if(!q || !p){ if(c.cap && c.cap.v) delete c.cap.v.q; return; } var d3=offActive() && OFF.on, T=c.teams[c.my];
-  clearTimeout(CPV.tm); CPV.on=true; CPV.d3=d3; CPV.line=''; CPV.k=q.k; CPV.who=cpvWho(p, q); if(d3) OV.entry=true;
+  clearTimeout(CPV.tm); CPV.on=true; CPV.d3=d3; CPV.k=q.k; CPV.who=cpvWho(p, q); if(d3) OV.entry=true;
   if(d3){ CPV.ph='walk'; if(!p.look) rosterLooks(T.skaters.concat([T.goalie], T.goalie2 ? [T.goalie2] : []), c.my); offVisit('in', p, true); offGo('door', null); CPV.tm=setTimeout(cpvSeat, EOS_X.walk); cpvPaint(); }
-  else if(q.k==='prac'){ CPV.ph='talk'; cprOpen(); }
-  else{ CPV.ph='talk'; cpvSpoke(c); careerGo('cpv', true); } }
+  else{ CPV.ph='talk'; cpvSpoke(c); careerGo('cpv', true); cprOpen(); } }   // v923 : toutes ses visites : l'ecran des quatre pensees
 function cpvTap(){ if(CPV.ph==='walk') cpvSeat(); }   // toucher l'ecran pendant sa marche : il est assis
 function cpvSeat(){ if(!CPV.on || CPV.ph!=='walk') return; clearTimeout(CPV.tm); offVisit('skip'); CPV.ph='cue'; cpvPaint();
-  offGo('owner', function(){ if(!CPV.on || CPV.ph!=='cue') return; var c=CAREER; CPV.ph='talk'; if(c && c.cap && c.cap.v && c.cap.v.q) cpvSpoke(c); cpvPaint(); if(CPV.k==='prac') cprOpen(); }); }
+  offGo('owner', function(){ if(!CPV.on || CPV.ph!=='cue') return; var c=CAREER; CPV.ph='talk'; if(c && c.cap && c.cap.v && c.cap.v.q) cpvSpoke(c); cpvPaint(); cprOpen(); }); }
 function cpvWho(p, q){ return offSurname(p.name).toUpperCase()+(q.k==='tr' ? '' : (capLetter(p)==='A' ? ' · ASSISTANT' : ' · CAPTAIN')); }
-function capTrAnswer(c, k){   // les 4 reponses a l'ex-capitaine : UN seul choix ; renvoie sa reponse
-  var v=capV(c), q=v.q, p=(q && q.k==='tr') ? capSpeaker(c, q) : null, X=CV_X, cp=c.cap, w=capWho(c); if(!p) return '';
-  var line='';
-  if(k==='d'){ p.tw=c.season; delete p.mx; line='Thank you, '+w+'.'; }   // « OK. I will trade you. » : sur ta liste d'echanges tout de suite (le drapeau de la rencontre de fin de saison)
-  else{
-    if(k==='b' && !capLetter(p)){ var T=c.teams[c.my], best=-1, bs=null; cp.a.forEach(function(u, i){ var q2=u!=null ? careerPlayerByUid(T, u) : null; if(!q2) return; var key=[capStars(q2), capTr(c, q2)[0]]; if(best<0 || key[0]<bs[0] || (key[0]===bs[0] && key[1]<bs[1])){ best=i; bs=key; } });
-      if(best>=0) capChange(c, 'a', best, p.uid); else if(cp.a.indexOf(null)>=0) capChange(c, 'a', cp.a.indexOf(null), p.uid); }
-    var ch=capTrConv(c, p, k), roll=careerRng((c.seed||1)+p.uid*17+c.date*31+k.charCodeAt(0)*101+555)()*100;
-    if(roll<ch){ p.mor=capCl((p.mor||0)+X.convMor, -100, 100); delete p.mx; line='OK, '+w+'. I stay. For the team.'; } else{ p.mx=1; line='No. I want to leave.'; } }
-  if(cp.ex) cp.ex.dc=1; v.lt=c.date; delete v.q; return line; }
-function cpvAnswer(k){ var c=CAREER, v=c && c.cap && c.cap.v, q=v && v.q; if(!c || !CPV.on || CPV.ph!=='talk' || !q) return; var w=capWho(c), line='';
-  if(q.k==='idea'){
-    if(k==='do') line=capIdeaDo(c, q.idea); else if(k==='think'){ v.th={idea:q.idea, d:c.date+CV_X.thinkDays}; line='OK, '+w+'. I will wait.'; }
-    else if(k==='no'){ capMgAdd(c, CV_X.no); line='OK, '+w+'.'; } else return;
-    delete v.q; }
-  else{ if(['a', 'b', 'c', 'd'].indexOf(k)<0) return; line=capTrAnswer(c, k); if(!line) return; }
-  CPV.line=line; CPV.ph='res'; careerSave(); cpvRefresh(); }
 function cpvNext(){ if(!CPV.on || CPV.ph!=='res') return; clearTimeout(CPV.tm); CPV.ph='out'; careerSave(); if(CPV.d3){ cpvPaint(); offVisit('out'); offGo('door', cpvAfter, '', 9000); } else cpvEnd(); }   // il se leve et sort ; la camera va a la porte
 function cpvAfter(){ if(CPV.on && CPV.ph==='out') cpvEnd(); }
 function cpvEnd(){ var c=CAREER; clearTimeout(CPV.tm); CPV.on=false; CPV.ph=''; var sy=document.getElementById('offSay'); if(sy) sy.style.visibility=''; if(c){ careerSave(); careerGo('hub', true); } }
@@ -20147,17 +20118,18 @@ function cprNode(c, i){ var S=MTS, r=S.pr, n=S.nm, cap=S.as, B={tired:n+' was at
   var W={tired:'He is tired. He was at '+r.en+' energy.', low:'His morale is low. He takes it to practice with him.', loss:'The losses bother him.'+(r.a[1] ? ' We have '+r.a[0]+' win'+(r.a[0]===1 ? '' : 's')+' in the last '+r.a[1]+' games.' : ''), capn:cap ? 'He does not follow our captain right now.' : 'He does not follow me right now.', coachn:'Your message does not get to him right now.'};
   var say=S.score>0 ? (W[r.w] || 'There is no big reason. He has one bad day after the other.')+' That is '+r.n+' bad practices for him.' : (S.score===0 ? 'I do not know what it is. But he needs somebody.' : 'Forget what I think. What do I tell him?');
   return {say:say, a:{C:{t:'He had '+r.n+' bad practices. Tell him I see why.', r:'He needs to hear that.'}, N:{t:'Talk to him when you can.', r:'Okay. I will try.'}, P:{t:'Talk to him for me. Tell him I count on him.', r:'I will tell him.'}, '-':{t:'Tell him to work harder.', r:'If that is what you want.'}}}; }
-function cprOpen(){ var c=CAREER, v=c && c.cap && c.cap.v, q=v && v.q, p=q ? capSpeaker(c, q) : null; if(!q || q.k!=='prac') return; if(!p){ delete v.q; cpvEnd(); return; } if(MTS) return;
-  var H=function(k, L){ return L[relHash(k+p.uid)%L.length]; }, x=careerPlayerByUid(c.teams[c.my], q.pr.u);
-  MTS={kind:'cp', screen:'chat', u:p.uid, pr:q.pr, nm:offSurname(x.name), me:offSurname(p.name), as:capLetter(p)==='A', rd:cprRead(c, q.pr), ag:{face:{skin:H('pf|', GMM_SKINS), hair:H('ph|', GMM_HAIRS), gl:0}}, results:[], colors:[], exch:0, score:0, pat:3, over:false};
+function cprOpen(){ var c=CAREER, v=c && c.cap && c.cap.v, q=v && v.q, p=q ? capSpeaker(c, q) : null; if(!q) return; if(!p){ delete v.q; cpvEnd(); return; } if(MTS) return;
+  var H=function(k, L){ return L[relHash(k+p.uid)%L.length]; }, x=q.pr ? careerPlayerByUid(c.teams[c.my], q.pr.u) : null, ag={face:{skin:H('pf|', GMM_SKINS), hair:H('ph|', GMM_HAIRS), gl:0}};
+  if(q.k!=='prac'){ cpiOpen(c, q, p, ag); return; }
+  MTS={kind:'cp', screen:'chat', u:p.uid, pr:q.pr, nm:offSurname(x.name), me:offSurname(p.name), as:capLetter(p)==='A', rd:cprRead(c, q.pr), ag:ag, results:[], colors:[], exch:0, score:0, pat:3, over:false};
   _show('mtOverlay'); cprEnter(0); mtTimerStart(); }
 function cprEnter(i){ var S=MTS; S.node=cprNode(CAREER, i); S.step=i; S.exch++; S.factOk=S.rd; S.line=S.node.say; S.phase='ask'; S.left=MT_X.timerMs; S.face=null; S.reactText=''; S.chosen=null; mtRender(); }
-function cprAnswer(color){ var S=MTS, X=CPR_X, a=color ? S.node.a[color] : null, sc=!a ? X.none : (color==='-' ? X.neg : X[color]); S.score+=sc; S.pat=Math.max(0, S.pat-(sc<0 ? (a ? 2 : 1) : 0)); S.results.push({color:color, p:sc}); S.chosen=color; S.reactText=a ? a.r : (S.step ? 'Okay. I will find the words.' : 'You have nothing to say?'); S.face=sc>0 ? 'happy' : (sc<0 ? 'upset' : 'flat'); S.next=S.step+1;
+function cprAnswer(color){ if(MTS.sub) return cpiAnswer(color); var S=MTS, X=CPR_X, a=color ? S.node.a[color] : null, sc=!a ? X.none : (color==='-' ? X.neg : X[color]); S.score+=sc; S.pat=Math.max(0, S.pat-(sc<0 ? (a ? 2 : 1) : 0)); S.results.push({color:color, p:sc}); S.chosen=color; S.reactText=a ? a.r : (S.step ? 'Okay. I will find the words.' : 'You have nothing to say?'); S.face=sc>0 ? 'happy' : (sc<0 ? 'upset' : 'flat'); S.next=S.step+1;
   if(S.next>1){ S.over=true; S.result=cprDone(CAREER, S.score>=X.good ? 'good' : (S.score>=0 ? 'mid' : 'bad')); } S.phase='react'; S.left=MT_X.reactMs; mtRender(); }
 function cprDone(c, k){   // une seule fois : q est ferme ici
   var S=MTS, v=capV(c), T=c.teams[c.my], X=CPR_X, p=careerPlayerByUid(T, S.pr.u), C=careerPlayerByUid(T, S.u), r={k:k, hard:k==='bad' && S.chosen==='-', d:0, t0:0, t1:0}; if(!v.q || v.q.k!=='prac') return r; delete v.q; v.lt=c.date;
   if(p){ var m0=p.mor || 0; p.mor=capCl(m0+X.mor[k], -100, 100); r.d=p.mor-m0; } if(C){ var tr=capTr(c, C); r.t0=tr[1]; tr[1]=capCl(tr[1]+X.tr[k], 0, 100); r.t1=tr[1]; } careerSave(); return r; }
-function cprRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var E=careerEsc, T=c.teams[c.my], C=careerPlayerByUid(T, S.u), tr=C ? Math.round(capTr(c, C)[1]) : 50, role=S.as ? 'Your assistant captain' : 'Your captain', nm=E(S.me)+(S.as ? ' (A)' : ' (C)'), h='', sg=function(n){ return '<b class="'+(n>0 ? 'up' : (n<0 ? 'dn' : ''))+'">'+(n>0 ? '+' : (n<0 ? '−' : ''))+Math.abs(Math.round(n))+'</b>'; };
+function cprRender(){ if(MTS && MTS.sub) return cpiRender(); var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var E=careerEsc, T=c.teams[c.my], C=careerPlayerByUid(T, S.u), tr=C ? Math.round(capTr(c, C)[1]) : 50, role=S.as ? 'Your assistant captain' : 'Your captain', nm=E(S.me)+(S.as ? ' (A)' : ' (C)'), h='', sg=function(n){ return '<b class="'+(n>0 ? 'up' : (n<0 ? 'dn' : ''))+'">'+(n>0 ? '+' : (n<0 ? '−' : ''))+Math.abs(Math.round(n))+'</b>'; };
   if(S.screen==='chat'){ var md=S.score>0 ? ['open', 'He opens up'] : (S.score<0 ? ['shut', 'He closes up'] : ['guard', 'He is careful']); if(S.over && S.result) tr=Math.round(S.result.t0);
     h='<div class="mttop"><span>OFFICE · '+role+'</span><span id="mtExl">Moment '+S.exch+' of 2</span></div><div class="mtag">'+mtRing(tr, 'big', mtFaceHtml(S.ag, S.face || (S.score>0 ? 'open' : 'flat')))+'<span class="mtlvl">Trust '+tr+'</span><div class="mtname">'+nm+'</div><div class="mttype">'+role+' · He worries about '+E(S.nm)+'</div><div class="mtmood '+md[0]+'" id="mtMood">'+md[1]+'</div><div class="mtang mtpats"><span>Patience</span>'+[0, 1, 2].map(function(i){ return '<i class="'+(i<S.pat ? '' : 'off')+'"></i>'; }).join('')+'</div></div>'
       +'<div class="mtsay'+(S.phase==='react' ? ' react' : '')+'" id="mtSay">“'+E(S.phase==='react' ? S.reactText : S.line)+'”</div><div class="mttimer"><i id="mtBar"></i></div><div class="mttl"><span id="mtTlTxt"></span><span id="mtTlFeed"></span></div>'+lnmCross(S, S.node, S.factOk, 'Read the practice report first'); }
@@ -20166,6 +20138,27 @@ function cprRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard');
     h='<div class="mttop"><span>OFFICE · After the talk</span><span>'+E(careerDateTxt(c, c.date).replace(/^[A-Z][a-z]+ /, ''))+'</span></div><div class="mtphone">'+mtRing(Math.round(r.t1), 'small', mtFaceHtml(S.ag, r.k==='good' ? 'happy' : (r.k==='bad' ? 'upset' : 'flat')))+'<div class="mtname">'+nm+'</div><div class="mtres '+X[2]+'" id="mtRes">'+X[0]+'</div><div class="mtsay">“'+X[1]+'”</div></div>'
       +'<div class="mtpanel" id="cpChg"><b>What changes</b><div class="lrow">'+n+': morale '+sg(r.d)+'</div><div class="lrow">'+E(S.me)+': trust in you '+(Math.round(r.t1-r.t0) ? sg(r.t1-r.t0)+' ('+Math.round(r.t0)+' → '+Math.round(r.t1)+')' : 'does not move')+'</div></div>'
       +'<div class="mtpanel"><b class="up">What worked</b>'+(good.length ? good : ['Nothing this time.']).map(function(t){ return '<div class="lrow">'+t+'</div>'; }).join('')+'<b class="dn" style="display:block;margin-top:8px">What hurt</b>'+(bad.length ? bad : ['Nothing this time.']).map(function(t){ return '<div class="lrow">'+t+'</div>'; }).join('')+'</div><div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; }
+  el.innerHTML=h; if(S.screen==='chat') mtTimerPaint(); var cd=document.getElementById('mtOverlay'); if(cd && (S.screen!=='chat' || S.phase==='ask')) cd.scrollTop=0; }
+// ===== v923 : SES IDEES ET L'ANCIEN CAPITAINE, AVEC LES QUATRE PENSEES (docs/PROJECT-NOTES.md « v923 » ; image capitaine-idees-apercu.png) =====
+// Un seul moment (MTS.kind 'cp', MTS.sub 'idea' | 'tr'). L'idee : bleu = le faire en nommant son chiffre (confiance +2, ouvert quand il te donne le chiffre), vert = le faire, jaune ou silence = y penser 7 jours, rouge = non (-2).
+// L'ancien capitaine : il veut partir et RIEN ne le fait changer d'idee (p.mx reste) ; tes mots changent seulement son moral en attendant l'echange (CV_X.trd).
+function cpiNum(i){ return i.ty==='chem' ? 'Chemistry '+i.cv+'.' : (i.ty==='tired' || i.ty==='rest' ? 'Energy '+i.en+'.' : (i.ty==='ice' ? i.ov[0]+' against '+i.ov[1]+'.' : 'Morale '+i.mor+'.')); }
+function cpiNode(c, q){ if(q.k==='tr') return {say:'You took my C. I want a trade.', a:{C:{t:'You gave a lot to this team. I will find you a good place.', r:'...Thank you. That means something.'}, N:{t:'OK. I will trade you.', r:'Good.'}, P:{t:'Thank you for what you did here.', r:'I did it for the guys.'}, '-':{t:'You must be better. Show me.', r:'I will show it to another team.'}}};
+  var w=capWho(c); return {say:capIdeaTxt(c, q.idea), a:{C:{t:cpiNum(q.idea)+' I see it too. We do it.', r:'You see it too. Good.'}, N:{t:'I will think about it.', r:'OK, '+w+'. I will wait.'}, P:{t:'Good idea. I will do it.', r:'Thank you, '+w+'.'}, '-':{t:(q.idea.ty==='chem' || q.idea.ty==='ice') ? 'No. The lines stay.' : 'No, not now.', r:'OK, '+w+'.'}}}; }
+function cpiOpen(c, q, p, ag){ var tr=capTr(c, p)[1];
+  MTS={kind:'cp', sub:q.k, screen:'chat', u:p.uid, me:offSurname(p.name), tr0:tr, ag:ag, node:cpiNode(c, q), step:0, exch:1, factOk:q.k==='tr' || tr>=CV_X.undAt, results:[], colors:[], phase:'ask', left:MT_X.timerMs, face:null, reactText:'', chosen:null, over:false};
+  MTS.line=MTS.node.say; _show('mtOverlay'); mtRender(); mtTimerStart(); }
+function cpiAnswer(color){ var S=MTS, c=CAREER, v=capV(c), q=v.q, a=color ? S.node.a[color] : null; if(!q || S.over) return; S.chosen=color; S.over=true;
+  if(S.sub==='tr'){ var p=capSpeaker(c, q), m0=p ? (p.mor || 0) : 0; if(p){ p.mor=capCl(m0+CV_X.trd[color || 'no'], -100, 100); p.mx=1; p.tw=c.season; } if(c.cap.ex) c.cap.ex.dc=1; v.lt=c.date; S.result={k:color || 'no', d:p ? p.mor-m0 : 0}; }
+  else{ var k=(color==='C' || color==='P') ? 'do' : (color==='-' ? 'no' : 'think'), line=''; if(k==='do'){ line=capIdeaDo(c, q.idea); if(color==='C' && v.ed) capMgAdd(c, CV_X.und); } else if(k==='think') v.th={idea:q.idea, d:c.date+CV_X.thinkDays}; else capMgAdd(c, CV_X.no); S.result={k:k, line:line, ed:!!v.ed, t1:capMg(c)}; }
+  delete v.q; var sc=S.sub==='tr' ? S.result.d : {C:1, P:1, '-':-1}[color] || 0; S.results.push({color:color, p:sc}); S.reactText=a ? a.r : '...'; S.face=sc>0 ? 'happy' : (sc<0 ? 'upset' : 'flat'); S.phase='react'; S.left=MT_X.reactMs; careerSave(); mtRender(); }
+function cpiRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var E=careerEsc, X=CV_X, tr=S.sub==='tr', role=tr ? 'Your former captain' : 'Your captain', nm=E(S.me)+(tr ? '' : ' (C)'), r=S.result, h='', sg=function(n){ return '<b class="'+(n>0 ? 'up' : (n<0 ? 'dn' : ''))+'">'+(n>0 ? '+' : (n<0 ? '−' : ''))+Math.abs(Math.round(n))+'</b>'; };
+  if(S.screen==='chat') h='<div class="mttop"><span>OFFICE · '+role+'</span><span></span></div><div class="mtag">'+mtRing(Math.round(S.tr0), 'big', mtFaceHtml(S.ag, S.face || (tr ? 'upset' : 'flat')))+'<span class="mtlvl">Trust '+Math.round(S.tr0)+'</span><div class="mtname">'+nm+'</div><div class="mttype">'+role+'</div><div class="mtmood '+(tr ? 'shut' : 'guard')+'" id="mtMood">'+(tr ? 'He wants out' : 'He waits for your answer')+'</div></div>'
+      +'<div class="mtsay'+(S.phase==='react' ? ' react' : '')+'" id="mtSay">“'+E(S.phase==='react' ? S.reactText : S.line)+'”</div><div class="mttimer"><i id="mtBar"></i></div><div class="mttl"><span id="mtTlTxt"></span><span id="mtTlFeed"></span></div>'+lnmCross(S, S.node, S.factOk, 'Opens when his trust is '+X.undAt);
+  else{ var t1=tr ? S.tr0 : r.t1, D=tr ? {t:'HE WANTS A TRADE', s:r.d>0 ? 'I still want to go. But I will not forget what you said.' : 'I want to go. That does not change.', c:r.d>0 ? 'small' : 'insulted'} : {'do':{t:r.ed ? 'YOU LISTEN TO HIM' : 'NOTHING TO DO', s:r.ed ? 'Thank you, '+capWho(c).toLowerCase()+'.' : 'Somebody already fixed it.', c:r.ed ? 'big' : 'small'}, think:{t:'YOU THINK ABOUT IT', s:'I will wait for your answer.', c:'small'}, no:{t:'YOU SAY NO', s:'OK. You decide.', c:'insulted'}}[r.k], L=[];
+    if(tr){ L.push(E(S.me)+': morale '+sg(r.d)); L.push('He wants out. You have to trade him.'); } else{ if(r.line) L.push(E(r.line)); if(Math.round(t1-S.tr0)) L.push(E(S.me)+': trust in you '+sg(t1-S.tr0)+' ('+Math.round(S.tr0)+' → '+Math.round(t1)+')'); if(r.k==='do' && r.ed) L.push('In '+careerGN(X.follow, c)+' games, he tells you if it works.'); if(r.k==='think') L.push('You have '+X.thinkDays+' days. His idea waits in My team, Leaders.'); }
+    h='<div class="mttop"><span>OFFICE · After the talk</span><span>'+E(careerDateTxt(c, c.date).replace(/^[A-Z][a-z]+ /, ''))+'</span></div><div class="mtphone">'+mtRing(Math.round(t1), 'small', mtFaceHtml(S.ag, S.face || 'flat'))+'<div class="mtname">'+nm+'</div><div class="mtres '+D.c+'" id="mtRes">'+D.t+'</div><div class="mtsay">“'+D.s+'”</div></div><div class="mtpanel" id="cpChg"><b>What changes</b>'+L.map(function(t){ return '<div class="lrow">'+t+'</div>'; }).join('')+'</div>'
+      +'<div class="mtbtns"><button class="mtbtn again mtwide" id="mtClose" onclick="mtClose()">Back to the office</button></div>'; }
   el.innerHTML=h; if(S.screen==='chat') mtTimerPaint(); var cd=document.getElementById('mtOverlay'); if(cd && (S.screen!=='chat' || S.phase==='ask')) cd.scrollTop=0; }
 function cprAfter(){ if(!CPV.on || CPV.ph!=='talk') return false; CPV.ph='res'; cpvNext(); return true; }   // il se leve et sort, comme les autres visites
 // ---- ce que la jauge du management donne : les contrats (+5 % / +8 %) et le lundi (le plus triste +8 / +12)
