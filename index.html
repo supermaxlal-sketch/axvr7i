@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deck 3D v924</title>
+<title>Deck 3D v925</title>
 <style>
   :root{ --navy:#1b3a5b; --burg:#7a2233; --ice:#eef4fb; --blue:#1f6fb2; --red:#cf2d2d;
     --gold:#e8b84b; --amber:#e8a33a; --ink:#16314f; --teal:#1f8a8a; --grn:#3fb56b; --purp:#9b6cd6; }
@@ -635,6 +635,7 @@ html.vdesk .offcell{right:calc((100% - 100vw) / 2);}   /* v737 relu : sur l'ordi
 .pqt{display:inline-block;flex:none;border-radius:6px;padding:2px 8px;color:#fff;font:800 12px/1.4 'Segoe UI',system-ui,sans-serif;} .pqt.q0{background:#c0453a;} .pqt.q1{background:#56697f;} .pqt.q2{background:#23854a;} .pqup{color:#6fdc8c;font-weight:800;}
 .pqcap{color:#9fb6cd;font:800 11px sans-serif;letter-spacing:.06em;margin:12px 0 5px;text-align:left;} .pqr{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1d3552;border-radius:8px;padding:7px 11px;margin-bottom:5px;color:#e8eef5;font:500 14px 'Segoe UI',system-ui,sans-serif;text-align:left;} .pqr.pqg{display:block;} .pqr small{display:block;color:#b9cade;font-size:12px;}
 .pqnav{margin-top:8px;display:flex;align-items:center;justify-content:space-between;color:#e8eef5;font:700 14px 'Segoe UI',system-ui,sans-serif;text-align:center;} .pqnav small{display:block;color:#9fb6cd;font-weight:500;font-size:12px;} .pqnav button{width:48px;min-height:44px;border:0;border-radius:9px;background:#22344a;color:#ffd36b;font-size:22px;cursor:pointer;flex:none;} .pqnav button:disabled{opacity:.3;cursor:default;}
+small.prmsm{display:block;font-family:'Segoe UI',system-ui,sans-serif;font-size:11.5px;font-weight:600;letter-spacing:0;margin-top:3px;} .offbar .prmb{grid-column:1/-1;background:#2f6b3a;border-color:#06121f;color:#fff;}   /* v925 : la promesse */
 #pqBar small{display:block;font-family:'Segoe UI',system-ui,sans-serif;font-size:11.5px;font-weight:600;letter-spacing:0;margin-top:2px;} .offbar #pqBar{grid-column:1/-1;}
 .pq5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;} .pq5>div{min-width:0;background:#173450;border-radius:7px;padding:6px 2px;text-align:center;} .pq5 small{display:block;font-size:10.5px;color:#b9cade;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .pq5 small.w{white-space:normal;line-height:1.2;max-height:36px;overflow-wrap:anywhere;} .pq5 .pqt{margin:3px 0;font-size:10.5px;padding:2px 5px;} .mytbr.pqb i{background:#ffc964;} .pqk{display:inline-block;width:9px;height:6px;border-radius:2px;background:#ffc964;margin:0 3px 1px 0;} .pqk.a{background:#78e1df;} .pqgo{display:block;color:#ffc964;font-size:10.5px;line-height:1.1;}
 #pracCard .pdint{display:flex;gap:6px;margin:8px 0;} #pracCard .pdint button{flex:1;min-height:52px;border-radius:9px;border:0;background:#22344a;color:#e8eef5;font:800 13px 'Segoe UI',system-ui,sans-serif;cursor:pointer;} #pracCard .pdint button.on{background:#f1c232;color:#2a2200;}
@@ -1875,7 +1876,7 @@ function callStrategyDef(team,id){
   applyStratBonus(id, team);   // arme S._stratDef (intercept/block/pressure) + log
   return true;
 }
-var GAME_VERSION='v924';
+var GAME_VERSION='v925';
 /* ===== MOTEUR DE RESOLUTION v2 : greffe experimentale, v208 original intact ===== */
 var ENGINE_V2 = true;
 function newSeq(team, atkPlan, defMoves, zoN){ whyClear();   // v870
@@ -16405,9 +16406,11 @@ function careerDress(uid){ if(careerGmLock()) return; var T=CAREER.teams[CAREER.
 function dressMax(T){   // v859 : combien de patineurs ont une vraie place : 12 A + 6 D (un D en trop peut jouer a l'avant, v856) ; 13 A + 5 D en sante = 17, pas 18 (avant : « Dress exactly 18 » bloquait le match sans issue)
   var h=T.skaters.filter(function(p){ return !p.inj; }), f=h.filter(function(p){ return p.pos==='F'; }).length, d=h.length-f;
   return Math.min(DRESS_N, Math.min(LU_MIN_F, f)+Math.min(LU_MIN_D, d)+Math.min(Math.max(0, LU_MIN_F-f), Math.max(0, d-LU_MIN_D))); }
+function prmPre(){ var ws=AUTOSIM_NEXT; return prmGate(CAREER, ws ? careerWatchSim : careerLineupGo); }
 function careerLineupGo(){ var T=CAREER.teams[CAREER.my]; careerLinesEnsure(T); careerLinesSync(T);
   var camp=tcLineup(CAREER);   // v795 : un match du camp
   if(!camp && finCapBlock(CAREER)) return;   // v738 : au-dessus du plafond : liberer un joueur d'abord
+  if(!camp && !matchSaveIsToday(matchSaveRead()) && prmPre()) return;   // v925 : une promesse serait brisee
   if(!camp && careerHoleGate(CAREER, 'lineup')) return;   // v856 : un attaquant manque : la carte « Who do you call up? » (ou un D joue a l'avant)
   var tgt=dressMax(T), n=T.skaters.filter(function(p){ return !p.inj && !p.rest; }).length;
   if(n<tgt || n>DRESS_N){ if(n>DRESS_N) tgt=DRESS_N; CAREER_MSG='Dress exactly '+tgt+' players ('+n+' now).'; careerRender(); return; }
@@ -18146,6 +18149,7 @@ function trSwap(c, ka, kb, pa, pb, cash){   // pa : les joueurs de A qui vont ch
   [[pa, ka], [pb, kb]].forEach(function(e){ e[0].forEach(function(p){ if(trLiked(c, c.teams[e[1]], p)){ var T=c.teams[e[1]]; T.mt=Math.max(TR_X.mtMin, (T.mt||0)+TR_X.mt); } }); });   // l'equipe qu'il quitte : -3 chacun (T.mt)
   var mor=function(p, from, to){ return trMor(c, p, from, to); }, ms={};
   pa.concat(pb).forEach(function(p){ ms[p.uid]=mor(p, pa.indexOf(p)>=0 ? ka : kb, pa.indexOf(p)>=0 ? kb : ka); });
+  (ka===c.my ? pa : (kb===c.my ? pb : [])).forEach(function(p){ if(prmIs(p)){ delete p.pl.pr; p.pl.lp='none'; } });   // v925 : il part : la promesse de 5 matchs s'efface
   for(i=0;i<n;i++){ var xa=pa[i], xb=pb[i]; if(xa) trOut(c, TA, xa); if(xb) trOut(c, TB, xb); if(xb) trIn(c, TA, xb, ms[xb.uid]); if(xa) trIn(c, TB, xa, ms[xa.uid]); if(xa && kb!==c.my) xa.rcv=1; if(xb && ka!==c.my) xb.rcv=1; }   // v859 : p.rcv : le club de l'ordi ne remet pas au ballottage celui qu'il vient d'avoir de moi
   [TA, TB].forEach(function(T){ if(T.lines){ careerLinesFix(T); careerLinesSync(T); } }); CAREER_LFREE=[];
   if(cash){ if(TA.fin){ TA.fin.b-=cash; TA.fin.sv=(TA.fin.sv||0)-cash; } if(TB.fin){ TB.fin.b+=cash; TB.fin.sv=(TB.fin.sv||0)+cash; } }
@@ -20796,7 +20800,7 @@ function pdListHtml(c){   // l'ecran Schedule 2D : les 14 prochains jours ; v920
   for(n=0;n<7;n++) h+='<div class="tcdow">'+PRAC_DAYS[(w+n)%7].charAt(0)+'</div>';
   for(n=c.date;n<=end;n++) h+=pdCellHtml(c, n, sel);
   var e=careerPdOf(c, sel);
-  return h+'</div>'+acoRowHtml(c)+pqSumHtml(c)+acoWhyHtml(c, sel)+'<div class="pdrow'+(e ? (e.k==='T' ? ' tt' : ' pp') : '')+'" data-pdday="'+sel+'"><span class="pdn">'+careerDateTxt(c, sel)+(sel===c.date ? ' · today' : '')+'</span><span class="pdt">'+(e ? (e.k==='T' ? '🩺 ' : '🏒 ') : '')+careerEsc(pdLabel(c, sel))+(e && e.k==='P' && !pracDayInfo(c, sel) ? ' · '+careerEsc(pdBlocksTxt(c, e.b)) : '')+'</span><div class="pdb">'+pdBtnsHtml(c, sel, false)+'</div></div></div>'; }
+  return h+'</div>'+prmRows(c, 'mbtn prmb')+acoRowHtml(c)+pqSumHtml(c)+acoWhyHtml(c, sel)+'<div class="pdrow'+(e ? (e.k==='T' ? ' tt' : ' pp') : '')+'" data-pdday="'+sel+'"><span class="pdn">'+careerDateTxt(c, sel)+(sel===c.date ? ' · today' : '')+'</span><span class="pdt">'+(e ? (e.k==='T' ? '🩺 ' : '🏒 ') : '')+careerEsc(pdLabel(c, sel))+(e && e.k==='P' && !pracDayInfo(c, sel) ? ' · '+careerEsc(pdBlocksTxt(c, e.b)) : '')+'</span><div class="pdb">'+pdBtnsHtml(c, sel, false)+'</div></div></div>'; }
 function pdGo(v){ PRAC_UI.view=v; pracRender(); _show('pracOverlay'); var el=document.getElementById('pracCard'); if(el) el.scrollTop=0; }
 function pdAgain(n){ var c=CAREER; if(!c || !c.pdl || !pdPut(c, n, c.pdl)) return; pdRefresh(); }   // v920 : un toucher : la derniere pratique sur ce jour
 function pdFavs(n){ var c=CAREER; if(!c || !pdCan(c, n) || !(c.pfav || []).length) return; PRAC_UI.day=n; pdGo('favs'); }
@@ -21293,7 +21297,7 @@ function offCalSchedule(c){   // v610 : devant le calendrier, la bulle dit la fi
     document.getElementById('offBar').innerHTML=pdBtnsHtml(c, OFF_SIMSEL, true)+'<button class="mbtn sm" id="offSimCancel" onclick="offSimCancel()">Cancel</button>';
     return; }
   offNote('Record: '+me.w+'-'+me.l+'-'+me.otl+'. '+(c.phase==='regular' ? left+' game'+(left===1?'':'s')+' left.' : 'The regular season is over.'));
-  if(c.phase==='regular') document.getElementById('offBar').insertAdjacentHTML('afterbegin', acoBarBtns(c)+pqBarBtn(c)); }   // v921 : le resume de la derniere pratique
+  if(c.phase==='regular') document.getElementById('offBar').insertAdjacentHTML('afterbegin', prmRows(c, 'mbtn sm prmb')+acoBarBtns(c)+pqBarBtn(c)); }   // v921 : le resume de la derniere pratique
 var OFF_SIMSEL=null;   // v703 : le jour choisi sur le calendrier pour simuler jusque-la (v708 : c.date d'un jour, plus l'index d'une ronde)
 var OFF_CALM=null;     // v708 : le mois montre au calendrier ({y, m}) ; null : le mois d'aujourd'hui
 function cupCalGame(c, k){ var sl=CUP_SLOTS[k], m=cupMine(c, sl[0]); if(!m) return null;   // v710 : mon match de coupe de la date k, pour le calendrier : {opp, home, gf, ga, ot, so} (gf null : pas encore joue)
@@ -21325,11 +21329,12 @@ function offTapCalendar(ix, iy){   // v708 : les fleches du titre changent de mo
 function careerSimRun(c, go, withReport){   // v775 : withReport (GM only, ⏩ Sim game) : le bilan habituel du match ; v703 / v708 : simuler JOUR PAR JOUR tant que go(nombre de mes matchs simules) ; mes matchs : le meme calcul que les autres equipes ; careerAiPrep ne touche jamais mon equipe (lignes, gardien partant, reposes) ; mes lignes sont remises d'aplomb avant chaque match (blesses) comme avant un match joue
   var T=c.teams[c.my], done=0, W=0, Lo=0, OTL=0, r=null, d0=c.date, rep=null, holeStop=false, cups=[];   // v868 (Alex) : cups = mes matchs de coupe simules : « Sim game » s'arrete apres LE match affiche, coupe ou ligue
   if(finCapBlock(c)) return;   // v738 : au-dessus du plafond : liberer un joueur d'abord
+  var prmRe=function(d, a){ return function(){ careerSimRun(c, function(x, y){ return go(x+d, y+a); }, withReport); }; };   // v925 : « Play anyway » : la simulation continue avec ce qui reste
   OFF_SIMSEL=null; OFF_CALM=null; careerBgFlush();
   var mtb0=mtToday(c); if(mtb0){ CAREER_MSG='Meeting today: '+careerEsc(mtLabel(c, mtb0).replace('Meeting · ', ''))+'.'; careerGo('hub', true); return; }   // v840 : un jour de rencontre ne se saute pas
   while(c.phase==='regular' && go(done, done+cups.length) && !finCapOver(c) && !(c.date>d0 && mtToday(c))){   // v840 : la simulation s'arrete le jour d'une rencontre   // v738 : un blesse de longue duree revient au-dessus du plafond : la simulation s'arrete
     var mine=!!careerMyGame(c);
-    if(mine){ careerLinesEnsure(T); careerLinesFix(T); careerLinesSync(T); if(careerHoleGate(c)){ holeStop=true; break; } }   // v856 : un attaquant manque : la carte s'ouvre avant le match simule
+    if(mine){ careerLinesEnsure(T); careerLinesFix(T); careerLinesSync(T); if(careerHoleGate(c) || prmGate(c, prmRe(done, done+cups.length))){ holeStop=true; break; } }   // v856 : un attaquant manque : la carte s'ouvre avant le match simule
     var sn=null, _mg=mine ? careerMyGame(c) : null; if(_mg && careerGmOn(c)){ careerGmPrep(c, _mg.home===c.my ? _mg.away : _mg.home); if(withReport) sn=careerInjSnap(c, [c.my, _mg.home===c.my ? _mg.away : _mg.home]); }   // v775 : GM only : le coach range les lignes avant le match simule
     CAREER_SIMREP=null; CAREER_SIMGOALS=null;
     var n0=c.results.length, kc=cupToday(c), kh=champToday(c), wasCup=(kc>=0 || kh>=0); if(mine) ctGameDone(c); careerStep(c, null);   // v777 : ✓ done / ✗ not done, l'essai de 10 matchs   // v711 : le tournoi d'avril aussi
@@ -21806,7 +21811,7 @@ function offPaintCard(c, p){   // la carte (800 x 1120, 5:7) : cadre aux couleur
   var T=c.teams[c.my], gk=offIsGk(T, p), need=careerLevelCost(p.lvl), rows=offCardRows(T, p), H=offCardLines(p), e=careerEn(p);
   var sub=gk ? 'Goalie · '+gkStyleLabel(p)+' · age '+p.age : SPOT_LONG[spotOf(p)]+' · age '+p.age+' · '+((ARCH_INFO[p.archetype]||{}).n||p.archetype)+' · '+(p.hand==='G' ? 'Left shot' : 'Right shot');   // v626 : sa position, sa main
   var stats=careerCardStats(p, gk).split('<br>'), vc=vetCard(p), cc=chCard(p);   // v825 : le bon veteran (null avant 30 ans) ; v826 : le Champion (null sans titre)
-  var cpl=capCardLine(p), sig=p.uid+'|'+cpl+'|'+JSON.stringify(vc)+'|'+JSON.stringify(p.chp||0)+'|'+T.colors.join()+'|'+p.lvl+'|'+Math.round(p.txp)+'|'+p.pts+'|'+(p.perkPick||[]).join()+'|'+[p.perk, p.perk2].join()+'|'+e+'/'+careerCapN(p)+'|'+H.map(function(l){ return l[0]; }).join()+'|'
+  var cpl=capCardLine(p), prl=prmIs(p) ? '🤝 Your promise · First line · '+(p.pl.pr.d||0)+'/'+p.pl.pr.n+' games' : '', sig=p.uid+'|'+cpl+'|'+prl+'|'+JSON.stringify(vc)+'|'+JSON.stringify(p.chp||0)+'|'+T.colors.join()+'|'+p.lvl+'|'+Math.round(p.txp)+'|'+p.pts+'|'+(p.perkPick||[]).join()+'|'+[p.perk, p.perk2].join()+'|'+e+'/'+careerCapN(p)+'|'+H.map(function(l){ return l[0]; }).join()+'|'
     +rows.map(function(r){ return r.k+':'+p[r.k]+'/'+(p[r.k]>=p.cap[r.k] ? careerMaxTxt(p, r.k) : careerCapRange(p, r.k).join('-'))+'/'+(r.at ? 'max' : Math.round(100*p.xp[r.k]/careerXpCost(p, r.k))); }).join(',')+'|'+stats.join()+'|'+careerBadgeLine(p).join()+'|'+sub+'|pg'+CAREER_CARDPG+(CAREER_CARDPG ? JSON.stringify([p.ct, p.pri, p.fam, finLtir(p) ? 1 : 0]) : '');
   if(OFF.paint.card===sig) return;
   var o=offCanvas(OFF_CARD.w, OFF_CARD.h); if(!o) return;
@@ -21830,9 +21835,10 @@ function offPaintCard(c, p){   // la carte (800 x 1120, 5:7) : cadre aux couleur
   x.fillStyle=DIM; x.font='bold 22px '+OFF_SANS; x.fillText('Season wear: max '+careerCapN(p), 440, 296, 316);
   x.font='bold 26px '+OFF_SANS;
   H.forEach(function(l, i){ x.fillStyle=l[1]; x.font='bold 26px '+OFF_SANS; x.fillText(l[0], 44, 340+i*40, W-88); });
-  { var xl=[]; if(cpl) xl.push('k'); if(vc) xl.push('v'); if(cc) xl.push('c');   // v825 : le bon veteran, v826 : le Champion, quand la sante laisse de la place (2 lignes au plus : 340 et 380 ; sinon : seulement dans les badges)
+  { var xl=[]; if(prl) xl.push('p'); if(cpl) xl.push('k'); if(vc) xl.push('v'); if(cc) xl.push('c');   // v825 : le bon veteran, v826 : le Champion, quand la sante laisse de la place (2 lignes au plus : 340 et 380 ; sinon : seulement dans les badges)
     xl.slice(0, Math.max(0, 2-H.length)).forEach(function(k, i){ var vy=340+(H.length+i)*40; x.font='bold 24px '+OFF_SANS; x.textAlign='left';
-      if(k==='k'){ x.fillStyle='#8a5a00'; x.fillText(cpl, 44, vy, W-88); }
+      if(k==='p'){ x.fillStyle='#1f8a45'; x.fillText(prl, 44, vy, W-88); }   // v925 : la promesse de 5 matchs
+      else if(k==='k'){ x.fillStyle='#8a5a00'; x.fillText(cpl, 44, vy, W-88); }
       else if(k==='c'){ x.fillStyle='#2a6fb0'; x.fillText('🏆 Champion: calm in big moments.', 44, vy, W-88); }
       else if(vc.on){ x.fillStyle='#1f8a45'; x.fillText(gk ? 'Other goalie: XP ×2. Team: +10 %.' : 'Linemates: XP ×2. Team: +10 %.', 44, vy, W-88); }
       else { x.fillStyle=DIM; x.fillText('🎓 '+vc.t, 44, vy, 420); x.fillStyle='#d9dbe0'; x.fillRect(480, vy-16, 276, 14); x.fillStyle='#e8b730'; x.fillRect(480, vy-16, Math.round(276*vc.pct), 14); } }); }
@@ -23391,7 +23397,7 @@ function mytMvHtml(c, p, w){
 function mytTeam(c, p, w){ var E=careerEsc, T=c.teams[c.my], h, vc=vetCard(p), cc=chCard(p), l=capLetter(p), seen={};
   var P=offLineupLayout(c).pairs.filter(function(q){ return q.ua===p.uid || q.ub===p.uid; }).map(function(q){ return q.ua===p.uid ? q.ub : q.ua; }).filter(function(u){ var a=!seen[u]; seen[u]=1; return a; });
   h=mytCap('Chemistry on his line')+(P.map(function(u){ var o=careerPlayerByUid(T, u), v=chVal(T, p.uid, u); return '<div class="mytpl"><div><b>'+E(offSurname(o.name))+'</b><small>'+E(mytPlace(c, o))+'</small></div><strong style="color:'+chColor(v)+'">'+Math.round(v)+'</strong></div>'; }).join('') || '<div class="mytnt">He has no partner on a line.</div>');
-  h+=mytCap('His role')+mytRow('Letter', l || 'None'); var cl=capCardLine(p); if(cl) h+='<div class="mytnt">'+E(cl)+'</div>';
+  h+=prmCard(c, p).replace('class="vetbox"', 'class="mytnt"')+mytCap('His role')+mytRow('Letter', l || 'None'); var cl=capCardLine(p); if(cl) h+='<div class="mytnt">'+E(cl)+'</div>';
   if(vc) h+='<div class="mytbd"><b>'+(vc.on ? '🎓 ' : '')+E(vc.t)+'</b></div><div class="mytnt">'+vc.l.map(E).join(' ')+'</div>';
   if(cc) h+='<div class="mytbd"><b>🏆 '+E(cc.t)+'</b></div><div class="mytnt">'+E(cc.won)+'. '+cc.l.map(E).join(' ')+'</div>';
   return h+'<div class="mytend">'+mytAct('mytCap', 'mytCaptain()', '', 'Captain', 'Give him the C or an A', w.captain, 'wide')+'</div>'; }
@@ -26490,8 +26496,34 @@ function plmGame(c, G){   // appelee une fois par match de mon club (capGame) : 
   T.skaters.forEach(function(p){ if(p.sg>0){ p.sg--; if(!p.sg) delete p.sg; }
     if(!plmActs(c, p)){ if(p.pl && p.pl.g!=null){ delete p.pl.g; } return; }
     var o=plmO(p), ch=p.inj ? 'i' : (dr.indexOf(p.uid)>=0 ? plmLineCh(T, p) : '0'); o.g=(String(o.g||'')+ch).slice(-careerGN(10, c));
-    if(o.pr){ plmPromiseStep(c, p, ch); return; }
-    if(c.date<(o.cd||0) || plmBooked(c, p) || ch==='i') return; var why=plmWhy(o.g); if(why) plmReason(c, p, why, {}); }); }
+    if(o.pr){ if(o.pr.k==='first') prmStep(c, p, ch); else plmPromiseStep(c, p, ch); return; }
+    if(c.date<(o.cd||0) || plmBooked(c, p) || ch==='i') return; var why=plmWhy(o.g); if(why) plmReason(c, p, why, {}); });
+  prmAway(c).forEach(function(p){ prmStep(c, p, p.inj ? 'i' : '0'); }); }   // v925 : envoye aux mineures ou prete : il n'est pas sur le 1er trio
+// ===== v925 (Maxime + Alex, « Oui, code la v925 comme ça ») : LA PROMESSE DE CINQ MATCHS SUR LE PREMIER TRIO =====
+// Dans la rencontre d'un joueur qui reclame le 1er trio, la bulle PROMISE engage 5 VRAIS matchs (jamais careerGN). p.pl.pr = {k:'first', n:5, ln:1, d:matchs faits}.
+// Un match compte s'il est habille sur le 1er trio, joue ou simule (ligue et coupes) ; blesse : le compteur attend ; un seul match ailleurs : brisee (confiance PL_X.broke et son message, SANS demande d'echange).
+var PRM_X={n:5}, PRM=null;   // PRM = {go:ce qu'on lancait} : la carte d'avertissement est ouverte
+function prmFirst(c, why, x, pk){ return !careerGmOn(c) && ((pk.k==='line' && pk.ln===1) || (why==='promise' && x.k==='ice')); }   // GM only : c'est le coach qui fait les trios : l'ancienne promesse
+function prmIs(p){ return !!(p && p.pl && p.pl.pr && p.pl.pr.k==='first'); }
+function prmAway(c){ var T=c.teams[c.my]; return (T.minors || []).concat(lnOut(T)).filter(prmIs); }
+function prmList(c){ if(!c || c.job || !c.teams || !c.teams[c.my]) return []; return c.teams[c.my].skaters.filter(prmIs).concat(prmAway(c)); }
+function prmTxt(p){ return offSurname(p.name)+' · First line · '+(p.pl.pr.d||0)+'/'+p.pl.pr.n+' games'; }
+function prmOut(c, p){   // ou il est, s'il n'est pas sur le 1er trio ; '' : tout est en ordre (ou il est blesse : la promesse attend)
+  var T=c.teams[c.my]; if(p.inj) return ''; if(T.skaters.indexOf(p)<0) return p.ln && !p.ln.mn ? 'on loan' : 'in the minors'; if(p.ln) return 'on loan';
+  if(!careerLuDressed(T, p.uid)) return 'not in the lineup'; var l=plmLineCh(T, p); return l==='1' ? '' : 'on line '+l; }
+function prmOff(c){ return prmList(c).filter(function(p){ return !!prmOut(c, p); }); }
+function prmStep(c, p, ch){ var o=p.pl, pr=o.pr; if(ch==='i' || careerGmOn(c)) return;
+  if(ch==='1'){ pr.d=(pr.d||0)+1; if(pr.d<pr.n) return; plmKeep(c, p); agPush(c, p, false, 'Promise kept: '+pr.n+'/'+pr.n+' games on the first line. You are free to change the lines.', 'good'); return; }
+  plmBreak(c, p, true); agPush(c, p, false, 'Promise broken: '+(pr.d||0)+'/'+pr.n+' games on the first line. Trust '+PL_X.broke+'.', 'bad'); }
+function prmGate(c, go){   // avant un match de mon club, joue ou simule : true = la carte est ouverte, on s'arrete (une fois par jour)
+  if(c.prq===c.date || careerGmOn(c) || !prmOff(c).length) return false; PRM={go:go}; CAREER_MSG=''; careerGo('minprom'); return true; }
+function prmAnyway(){ var c=CAREER, P=PRM; if(!c || !P) return; c.prq=c.date; PRM=null; CAREER_VIEW='hub'; P.go(); }
+function prmLines(){ PRM=null; careerGo('lineup'); }
+function prmHtml(c){ var L=prmOff(c), E=careerEsc;
+  return '<div class="mtitle camptitle">🤝 YOUR PROMISE</div><div class="msub">You gave your word. This game breaks it.</div>'+L.map(function(p){ return '<div class="camprow"><span class="campic">🤝</span><span><b>'+E(prmTxt(p))+'</b><small>He is '+prmOut(c, p)+' now.</small></span></div>'; }).join('')
+    +'<button class="mbtn play" id="prmLines" onclick="prmLines()">Change my lines</button><button class="mbtn" id="prmAny" onclick="prmAnyway()">Play anyway<small class="prmsm">You break your word: trust '+PL_X.broke+'</small></button>'; }
+function prmRows(c, cls){ return prmList(c).map(function(p){ return '<button type="button" class="'+cls+'" data-prm="'+p.uid+'" onclick="careerOpenPlayer('+p.uid+')">🤝 '+careerEsc(prmTxt(p))+(p.inj ? '<small class="prmsm">Injured: the count waits</small>' : '')+'</button>'; }).join(''); }   // l'agenda (le calendrier 3D et l'ecran Schedule)
+function prmCard(c, p){ if(!prmIs(p) || prmList(c).indexOf(p)<0) return ''; return '<div class="vetbox" id="prmBox"><b>🤝 Your promise</b><br>First line · '+(p.pl.pr.d||0)+'/'+p.pl.pr.n+' games.<br>'+(p.inj ? 'He is injured: the count waits.' : 'One game off the first line breaks it. After '+p.pl.pr.n+' games you are free.')+'</div>'; }
 function plmPromiseStep(c, p, ch){ var o=p.pl, pr=o.pr; if(!pr || ch==='i') return;   // un blesse ne peut pas etre habille : la promesse attend
   if(pr.k==='dress'){ if(ch!=='0') plmKeep(c, p); else plmBreak(c, p); return; }
   if(/[1-4]/.test(ch) && +ch<=pr.ln){ plmKeep(c, p); return; } pr.n--; if(pr.n<=0) plmBreak(c, p); }
@@ -26499,7 +26531,7 @@ function plmTrustAdd(c, p, d){ var o=plmO(p), a=plmTrust(p), b=capCl(a+d, 0, 100
   if(c.cap && capLetter(p)){ var tr=capTr(c, p); tr[1]=capCl(tr[1]+(b-a), 0, 100); } return b-a; }   // un capitaine / un adjoint : la jauge « management » de sa lettre suit
 function plmSay(c, p, t){ finAgentMsg(c, offSurname(p.name)+': '+t, p.uid); }
 function plmKeep(c, p){ var o=p.pl; delete o.pr; o.lp='kept'; plmTrustAdd(c, p, PL_X.kept); if(plmChar(c, p)!=='quiet') plmSay(c, p, "Coach, thank you. You kept your word."); }   // le discret n'ecrit jamais, meme pour merci
-function plmBreak(c, p){ var o=p.pl; delete o.pr; o.lp='broken'; plmTrustAdd(c, p, PL_X.broke); if(plmChar(c, p)!=='quiet') plmSay(c, p, plmChar(c, p)==='vet' ? "You gave me your word, coach." : "You PROMISED me."); plmTradeAsk(c, p); }
+function plmBreak(c, p, stay){ var o=p.pl; delete o.pr; o.lp='broken'; plmTrustAdd(c, p, PL_X.broke); if(plmChar(c, p)!=='quiet') plmSay(c, p, plmChar(c, p)==='vet' ? "You gave me your word, coach." : "You PROMISED me."); if(!stay) plmTradeAsk(c, p); }   // v925 : stay : la promesse de 5 matchs : pas de demande d'echange
 function plmTradeAsk(c, p){ p.mx=1; p.mor=capCl((p.mor||0)+PL_X.tradeMor, -100, 100); finAgentMsg(c, plmFirst(p)+' wants out. He asks for a trade.', p.uid); }   // p.mx : l'etat existant (la rencontre de fin de saison : « I want a trade. »)
 function plmReason(c, p, why, x){   // une raison est la : l'impulsif ecrit (une chance), la rencontre est reservee le lendemain ; renvoie vrai s'il a ecrit
   if(!PL_X.on || !c || !p || careerCoachOn(c) || c.job || c.phase!=='regular' || mtMode(c)!=='reg' || !plmActs(c, p) || p.ln || p.inj) return false; var o=plmO(p);
@@ -26521,7 +26553,8 @@ function plmOpen(c, b){ if(!c || careerCoachOn(c) || MTS) return; var p=agFind(c
   var o=plmO(p), v=plmVoice(p), why=b.why||'scratch', F=plmTok(c, p, why, b.x||{}), h=relHash('plf|'+p.uid);
   MTS={kind:'pl', vet:(plmChar(c, p)==='vet'), screen:'prep', mode:'reg', u:p.uid, b:b, why:why, x:b.x||{}, voice:v, ag:{id:'pl_'+p.uid, name:p.name, nick:PL_NICK[{vet:'vet', quiet:'quiet'}[plmChar(c, p)] || 'imp'], face:{skin:GMM_SKINS[h%GMM_SKINS.length], hair:GMM_HAIRS[(h>>3)%GMM_HAIRS.length], gl:0}},
     facts:F.facts, tok:F.tok, kept:[], meeting:(o.n||0)+1, last:(o.lp==='kept' || o.lp==='broken') ? o.lp : 'none', respect:plmTrust(p), results:[], colors:[], pk:plmPromiseKind(c, p, o.g)};
-  MTS.tok.pmT=MTS.pk.k==='line' ? 'You get back on line '+MTS.pk.ln+' within '+MTS.pk.n+' games. I promise.' : 'You play in '+MTS.tok.nxtG+'. I promise.';
+  if(prmFirst(c, why, b.x||{}, MTS.pk)) MTS.pk={k:'first', n:PRM_X.n, ln:1};   // v925
+  MTS.tok.pmT=MTS.pk.k==='first' ? '🤝 You\'ll play on the first line for the next '+MTS.pk.n+' games you\'re healthy. I promise.' : MTS.pk.k==='line' ? 'You get back on line '+MTS.pk.ln+' within '+MTS.pk.n+' games. I promise.' : 'You play in '+MTS.tok.nxtG+'. I promise.';
   if(plmChar(c, p)==='quiet'){ MTS.quiet=true; MTS.tm=null; var tmp=(b.tm!=null && b.tm>=0) ? careerPlayerByUid(c.teams[c.my], b.tm) : null; if(tmp){ var ix=-1; MTS.facts.forEach(function(f, i){ if(f.id==='nxt') ix=i; }); MTS.tm=tmp.uid; MTS.tok.tmS=offSurname(tmp.name); if(ix>=0) MTS.facts[ix]={id:'tm', html:'<b>'+careerEsc(offSurname(tmp.name))+'</b> told you: <b>he is not doing well</b>', tag:'Teammate'}; } }   // v853
   _show('mtOverlay'); mtRender(); }
 function plmMeet(){ var S=MTS, c=CAREER; if(!S || S.kind!=='pl' || S.screen!=='prep') return; var p=agFind(c, S.u); if(!p) return; if(S.vet) return pvMeet(S, c, p); if(S.quiet) return pqMeet(S, c, p); var A=PL_X.anger;
@@ -26567,10 +26600,10 @@ function plmConclude(kind){ var S=MTS, c=CAREER, p=agFind(c, S.u), T=c.teams[c.m
   if(kind==='sulking') p.sg=careerGN(PL_X.sulkG);
   if(kind==='press'){ T.mt=Math.max(TR_X.mtMin, (T.mt||0)+PL_X.pressMt); trNewsPush(c, plmFill(S, S.vet ? PV_HEAD : (S.quiet ? PQ_HEAD : 'Headline: {SUR}: "I DON\'T KNOW WHAT THEY WANT FROM ME"'))); }
   if(kind==='trade') plmTradeAsk(c, p);
-  if(S.promise){ o.pr={k:S.pk.k, n:S.pk.n, ln:S.pk.ln}; o.lp='pending'; } else o.lp='none';
+  if(S.promise){ o.pr={k:S.pk.k, n:S.pk.n, ln:S.pk.ln}; if(S.pk.k==='first') o.pr.d=0; o.lp='pending'; } else o.lp='none';
   delete o.q; o.n=S.meeting; o.r=kind; o.cd=c.date+PL_X.cool; o.g=''; c.mt=(c.mt||[]).filter(function(b){ return !(b.pl && b.u===S.u); });
   S.result={kind:kind, hung:S.hung, delta:plmTrust(p)-before, before:before, after:plmTrust(p), promise:S.promise};
-  agPush(c, p, false, 'Meeting '+S.meeting+': '+R.label.toLowerCase().replace(/^\w/, function(m){ return m.toUpperCase(); })+'.'+(S.promise ? ' You promised: '+plmFill(S, S.tok.pmT).replace(/ I promise\.$/, '')+'.' : ''), (kind==='motivated' || kind==='calmed') ? 'good' : ((kind==='press' || kind==='trade') ? 'bad' : null));
+  agPush(c, p, false, 'Meeting '+S.meeting+': '+R.label.toLowerCase().replace(/^\w/, function(m){ return m.toUpperCase(); })+'.'+(S.promise ? ' You promised: '+plmFill(S, S.tok.pmT).replace(/\. I promise\.$/, '')+'.' : ''), (kind==='motivated' || kind==='calmed') ? 'good' : ((kind==='press' || kind==='trade') ? 'bad' : null));
   S.over=true; careerSave(); }
 // ----- l'ecran -----
 function plmRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard'); if(!S || !c || !el) return; var p=agFind(c, S.u), E=careerEsc, h='', whenTxt=mtWhen(c, S), T=c.teams[c.my];
@@ -26585,18 +26618,18 @@ function plmRender(){ var S=MTS, c=CAREER, el=document.getElementById('mtCard');
   else if(S.screen==='chat'){ var A=PL_X.anger, g='', i;
     if(S.quiet){ g=pqGauge(S).sign; } else if(S.vet){ var pg=pvGauge(S); g=pg.sign; } else if(S.exploded){ g='<span>Anger</span>'; for(i=0;i<A.max;i++) g+='<i class="'+(i<S.anger ? 'hot' : 'off')+'"></i>'; } else { for(i=0;i<PL_SIGNS.length;i++) if(S.anger<=PL_SIGNS[i][0]){ g='<span class="sign" id="mtSign">'+E(PL_SIGNS[i][1])+'</span>'; break; } }
     var pt='<span>Patience</span>'; for(i=0;i<S.pat;i++) pt+='<i class="'+(i<S.patience ? '' : 'off')+'"></i>'; if(S.quiet) pt=pqGauge(S).pride; else if(S.vet) pt=pvGauge(S).pride;
-    h+='<div class="mttop"><span>OFFICE · Player talk</span><span id="mtExl">'+(S.meeting>1 ? 'Talk '+S.meeting+' · ' : '')+'Moment '+S.exch+'</span></div><div class="mtdeal"><span>Promise <b id="mtdProm">'+(S.promise ? E(plmFill(S, S.tok.pmT).replace(/ I promise\.$/, '')) : 'none')+'</b></span></div>'
+    h+='<div class="mttop"><span>OFFICE · Player talk</span><span id="mtExl">'+(S.meeting>1 ? 'Talk '+S.meeting+' · ' : '')+'Moment '+S.exch+'</span></div><div class="mtdeal"><span>Promise <b id="mtdProm">'+(S.promise ? E(plmFill(S, S.tok.pmT).replace(/\. I promise\.$/, '')) : 'none')+'</b></span></div>'
       +'<div class="mtag">'+mtRing(S.respect, 'big', mtFaceHtml(S.ag, S.face || ((S.vet || S.quiet) ? 'flat' : S.mood==='held' ? (S.anger>=7 ? 'upset' : 'flat') : S.mood)))+'<span class="mtlvl">Trust '+S.respect+'</span><div class="mtname">'+E(S.ag.name)+'</div><div class="mttype">Your player · '+E(S.ag.nick)+' · '+sub+'</div>'
       +'<div class="mtmood '+S.mood+'">'+(S.quiet ? PQ_MOODS : (S.vet ? PV_MOODS : PL_MOODS))[S.mood]+'</div><div class="mtang mtpats" id="mtPat">'+pt+'</div><div class="mtang" id="mtAng">'+g+'</div></div>'
       +'<div class="mtsay'+(S.phase==='react' ? ' react' : '')+'" id="mtSay">'+plmQ(E, S.phase==='react' ? S.reactText : S.line)+'</div><div class="mttimer"><i id="mtBar"></i></div><div class="mttl"><span id="mtTlTxt"></span><span id="mtTlFeed"></span></div><div class="mtcross" id="mtCross">';
     ['C', 'N', 'P', '-'].forEach(function(k){ var off=(k==='C' && !S.factOk), a=S.node.a[k], prom=(k==='P' && !!a.promise);
-      h+='<button class="mtb '+({C:'u', N:'l', P:'r', '-':'d'}[k])+(prom ? ' prom' : '')+(S.phase==='react' && k!==S.chosen && !off ? ' done' : '')+'" data-c="'+k+'" id="mtBub'+k+'"'+(off ? ' aria-disabled="true"' : '')+' onclick="mtChoose(\''+k+'\')"><span class="k">'+(k==='P' ? (prom ? 'PROMISE ' : 'POSITIVE ')+MT_ARROWS[k] : MT_ARROWS[k]+' '+MT_COLORS[k])+'</span>'+(off ? 'You did not prepare the fact for this.' : '“'+E(plmFill(S, a.t))+'”')+'</button>'; });
+      h+='<button class="mtb '+({C:'u', N:'l', P:'r', '-':'d'}[k])+(prom ? ' prom' : '')+(S.phase==='react' && k!==S.chosen && !off ? ' done' : '')+'" data-c="'+k+'" id="mtBub'+k+'"'+(off ? ' aria-disabled="true"' : '')+' onclick="mtChoose(\''+k+'\')"><span class="k">'+(k==='P' ? (prom ? 'PROMISE ' : 'POSITIVE ')+MT_ARROWS[k] : MT_ARROWS[k]+' '+MT_COLORS[k])+'</span>'+(off ? 'You did not prepare the fact for this.' : '“'+E(plmFill(S, a.t))+'”'+(prom && S.pk.k==='first' ? '<small class="prmsm">One game off the first line breaks it. Injured: the count waits.</small>' : ''))+'</button>'; });
     h+='</div><div class="mthint">Tap a bubble, or use the arrow keys.</div>'; }
   else { var r=S.result, R=(S.quiet ? PQ_RES : (S.vet ? PV_RES : PL_RES))[r.kind], rl=R.line, line; if(Array.isArray(rl)) rl=rl[S.voice]; line=plmFill(S, rl);
     h+='<div class="mttop"><span>OFFICE · After the meeting</span><span>'+E(whenTxt.replace(/^\w+ · /, '').replace(' 10:00', ''))+'</span></div><div class="mtphone">'+mtRing(r.after, 'small', mtFaceHtml(S.ag, (r.kind==='motivated') ? 'happy' : ((r.kind==='calmed') ? 'flat' : ((r.kind==='sulking') ? 'upset' : 'angry')), 'mtFace2'))+'<div class="mtname">'+E(S.ag.name)+'</div>'
       +'<div class="mtres '+R.cls+'" id="mtRes">'+R.label+'</div><div class="mtsay">'+plmQ(E, line)+'</div></div>'
       +'<div class="mtpanel" id="mtEff"><b>What changes</b><div class="lrow">'+E(plmEff(r.kind))+'</div>'+(r.hung ? '<div class="lrow">You lost his patience.</div>' : '')+(S.quiet && S.betrayed ? '<div class="lrow">He feels betrayed. His trust in '+E(offSurname((agFind(c, S.tm)||{name:'his teammate'}).name))+' drops.</div>' : '')+'</div>'
-      +'<div class="mtpanel" id="mtProm"><b>Your promise</b><div class="lrow">'+(r.promise ? E(plmFill(S, S.tok.pmT).replace(/ I promise\.$/, ''))+'. <b>Keep it.</b> Kept: trust +'+PL_X.kept+'. Broken: trust '+PL_X.broke+' and he asks for a trade.' : 'None.')+'</div></div>'
+      +'<div class="mtpanel" id="mtProm"><b>Your promise</b><div class="lrow">'+(r.promise ? E(plmFill(S, S.tok.pmT).replace(/\. I promise\.$/, ''))+'. <b>Keep it.</b> Kept: trust +'+PL_X.kept+'. Broken: trust '+PL_X.broke+(S.pk.k==='first' ? '. One game off the first line breaks it. Injured: the count waits. After '+S.pk.n+' games you are free.' : ' and he asks for a trade.') : 'None.')+'</div></div>'
       +'<div class="mtpanel" id="mtTrust">Trust '+(r.delta>0 ? '<b class="up">+'+r.delta+'</b>' : (r.delta<0 ? '<b class="dn">'+r.delta+'</b>' : '<b>0</b>'))+' ('+r.before+' &rarr; '+r.after+').</div>';
     var good=[], bad=[]; var LS=S.quiet ? PQ_LESS : (S.vet ? PV_LESS : PL_LESS); S.results.forEach(function(x){ if(!x.tag || !LS[x.tag]) return; var list=(x.tag==='repeat' || x.tag==='testsil') ? bad : (x.d<0 ? good : (x.d>0 ? bad : null)); if(list && list.indexOf(x.tag)<0) list.push(x.tag); }); if(S.results.some(function(x){ return x.boom; })) bad.unshift('explode'); if(r.hung) bad.unshift('walked');
     var rows=function(l){ return l.slice(0, 3).map(function(t){ var L=LS[t]; return '<div class="lrow">'+E(L[0])+(L[1] ? ' <span class="src">'+L[1]+'</span>' : '')+'</div>'; }).join(''); };
@@ -27128,6 +27161,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
   if(!inPrac && v==='minrel' && !(c && mnrCur(c))){ v='hub'; CAREER_VIEW='hub'; }
   if(!inPrac && v==='mnask' && !(c && mnaCur(c))){ v='hub'; CAREER_VIEW='hub'; if(c && !c.job && mnrCur(c)){ v='minrel'; CAREER_VIEW='minrel'; } else if(c && !c.job && bzoCur(c)){ v='bzoffer'; CAREER_VIEW='bzoffer'; } }
   if(!inPrac && v==='bzoffer' && !(c && !c.job && bzoCur(c))){ v='hub'; CAREER_VIEW='hub'; }   // v819
+  if(!inPrac && v==='minprom' && !(c && !c.job && PRM && prmOff(c).length)){ v='hub'; CAREER_VIEW=v; PRM=null; }   // v925
   if(!inPrac && v==='minhole' && !(c && !c.job && c.teams[c.my].lines && lhShort(c.teams[c.my])>0)){ v=HOLE.back || 'hub'; CAREER_VIEW=v; }   // v856 : « Who do you call up? » n'existe que tant qu'un attaquant manque
   if(!inPrac && v==='sumct' && !(c && sumOn(c) && c.sum && c.sum.ph==='ct')){ v='hub'; CAREER_VIEW='hub'; }   /* v794 : CONTRACTS ENDING et JULY 1 n'existent que pendant l'ete */
   if(!inPrac && v==='sumj1' && !(c && sumOn(c) && c.sum && c.sum.ph==='j1')){ v='hub'; CAREER_VIEW='hub'; }
@@ -27205,6 +27239,8 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     h+=mnrHtml(c);   // v793 : Who do you release?
   } else if(v==='mnask'){
     h+=mnaHtml(c);   // v793 : Coach, when do I get my spot?
+  } else if(v==='minprom'){
+    h+=prmHtml(c);   // v925
   } else if(v==='minhole'){
     h+=lhHtml(c);   // v856 : Who do you call up? (un attaquant manque)
   } else if(v==='bzoffer'){
@@ -27329,6 +27365,7 @@ function careerRender(inPrac){   // v719 : inPrac = la carte du joueur dessinee 
     if(!gk) h+='<div class="msub">Perks: '+[P4.perk, P4.perk2].filter(Boolean).map(function(k){ return careerEsc((PERK_INFO[k]||{}).n||k); }).join(', ')+'</div>';
     h+='<div class="msub">'+careerCardStats(P4, P4===T4.goalie || P4===T4.goalie2)+'</div>';   // v579 : la saison et la carriere
     { var bl=careerBadgeLine(P4); if(bl.length) h+='<div class="msub bchips">⭐ '+bl.map(function(x){ return '<span class="bchip">'+careerEsc(x)+'</span>'; }).join(' ')+'</div>'; }   // v715 : une puce par badge
+    h+=prmCard(c, P4);   // v925
     h+=plqCardBox(c, P4);   // v853 : le discret : « Off lately » + Call him
     h+=capBox(c, P4);   // v827 : le capitaine / l'adjoint : ses 2 jauges
     { var cc4=chCard(P4); if(cc4) h+='<div class="vetbox chbox" id="chBox"><b>🏆 '+cc4.t+'</b><br>Won: '+careerEsc(cc4.won)+'.<br>'+cc4.l[0]+'</div>'; }   // v826 : le Champion (avant le bon veteran)
